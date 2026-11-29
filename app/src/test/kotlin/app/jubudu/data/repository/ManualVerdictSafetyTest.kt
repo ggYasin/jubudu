@@ -196,7 +196,8 @@ class ManualVerdictSafetyTest {
                         .build()
                 try {
                     BackupManager(target2, json).importFrom(ByteArrayInputStream(old.toByteArray()))
-                    assertThat(target2.messageDao().getAll().single().userCategory).isNull()
+                    val oldRows = target2.messageDao().getAll()
+                    assertThat(oldRows.single().userCategory).isNull()
                 } finally {
                     target2.close()
                 }
