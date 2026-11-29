@@ -15,6 +15,7 @@ import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.BackfillMessageDirections
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
+import app.jubudu.data.db.ProviderTombstoneDao
 import app.jubudu.data.db.RekeyThreads
 import app.jubudu.data.db.ReminderDao
 import app.jubudu.data.db.RuleDao
@@ -183,6 +184,9 @@ object DataModule {
 
     @Provides
     fun provideAttachmentDao(db: JubuduDatabase): AttachmentDao = db.attachmentDao()
+
+    @Provides
+    fun provideProviderTombstoneDao(db: JubuduDatabase): ProviderTombstoneDao = db.providerTombstoneDao()
 
     @Provides
     @Singleton

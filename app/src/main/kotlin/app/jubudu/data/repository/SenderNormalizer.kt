@@ -1,5 +1,7 @@
 package app.jubudu.data.repository
 
+import app.jubudu.domain.text.PersianText
+
 /**
  * Normalizes sender addresses so messages from route variants of the same
  * sender ("VM-HDFCBK-S", "AD-HDFCBK") land in one thread.
@@ -39,7 +41,8 @@ object SenderNormalizer {
         sender: String,
         region: String?,
     ): String {
-        val trimmed = sender.trim()
+        // Digits folded to ASCII and direction marks stripped before anything else.
+        val trimmed = PersianText.normalizeText(sender).trim()
         if (trimmed.isEmpty()) return trimmed
         if (isPhoneNumber(trimmed)) return PhoneNumberKey.nationalKey(trimmed, region)
         return trimmed
@@ -54,7 +57,7 @@ object SenderNormalizer {
      * non-whitespace characters. THE split between the two rules above.
      */
     fun isPhoneNumber(sender: String): Boolean {
-        val trimmed = sender.trim()
+        val trimmed = PersianText.normalizeText(sender).trim()
         val digits = trimmed.replace(NON_DIGIT_REGEX, "")
         return digits.length >= PhoneNumberKey.MIN_SUBSCRIBER_DIGITS &&
             digits.length >= trimmed.count { !it.isWhitespace() } - 3

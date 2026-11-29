@@ -67,6 +67,17 @@ object ThreadRekeyer {
     fun rekey(
         db: SupportSQLiteDatabase,
         region: String? = SenderNormalizer.defaultRegion,
+    ): Result = rekey(db, region, scanPerSender = false)
+
+    /**
+     * [scanPerSender] = true is the original statement shape (`WHERE sender = ?`, a full table
+     * scan per moved sender, `sender` has no index). It exists only so a test can prove the
+     * indexed shape gives an identical result; production never sets it.
+     */
+    internal fun rekey(
+        db: SupportSQLiteDatabase,
+        region: String?,
+        scanPerSender: Boolean,
     ): Result {
         val rows = ArrayList<Row>()
         db.query("SELECT id, threadId, sender, normalizedSender, providerThreadId FROM messages").use { cursor ->
@@ -90,11 +101,30 @@ object ThreadRekeyer {
         }
         if (rows.isEmpty()) return Result(0, 0, 0, 0)
 
-        // 1. Sender keys: one UPDATE per distinct sender whose key moved.
-        val movedSenders = LinkedHashMap<String, String>()
-        for (row in rows) if (row.newKey != row.oldKey) movedSenders[row.sender] = row.newKey
-        for ((sender, key) in movedSenders) {
-            db.execSQL("UPDATE messages SET normalizedSender = ? WHERE sender = ?", arrayOf<Any?>(key, sender))
+        // 1. Sender keys: one UPDATE per distinct (sender, old key) pair whose key moved. The
+        //    `normalizedSender = old` term is served by its index; `sender` alone has none, so
+        //    filtering on the sender only would scan the whole table once per moved sender.
+        val movedPairs = LinkedHashMap<Pair<String, String>, String>()
+        val movedSenders = HashSet<String>()
+        for (row in rows) {
+            if (row.newKey != row.oldKey) {
+                movedPairs[row.sender to row.oldKey] = row.newKey
+                movedSenders += row.sender
+            }
+        }
+        if (scanPerSender) {
+            val latest = LinkedHashMap<String, String>()
+            for (row in rows) if (row.newKey != row.oldKey) latest[row.sender] = row.newKey
+            for ((sender, key) in latest) {
+                db.execSQL("UPDATE messages SET normalizedSender = ? WHERE sender = ?", arrayOf<Any?>(key, sender))
+            }
+        } else {
+            for ((pair, key) in movedPairs) {
+                db.execSQL(
+                    "UPDATE messages SET normalizedSender = ? WHERE normalizedSender = ? AND sender = ?",
+                    arrayOf<Any?>(key, pair.second, pair.first),
+                )
+            }
         }
 
         // 2. Groups (union-find over row indices).

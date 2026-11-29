@@ -77,7 +77,8 @@ class MessageCategorizerTest {
                 builtinRules = emptyList(),
             )
         assertThat(result.category).isEqualTo(Category.PROMOTIONAL)
-        assertThat(result.matchedRuleId).isNull()
+        // Non-rule stages now record a pseudo id (WO-m1-03) instead of null.
+        assertThat(result.matchedRuleId).isEqualTo("@directory")
     }
 
     @Test
@@ -161,5 +162,19 @@ class MessageCategorizerTest {
         assertThat(result.category).isEqualTo(Category.OTP)
         assertThat(result.subCategory).isEqualTo(SubCategory.OTP)
         assertThat(result.extracted["otp_code"]).isEqualTo("482910")
+    }
+
+    @Test
+    fun `an invariant override is recorded as the matched stage not as the overridden directory`() {
+        val senderId = SenderIdLookup { SenderInfo("Some Bank", Category.IMPORTANT, "banking") }
+        val result =
+            categorizer(senderIdLookup = senderId).categorize(
+                sender = "SOMEBK",
+                body = "Your OTP is 482910. Do not share it.",
+                userRules = emptyList(),
+                builtinRules = emptyList(),
+            )
+        assertThat(result.category).isEqualTo(Category.OTP)
+        assertThat(result.matchedRuleId).isEqualTo("@invariant")
     }
 }

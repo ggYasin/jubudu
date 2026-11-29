@@ -10,6 +10,7 @@ import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.di.IoDispatcher
@@ -311,6 +312,7 @@ class MmsSender
                     sender = destination,
                     normalizedSender = normalized,
                     body = body,
+                    searchBody = searchBodyFor(body),
                     timestamp = timestampMs,
                     isRead = true,
                     category = Category.PERSONAL,

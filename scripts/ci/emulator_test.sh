@@ -10,11 +10,23 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # Incoming-SMS check: real and injected message reach the pipeline.
-bash scripts/ci/emulator_sms_test.sh
+# The SMS role (cmd role) exists from API 29, so other API levels skip it.
+if [ "${EMULATOR_API_LEVEL:-34}" = "34" ]; then
+  bash scripts/ci/emulator_sms_test.sh
+fi
 
 if [ -d app/src/androidTest ]; then
-  ./gradlew connectedDebugAndroidTest
-  exit 0
+  mkdir -p build/emulator
+  adb logcat -c || true # can fail right after boot on older images
+  status=0
+  # On other API levels (manual or nightly runs) only the facts test runs.
+  only=()
+  if [ "${EMULATOR_API_LEVEL:-34}" != "34" ]; then
+    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest)
+  fi
+  ./gradlew connectedDebugAndroidTest "${only[@]}" || status=$?
+  adb logcat -d -s JubuduFacts:I > build/emulator/facts-logcat.txt || true
+  exit "$status"
 fi
 
 apk=app/build/outputs/apk/debug/Jubudu-debug.apk

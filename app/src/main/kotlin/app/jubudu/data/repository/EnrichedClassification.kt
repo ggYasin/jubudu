@@ -26,6 +26,7 @@ internal fun MessageEntity.withClassification(
         category = enriched?.result?.category ?: Category.PERSONAL,
         subCategory = enriched?.result?.subCategory,
         extractedOtp = enriched?.otpCode,
+        matchedRuleId = enriched?.result?.matchedRuleId,
         extractedDataJson = enriched?.let { encodeExtractedData(json, it.extracted) },
     )
 

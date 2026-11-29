@@ -8,6 +8,7 @@ import app.jubudu.data.repository.PhoneNumberKey
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.di.UiSettingsDataStore
 import app.jubudu.diagnostics.Diag
+import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -40,7 +41,7 @@ class SimChoiceStore
         suspend fun rememberedFor(recipient: String): Int? {
             val prefs = dataStore.data.first()
             prefs[keyFor(recipient)]?.let { return it }
-            val legacyKey = legacyKeyFor(recipient) ?: return null
+            val legacyKey = legacyKeysFor(recipient).firstOrNull { prefs[it] != null } ?: return null
             val legacy = prefs[legacyKey] ?: return null
             dataStore.edit {
                 it[keyFor(recipient)] = legacy
@@ -69,8 +70,7 @@ class SimChoiceStore
         ) {
             dataStore.edit {
                 it[keyFor(recipient)] = subscriptionId
-                val legacyKey = legacyKeyFor(recipient)
-                if (legacyKey != null) it -= legacyKey
+                for (legacyKey in legacyKeysFor(recipient)) it -= legacyKey
             }
         }
 
@@ -97,12 +97,23 @@ class SimChoiceStore
 
         private fun keyFor(recipient: String): Preferences.Key<Int> = intPreferencesKey(KEY_PREFIX + SenderNormalizer.normalize(recipient))
 
-        /** The pre-#42 key for a phone number, when it differs from the current one. */
-        private fun legacyKeyFor(recipient: String): Preferences.Key<Int>? {
-            if (!SenderNormalizer.isPhoneNumber(recipient)) return null
-            val legacy = PhoneNumberKey.legacyKey(recipient)
-            if (legacy.isEmpty() || legacy == SenderNormalizer.normalize(recipient)) return null
-            return intPreferencesKey(KEY_PREFIX + legacy)
+        /**
+         * Keys an older build may have stored the choice under, other than the current one: the
+         * pre-#42 ten-digit key, and the plain digits of the number as typed (the key a number
+         * like `09...` had before the Iran region folded the trunk prefix away).
+         */
+        private fun legacyKeysFor(recipient: String): List<Preferences.Key<Int>> {
+            if (!SenderNormalizer.isPhoneNumber(recipient)) return emptyList()
+            val current = SenderNormalizer.normalize(recipient)
+            val candidates =
+                listOf(
+                    PhoneNumberKey.legacyKey(recipient),
+                    PersianText.normalizeText(recipient).filter(Char::isDigit),
+                )
+            return candidates
+                .filter { it.isNotEmpty() && it != current }
+                .distinct()
+                .map { intPreferencesKey(KEY_PREFIX + it) }
         }
 
         private companion object {
