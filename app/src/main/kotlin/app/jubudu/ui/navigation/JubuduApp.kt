@@ -73,8 +73,8 @@ import app.jubudu.ui.inbox.ArchivedScreen
 import app.jubudu.ui.inbox.BinScreen
 import app.jubudu.ui.inbox.InboxScreen
 import app.jubudu.ui.onboarding.OnboardingScreen
-import app.jubudu.ui.rules.RuleWizardScreen
 import app.jubudu.ui.restore.RestoreScreen
+import app.jubudu.ui.rules.RuleWizardScreen
 import app.jubudu.ui.rules.RulesScreen
 import app.jubudu.ui.search.SearchScreen
 import app.jubudu.ui.settings.LicensesScreen
