@@ -1024,6 +1024,13 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>
 
+    /** Candidates for re-attaching a backed-up choice: same sender key and timestamp (body hash is checked by the caller). */
+    @Query("SELECT * FROM messages WHERE normalizedSender = :senderKey AND timestamp = :timestamp AND deletedAt IS NULL")
+    suspend fun verdictCandidates(
+        senderKey: String,
+        timestamp: Long,
+    ): List<MessageEntity>
+
     /** Messages carrying a manual "Spam" / "Not spam" choice (live rows), newest first. */
     @Query("SELECT * FROM messages WHERE userCategory IS NOT NULL AND deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
     fun observeWithUserCategory(): Flow<List<MessageEntity>>

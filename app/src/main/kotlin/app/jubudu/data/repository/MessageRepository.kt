@@ -465,6 +465,12 @@ interface MessageRepository {
     /** "Not spam": marks [messageIds] with the category each gets when spam rules are ignored. */
     suspend fun markNotSpam(messageIds: List<Long>)
 
+    /** Every stored manual choice, keyed (sender key, timestamp, body hash) for the settings backup. */
+    suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord>
+
+    /** Re-attaches backed-up choices to the messages they identify (through [setVerdict]); returns how many matched. */
+    suspend fun attachVerdicts(records: List<app.jubudu.data.backup.VerdictRecord>): Int
+
     /** Live message ids of the given conversations (what a conversation-level verdict applies to). */
     suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long>
 

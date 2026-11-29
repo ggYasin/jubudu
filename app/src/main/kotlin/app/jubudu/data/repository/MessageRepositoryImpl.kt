@@ -16,6 +16,7 @@ import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.ThreadAnchor
 import app.jubudu.data.db.ThreadPinEntity
+import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
 import app.jubudu.data.db.searchBodyFor
@@ -1387,6 +1388,25 @@ class MessageRepositoryImpl(
                 marked to classifyRow(snapshot, marked)
             }
         refreshClassifiedPage(classified, mutableSetOf())
+    }
+
+    override suspend fun verdictRecords(): List<VerdictRecord> =
+        messageDao.withUserCategory().mapNotNull { m ->
+            val category = m.userCategory ?: return@mapNotNull null
+            VerdictRecord(m.normalizedSender, m.timestamp, ProviderTombstones.bodyHash(m.body), category, m.userCategoryAt)
+        }
+
+    override suspend fun attachVerdicts(records: List<VerdictRecord>): Int {
+        val byCategory = HashMap<Category, MutableList<Long>>()
+        for (r in records) {
+            val hit =
+                messageDao
+                    .verdictCandidates(r.senderKey, r.timestamp)
+                    .firstOrNull { ProviderTombstones.bodyHash(it.body) == r.bodyHash } ?: continue
+            byCategory.getOrPut(r.category) { mutableListOf() } += hit.id
+        }
+        byCategory.forEach { (category, ids) -> setVerdict(ids, category) }
+        return byCategory.values.sumOf { it.size }
     }
 
     override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> =

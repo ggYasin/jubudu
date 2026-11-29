@@ -9,6 +9,8 @@ import androidx.room.Room
 import app.jubudu.BuildConfig
 import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
+import app.jubudu.data.backup.VerdictBackupStore
+import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.db.AccountDao
 import app.jubudu.data.db.AttachmentDao
@@ -379,6 +381,7 @@ object DataModule {
         json: Json,
         database: JubuduDatabase,
         rulesRevision: RulesRevision,
+        messageRepository: MessageRepository,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -386,6 +389,11 @@ object DataModule {
             BuildConfig.VERSION_NAME,
             RoomUserRuleStore(database, rulesRevision),
             RuleImporter(json),
+            object : VerdictBackupStore {
+                override suspend fun records() = messageRepository.verdictRecords()
+
+                override suspend fun attach(records: List<VerdictRecord>) = messageRepository.attachVerdicts(records)
+            },
         )
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */

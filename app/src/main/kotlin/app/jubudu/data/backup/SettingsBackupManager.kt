@@ -36,6 +36,8 @@ data class SettingsRestoreResult(
     val skipped: Int,
     /** User rules added or updated from the file's rules section (0 for a rules-less file). */
     val rules: Int = 0,
+    /** Manual Spam / Not spam choices re-attached to messages present now (0 when none or no messages yet). */
+    val verdicts: Int = 0,
 )
 
 /**
@@ -284,6 +286,8 @@ class SettingsBackupManager(
     private val appVersion: String,
     private val userRules: UserRuleStore,
     private val ruleImporter: RuleImporter,
+    /** Carries the manual Spam / Not spam choices; null leaves them out of the document. */
+    private val verdicts: VerdictBackupStore? = null,
 ) {
     /**
      * Serializes every set, non-excluded preference and every user rule to
@@ -321,6 +325,8 @@ class SettingsBackupManager(
                 put("settings", settings)
                 put("rules", json.encodeToJsonElement(RuleDocument.serializer(), rulesDocument))
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
+                // Choices re-attach after a restore by (sender key, timestamp, body hash).
+                verdicts?.let { store -> put("verdicts", JsonArray(store.records().map { it.toJson() })) }
             }
         json.encodeToStream(JsonObject.serializer(), document, output)
     }
@@ -411,7 +417,10 @@ class SettingsBackupManager(
         if (writes.isNotEmpty()) {
             dataStore.edit { prefs -> writes.forEach { it(prefs) } }
         }
-        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size)
+        // Restoring the settings AFTER the messages re-attaches the choices; before them, nothing
+        // matches yet and a second restore of the same file does it (idempotent).
+        val reattached = verdicts?.attach(VerdictRecord.listFromJson(document["verdicts"])) ?: 0
+        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size, verdicts = reattached)
     }
 
     /**
