@@ -1,5 +1,6 @@
 package app.jubudu
 
+import app.jubudu.testing.DefaultStrings
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
@@ -191,7 +192,7 @@ class UserVisibleLabelConventionTest {
         val findings = sources().flatMap { literalBranches(it.path, it.readText()) }.toList()
         assertWithMessage(
             "A label a user reads must be a string resource (R.string / stringResource), " +
-                "with its translation in values-hi/, never a literal returned from a when branch:\n" +
+                "in values/, never a literal returned from a when branch:\n" +
                 findings.joinToString("\n"),
         ).that(findings).isEmpty()
     }
@@ -303,25 +304,19 @@ class UserVisibleLabelConventionTest {
     }
 
     @Test
-    fun `every category, sub-category and extract-key label resource exists in English and in Hindi`() {
-        // The one-definition files: every R.string they name must resolve in
-        // both languages, or a Hindi user gets English (or a crash) back.
+    fun `every category, sub-category and extract-key label resource exists in English`() {
+        // The one-definition files: every R.string they name must resolve,
+        // or the UI crashes at runtime.
         val labels =
             File("src/main/kotlin/app/jubudu/ui/components/CategoryLabels.kt").readText() +
                 File("src/main/kotlin/app/jubudu/ui/components/ExtractKeyLabels.kt").readText()
         val referenced = Regex("""R\.string\.(\w+)""").findAll(labels).map { it.groupValues[1] }.toSet()
         // 21 category / sub-category labels + 26 extract keys + 2 transaction types.
         assertThat(referenced.size).isAtLeast(49)
-        for (values in listOf("values", "values-hi")) {
-            val xml = File("src/main/res/$values/strings.xml").readText()
-            val defined = Regex("""<string name="(\w+)"""").findAll(xml).map { it.groupValues[1] }.toSet()
-            assertWithMessage("$values/strings.xml is missing").that(referenced - defined).isEmpty()
-        }
+        val defined = Regex("""<string name="(\w+)"""").findAll(DefaultStrings.translated).map { it.groupValues[1] }.toSet()
+        assertWithMessage("string resources are missing").that(referenced - defined).isEmpty()
         // The words RelativeTime shows between dates, likewise.
-        for (values in listOf("values", "values-hi")) {
-            val xml = File("src/main/res/$values/strings.xml").readText()
-            assertThat(xml).contains("name=\"date_today\"")
-            assertThat(xml).contains("name=\"date_yesterday\"")
-        }
+        assertThat(DefaultStrings.translated).contains("name=\"date_today\"")
+        assertThat(DefaultStrings.translated).contains("name=\"date_yesterday\"")
     }
 }

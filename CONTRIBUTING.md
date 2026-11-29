@@ -28,6 +28,13 @@ All of these must pass (`./gradlew ktlintFormat` fixes formatting):
 Categorization rules are JSON files under `rules/`; see
 [docs/adding-rules.md](docs/adding-rules.md).
 
+## Strings
+
+Jubudu ships English only; do not add `values-<language>` folders or
+translations. Each feature puts its strings in its own file,
+`app/src/main/res/values/strings_<feature>.xml`. Product name and URLs stay
+in `strings_notranslate.xml`.
+
 ## Licence
 
 Contributions are licensed under the [Apache License 2.0](LICENSE).

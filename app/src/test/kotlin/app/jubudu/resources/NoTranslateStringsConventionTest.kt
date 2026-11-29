@@ -8,20 +8,19 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * The default-locale string files are split by TRANSLATABILITY, and this
- * test keeps that split honest.
- *
- * WHY: `strings_notranslate.xml` exists so that a translator can ignore one
- * file and translate the rest. That only works if every entry in it really
- * is `translatable="false"` (otherwise it shows up in the status table and
- * Lint's MissingTranslation check as untranslated), and if nothing that must
- * not be translated hides elsewhere: a `url_*` string dropped into
- * `strings.xml` would be offered to translators, and a translated URL is a
- * broken link. The product name is the same case - "Jubudu" is not a
- * phrase - which is why `app_name` lives here and not in `strings.xml`.
+ * Keeps `strings_notranslate.xml` honest: the product name and URLs live
+ * there, every entry is flagged `translatable="false"`, and no `url_*` or
+ * URL-valued string, nor `app_name`, hides in any other `strings*.xml`
+ * (Jubudu ships English only; a link or the product name is not a phrase).
  */
 class NoTranslateStringsConventionTest {
-    private val translatedFiles = listOf("strings.xml", "strings_platform.xml")
+    private val translatedFiles: List<String>
+        get() =
+            DefaultStrings.valuesDir
+                .listFiles { f: File -> f.name.startsWith("strings") && f.extension == "xml" }!!
+                .map { it.name }
+                .filter { it != "strings_notranslate.xml" }
+                .sorted()
 
     @Test
     fun `every entry in strings_notranslate is marked translatable=false`() {
@@ -75,18 +74,6 @@ class NoTranslateStringsConventionTest {
                 .that(offenders)
                 .isEmpty()
         }
-    }
-
-    @Test
-    fun `the default locale is exactly these three string files`() {
-        // Any new file either joins the translated set or the no-translate
-        // set; a fourth file with no stated rule would silently reopen the
-        // "which file is this in?" question the split closed.
-        val stringFiles =
-            DefaultStrings.valuesDir
-                .listFiles { f: File -> f.name.startsWith("strings") && f.extension == "xml" }!!
-                .map { it.name }
-        assertThat(stringFiles).containsExactly("strings.xml", "strings_platform.xml", "strings_notranslate.xml")
     }
 
     /** `name -> translatable attribute` (empty when absent) for every string-like element. */

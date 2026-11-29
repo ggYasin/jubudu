@@ -6,15 +6,10 @@ import java.io.File
  * The default-locale (English) string resource files, for convention tests
  * that read them as text and assert a string's name or value.
  *
- * WHY: tests used to hardcode `File("src/main/res/values/strings_ui.xml")`
- * and friends, so re-splitting the files broke sixteen of them at once. The
- * split is by TRANSLATABILITY, not by feature:
- * `strings.xml` is everything user-facing, `strings_platform.xml` the text
- * Android itself shows (notification channels and the like), and
- * `strings_notranslate.xml` the product name and URLs. Which file a string
- * sits in is not part of any contract - its NAME is - so tests should read
- * [translated] and assert on names and values, reaching for one file only
- * when the test is about that file's own rule.
+ * Which file a string sits in is not part of any contract - its NAME is - so
+ * tests should read [translated] (every `strings*.xml` except the
+ * no-translate file, per-feature files included) and assert on names and
+ * values, reaching for one file only when the test is about that file's rule.
  */
 object DefaultStrings {
     /** `app/src/main/res/values`, whether the JVM runs from the module or the repo root. */
@@ -23,7 +18,7 @@ object DefaultStrings {
             .map(::File)
             .first { it.isDirectory }
 
-    /** `strings.xml` - every user-facing string that is translated. */
+    /** `strings.xml` - the general user-facing strings. */
     val ui: String get() = file("strings.xml").readText()
 
     /** `strings_platform.xml` - text Android's own UI shows (channels, shortcuts, delivery status). */
@@ -32,8 +27,15 @@ object DefaultStrings {
     /** `strings_notranslate.xml` - the product name and URLs; every entry is `translatable="false"`. */
     val noTranslate: String get() = file("strings_notranslate.xml").readText()
 
-    /** All translated default-locale strings as one text, for "this string exists" assertions. */
-    val translated: String get() = ui + platform
+    /** All default-locale strings except strings_notranslate.xml (any strings*.xml, including per-feature files) as one text, for "this string exists" assertions. */
+    val translated: String
+        get() =
+            valuesDir
+                .listFiles { f: File ->
+                    f.name.startsWith("strings") && f.extension == "xml" && f.name != "strings_notranslate.xml"
+                }!!
+                .sortedBy { it.name }
+                .joinToString("") { it.readText() }
 
     fun file(name: String): File = File(valuesDir, name)
 }

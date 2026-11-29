@@ -29,8 +29,9 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    # Solo maintainer: cap concurrent version-update PRs (security PRs are exempt).
-    open-pull-requests-limit: 5
+    # Version updates are done by hand for now: limit 0 disables version-update
+    # PRs; security updates still arrive.
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     # Versions PROVEN unadoptable while the project stays on AGP 8.x with
@@ -121,7 +122,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    # Version updates are done by hand for now (security updates still arrive).
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(ci)"
     groups:

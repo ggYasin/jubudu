@@ -141,12 +141,11 @@ android {
     }
 
     androidResources {
-        // Android 13+ per-app language picker (Settings → Apps → Jubudu →
-        // Language). AGP generates res/xml/_generated_res_locale_config.xml
-        // from the values-<locale>/ folders that exist plus the default locale
-        // named in res/resources.properties, and wires android:localeConfig
-        // into the merged manifest - so a new translation folder is all a
-        // translator has to add.
+        // Android 13+ per-app language entry. AGP generates
+        // res/xml/_generated_res_locale_config.xml from the default locale
+        // named in res/resources.properties (the app ships English only, so
+        // the list holds just en-US) and wires android:localeConfig into the
+        // merged manifest.
         generateLocaleConfig = true
     }
 
@@ -309,14 +308,6 @@ androidComponents {
 // The guard gates assembleRelease itself: packageRelease -> guard -> assembleRelease.
 tasks.matching { it.name == "assembleRelease" }.configureEach {
     dependsOn("checkReleaseApkNoHttpClient")
-}
-
-// TranslationStatusTest reads the repo README to verify the generated
-// translation table. README.md is not otherwise a test input, so without this
-// an edit to it would leave the test task UP-TO-DATE and the check would not
-// re-run locally (CI always starts cold). Resource files are already inputs.
-tasks.withType<Test>().configureEach {
-    inputs.file(rootProject.file("README.md")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // Exported Room schemas (schemas/<db>/<version>.json) are committed so future
