@@ -13,6 +13,13 @@ class PersianTextTest {
     }
 
     @Test
+    fun softHyphenInsidePersianWordIsRemoved() {
+        val r = PersianText.normalize("\u0628\u0627\u0646\u00AD\u06A9")
+        assertThat(r.text).isEqualTo("\u0628\u0627\u0646\u06A9")
+        assertThat(r.origIndex.toList()).containsExactly(0, 1, 2, 4).inOrder()
+    }
+
+    @Test
     fun otherLettersUntouched() {
         val s = "ۀهیکاآ"
         assertThat(n(s)).isEqualTo(s)
