@@ -224,6 +224,7 @@ android {
             kotlin.srcDir("src/sharedTest/kotlin")
             // The invented spam fixtures of testdata/persian/spam as instrumented-test assets.
             assets.srcDir("$rootDir/testdata/persian/spam")
+            resources.srcDir("$rootDir/testdata/persian/spam")
         }
     }
 }

@@ -100,16 +100,20 @@ class IranDeciderPropertyTest {
     fun relationshipEvidenceNeverMakesTheOutcomeWorse() {
         var better = 0
         var weakMoves = 0
-        for (f in plain) for (level in listOf("NORMAL", "STRICT", "LENIENT")) for (s in settingVariants) {
-            val without = IranDecisionFixtures.run(analyser, pack, f, relationship = false, level = level, settings = s).decision
-            val with = IranDecisionFixtures.run(analyser, pack, f, relationship = true, level = level, settings = s).decision
-            if (with.outcome == PackOutcome.SPAM) assertThat(without.outcome).isEqualTo(PackOutcome.SPAM)
-            if (severity(with.outcome) > severity(without.outcome)) {
-                assertThat(without.outcome).isEqualTo(PackOutcome.OK)
-                assertThat(with.matchedRuleId).isEqualTo("ir:promo:marketing:weak")
-                weakMoves++
+        for (f in plain) {
+            for (level in listOf("NORMAL", "STRICT", "LENIENT")) {
+                for (s in settingVariants) {
+                    val without = IranDecisionFixtures.run(analyser, pack, f, relationship = false, level = level, settings = s).decision
+                    val with = IranDecisionFixtures.run(analyser, pack, f, relationship = true, level = level, settings = s).decision
+                    if (with.outcome == PackOutcome.SPAM) assertThat(without.outcome).isEqualTo(PackOutcome.SPAM)
+                    if (severity(with.outcome) > severity(without.outcome)) {
+                        assertThat(without.outcome).isEqualTo(PackOutcome.OK)
+                        assertThat(with.matchedRuleId).isEqualTo("ir:promo:marketing:weak")
+                        weakMoves++
+                    }
+                    if (severity(with.outcome) < severity(without.outcome)) better++
+                }
             }
-            if (severity(with.outcome) < severity(without.outcome)) better++
         }
         assertThat(better).isGreaterThan(0)
         assertThat(weakMoves).isGreaterThan(0)

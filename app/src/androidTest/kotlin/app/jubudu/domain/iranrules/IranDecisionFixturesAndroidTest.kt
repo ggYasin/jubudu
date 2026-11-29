@@ -13,10 +13,16 @@ import org.junit.Test
 class IranDecisionFixturesAndroidTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
-    private fun fixtureText(): String =
-        instrumentation.context.assets
-            .open(IranDecisionFixtures.FILE)
-            .use { it.readBytes().toString(Charsets.UTF_8) }
+    /** The fixture file: a test asset, or a classpath resource of the test APK (both are packaged from `testdata/persian/spam`). */
+    private fun fixtureText(): String {
+        val name = IranDecisionFixtures.FILE
+        val fromAssets = runCatching { instrumentation.context.assets.open(name).use { it.readBytes() } }.getOrNull()
+        val bytes =
+            fromAssets
+                ?: javaClass.classLoader?.getResourceAsStream(name)?.use { it.readBytes() }
+                ?: error("$name not found; test assets: ${instrumentation.context.assets.list("")?.toList()}")
+        return bytes.toString(Charsets.UTF_8)
+    }
 
     private fun pack(): IranPack {
         val text =
