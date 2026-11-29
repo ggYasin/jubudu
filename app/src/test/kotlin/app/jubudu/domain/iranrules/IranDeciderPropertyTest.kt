@@ -92,20 +92,27 @@ class IranDeciderPropertyTest {
         }
     }
 
+    /**
+     * Relationship never turns PROMO into SPAM or OK into SPAM (rules-port-spec 6.2). The one documented move upwards in
+     * rank is OK to PROMO by "a weak cue and a relationship" (step 6, `ir:promo:marketing:weak`): the specification's own rule.
+     */
     @Test
     fun relationshipEvidenceNeverMakesTheOutcomeWorse() {
         var better = 0
-        for (f in plain) {
-            for (level in listOf("NORMAL", "STRICT", "LENIENT")) {
-                for (s in settingVariants) {
-                    val without = IranDecisionFixtures.run(analyser, pack, f, relationship = false, level = level, settings = s).decision
-                    val with = IranDecisionFixtures.run(analyser, pack, f, relationship = true, level = level, settings = s).decision
-                    assertThat(severity(with.outcome)).isAtMost(severity(without.outcome))
-                    if (severity(with.outcome) < severity(without.outcome)) better++
-                }
+        var weakMoves = 0
+        for (f in plain) for (level in listOf("NORMAL", "STRICT", "LENIENT")) for (s in settingVariants) {
+            val without = IranDecisionFixtures.run(analyser, pack, f, relationship = false, level = level, settings = s).decision
+            val with = IranDecisionFixtures.run(analyser, pack, f, relationship = true, level = level, settings = s).decision
+            if (with.outcome == PackOutcome.SPAM) assertThat(without.outcome).isEqualTo(PackOutcome.SPAM)
+            if (severity(with.outcome) > severity(without.outcome)) {
+                assertThat(without.outcome).isEqualTo(PackOutcome.OK)
+                assertThat(with.matchedRuleId).isEqualTo("ir:promo:marketing:weak")
+                weakMoves++
             }
+            if (severity(with.outcome) < severity(without.outcome)) better++
         }
         assertThat(better).isGreaterThan(0)
+        assertThat(weakMoves).isGreaterThan(0)
     }
 
     @Test
