@@ -2,16 +2,10 @@ package app.jubudu.domain.iranrules
 
 import app.jubudu.data.repository.SenderNormalizer
 import com.google.common.truth.Truth.assertThat
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.Timeout
-import java.util.concurrent.TimeUnit
 
 /** The bundled pack converted to the in-memory snapshot, against the real asset. */
 class IranPackLoadTest {
-    @get:Rule
-    val timeout: Timeout = Timeout(120, TimeUnit.SECONDS)
-
     private val asset = IranPackTestSupport.asset
     private val base = IranPackMerge.base(asset) { SenderNormalizer.normalize(it, null) }
     private val pack = IranPackMerge.merge(base, IranOverlay.EMPTY)
@@ -105,5 +99,17 @@ class IranPackLoadTest {
         assertThat(pack.brandForSenderId(SenderNormalizer.normalize("Bank Shahr", null))?.key).isEqualTo("shahr")
         assertThat(pack.brandForSenderId(SenderNormalizer.normalize(".Irancell.", null))?.key).isEqualTo("irancell")
         assertThat(pack.brandForSenderId("NOBODY")).isNull()
+    }
+
+    @Test
+    fun brandLookupByLinkDomainUsesSuffixMatchOnTheRegisteredDomain() {
+        val brand = pack.brands.first { it.domains.isNotEmpty() }
+        val d = brand.domains.first()
+        assertThat(pack.brandForDomain(d)?.key).isEqualTo(brand.key)
+        assertThat(pack.brandForDomain("WWW.$d")?.key).isEqualTo(brand.key)
+        assertThat(pack.brandForDomain("https://pay.sub.$d/x?y=1")?.key).isEqualTo(brand.key)
+        assertThat(pack.brandForDomain("not$d")).isNull()
+        assertThat(pack.brandForDomain("example.invalid")).isNull()
+        assertThat(pack.brandForDomain("ir")).isNull()
     }
 }

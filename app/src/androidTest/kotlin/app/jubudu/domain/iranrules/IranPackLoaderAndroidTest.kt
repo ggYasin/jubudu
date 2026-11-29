@@ -47,4 +47,26 @@ class IranPackLoaderAndroidTest {
         assertEquals(16, ids.count { id -> !id.all { it in 'A'..'Z' || it in '0'..'9' } })
         assertTrue(pack.brandForSenderId(SenderNormalizer.normalize(".Irancell.", null)) != null)
     }
+
+    /** Every shape the user-phrase validation accepts must evaluate quickly on the ICU engine against 1,000 and 5,000 characters. */
+    @Test
+    fun acceptedUserPhraseShapesEvaluateFastOnPathologicalInputOnAndroid() {
+        val shapes = listOf("ab{n}", "ab{gap}cd{gap}ef", "{n}ab{n}", "ab{n}cd{n}ef{n}", "ab{gap}cd{n}ef", "ab {gap} cd {gap} ef", "*ab*")
+        val inputs =
+            listOf(1000, 5000).flatMap { n ->
+                listOf("a".repeat(n), "1".repeat(n), "ab".repeat(n / 2), "ab1".repeat(n / 3), " ".repeat(n), "ab cd ".repeat(n / 6))
+            }
+        for (shape in shapes) {
+            val text = OverlayPhrases.canonical(shape)
+            assertTrue("shape accepted: $shape", text != null)
+            val pattern = CompiledText.of(text!!).pattern
+            val t0 = System.nanoTime()
+            for (input in inputs) pattern.matcher(input).find()
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            Log.i("JubuduFacts", "IRAN_USER_SHAPE shape=$shape ms=$ms")
+            assertTrue("shape $shape took $ms ms", ms < 10_000)
+        }
+        // The shapes the validation refuses stay refused on the device too.
+        for (bad in listOf("x{n}{n}", "x{gap}{gap}y", "a{gap}b{gap}c{gap}d", "a")) assertTrue(bad, OverlayPhrases.canonical(bad) == null)
+    }
 }

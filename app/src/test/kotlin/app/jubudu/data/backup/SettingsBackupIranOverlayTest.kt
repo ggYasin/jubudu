@@ -44,9 +44,9 @@ class SettingsBackupIranOverlayTest {
     ) : IranOverlayBackupStore {
         override suspend fun export() = content
 
-        override suspend fun restore(backup: IranOverlayBackup): Int {
+        override suspend fun restore(backup: IranOverlayBackup): IranOverlayRestore {
             content = IranOverlayBackup(content.rows + backup.rows, content.switches + backup.switches)
-            return backup.rows.size + backup.switches.size
+            return IranOverlayRestore(backup.rows.size + backup.switches.size, 0)
         }
     }
 
@@ -89,10 +89,22 @@ class SettingsBackupIranOverlayTest {
         }
 
     @Test
-    fun malformedSectionRejectsTheWholeRestore() {
-        val text = """{"type":"jubudu-settings","formatVersion":2,"settings":{},"iranOverlay":{"rows":"nope"}}"""
+    fun badRowsAreSkippedAndCountedNotFatal() =
+        runBlocking {
+            val text =
+                """{"type":"jubudu-settings","formatVersion":2,"settings":{},"iranOverlay":{"rows":[{"family":"a","phraseId":"b","text":"c","action":"ADD"},{"bad":1}],"switches":"nope"}}"""
+            val target = FakeOverlay()
+            val result = manager("e", target).importFrom(ByteArrayInputStream(text.toByteArray()))
+            assertThat(result.iranOverlay).isEqualTo(1)
+            assertThat(result.skipped).isEqualTo(2)
+            assertThat(target.content.rows).hasSize(1)
+        }
+
+    @Test
+    fun aSectionThatIsNotAnObjectRejectsTheWholeRestore() {
+        val text = """{"type":"jubudu-settings","formatVersion":2,"settings":{},"iranOverlay":[1,2]}"""
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { manager("e", FakeOverlay()).importFrom(ByteArrayInputStream(text.toByteArray())) }
+            runBlocking { manager("f", FakeOverlay()).importFrom(ByteArrayInputStream(text.toByteArray())) }
         }
     }
 }

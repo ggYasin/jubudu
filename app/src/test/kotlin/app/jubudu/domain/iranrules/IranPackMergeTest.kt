@@ -151,4 +151,114 @@ class IranPackMergeTest {
         assertThat(OverlayPhrases.canonical("x".repeat(500))).isNull()
         assertThat(OverlayPhrases.hash8("abc")).isEqualTo("ba7816bf")
     }
+
+    @Test
+    fun protectClassesTakeOnlyAddedPhrases() {
+        val bank = base.families.first { it.name == "bank" }
+        val p = bank.phrases[0]
+        val rows =
+            listOf(
+                OverlayRow("bank", p.id, p.text, OverlayRow.ACTION_DISABLE),
+                OverlayRow("bank", p.id, p.text, OverlayRow.ACTION_OUTCOME, outcome = "SPAM"),
+                add("my bank words", family = "bank"),
+            )
+        val pack = merge(rows, listOf(FamilySwitchRow("bank", false, "SPAM"), FamilySwitchRow("code", false)))
+        val f = pack.family("bank")!!
+        assertThat(f.enabled).isTrue()
+        assertThat(f.outcomeOverride).isNull()
+        assertThat(f.phrases.map { it.id }).contains(p.id)
+        assertThat(f.phrases.count { it.userAdded }).isEqualTo(1)
+        assertThat(pack.family("code")!!.enabled).isTrue()
+        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(pack.overlayReport.ignoredSwitches).containsExactly("bank", "code")
+        // Not deletable: the report stays on every load.
+        assertThat(pack.overlayReport.deletable).isEmpty()
+        assertThat(pack.overlayReport.problems).hasSize(1)
+        // A class with no phrase list takes no added phrase.
+        val onCode = merge(listOf(add("some code word", family = "code")))
+        assertThat(onCode.overlayReport.dropped.single().reason).isEqualTo(DroppedOverlay.Reason.NOT_ALLOWED)
+    }
+
+    @Test
+    fun outcomesOnlyOnBlockFamiliesAndOnlyAllowedOnes() {
+        val vas = base.families.first { it.name == "vas" }
+        val v = vas.phrases[0]
+        val pack =
+            merge(
+                listOf(
+                    OverlayRow("vas", v.id, v.text, OverlayRow.ACTION_OUTCOME, outcome = "OK"),
+                    OverlayRow("keywords", "keywords:00000000", "x", OverlayRow.ACTION_OUTCOME, outcome = "SPAM"),
+                ),
+                listOf(FamilySwitchRow("vas", true, "OK"), FamilySwitchRow("marketing", true, "OK")),
+            )
+        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(pack.family("vas")!!.outcomeOverride).isNull()
+        assertThat(pack.family("marketing")!!.outcomeOverride).isEqualTo(PackOutcome.OK)
+    }
+
+    @Test
+    fun userPhrasesOfAGoneFamilyOrInvalidTextAreKeptAsProblemsNotDeleted() {
+        val pack = merge(listOf(add("my phrase", family = "gone-family"), OverlayRow("marketing", "add:0", "x", OverlayRow.ACTION_ADD)))
+        assertThat(pack.overlayReport.problems.map { it.reason })
+            .containsExactly(DroppedOverlay.Reason.FAMILY_GONE, DroppedOverlay.Reason.INVALID)
+        assertThat(pack.overlayReport.deletable).isEmpty()
+    }
+
+    @Test
+    fun renamedFamilyKeepsTheUsersPhrasesThroughTheAsset() {
+        val asset = IranPackTestSupport.asset
+        val renamedAsset =
+            asset.copy(
+                families = asset.families.map { if (it.name == "marketing") it.copy(name = "advertising") else it },
+                renamed = mapOf("marketing" to "advertising"),
+            )
+        val b = IranPackMerge.base(renamedAsset) { it }
+        val pack = IranPackMerge.merge(b, IranOverlay(listOf(add("renamed keeps me"))))
+        assertThat(pack.family("advertising")!!.phrases.last().text).isEqualTo("renamed keeps me")
+        assertThat(pack.overlayReport.renamedFamilies).containsExactly("marketing", "advertising")
+        assertThat(pack.overlayReport.problems).isEmpty()
+    }
+
+    @Test
+    fun distinctTextsCompileOnce() {
+        val cache = base.cache
+        val total = base.families.sumOf { f -> f.phrases.sumOf { 1 + it.section.with.size + it.section.words.size } }
+        assertThat(cache.size).isLessThan(total)
+    }
+
+    private fun rejected(s: String) = OverlayPhrases.validate(s).error
+
+    @Test
+    fun userPhraseValidationRules() {
+        assertThat(rejected("a{gap}b{gap}c{gap}d")).isEqualTo(PhraseError.TOO_MANY_GAPS)
+        assertThat(rejected("x{n}{n}")).isEqualTo(PhraseError.ADJACENT_QUANTIFIERS)
+        assertThat(rejected("x{gap}{gap}y")).isEqualTo(PhraseError.ADJACENT_QUANTIFIERS)
+        assertThat(rejected("x{n}~{n}y")).isEqualTo(PhraseError.ADJACENT_QUANTIFIERS)
+        assertThat(rejected("x{n}{gap}{n}")).isEqualTo(PhraseError.ADJACENT_QUANTIFIERS)
+        assertThat(rejected("ab{gap} {gap}cd")).isEqualTo(PhraseError.ADJACENT_QUANTIFIERS)
+        assertThat(rejected("a")).isEqualTo(PhraseError.TOO_SHORT_LITERAL)
+        assertThat(rejected("{n}")).isEqualTo(PhraseError.TOO_SHORT_LITERAL)
+        for (c in listOf("(", ")", "[", "]", "|", "\\")) assertThat(rejected("ab${c}cd")).isEqualTo(PhraseError.FORBIDDEN_CHAR)
+        assertThat(rejected("x".repeat(121))).isEqualTo(PhraseError.TOO_LONG)
+        assertThat(rejected("")).isEqualTo(PhraseError.EMPTY)
+        assertThat(rejected("ab\ncd")).isEqualTo(PhraseError.LINE_BREAK)
+        for (ok in listOf("ab{n}", "ab{gap}cd{gap}ef", "ab{n} cd{n}", "{n} ab", "*sale*", "ab{gap}1{n}")) assertThat(rejected(ok)).isNull()
+    }
+
+    @Test
+    fun everyAcceptedShapeEvaluatesFastOnPathologicalInput() {
+        val shapes =
+            listOf("ab{n}", "ab{gap}cd{gap}ef", "{n}ab{n}", "ab{n}cd{n}ef{n}", "ab{gap}cd{n}ef", "ab {gap} cd {gap} ef", "*ab*")
+        val inputs =
+            listOf(1000, 5000).flatMap { n ->
+                listOf("a".repeat(n), "1".repeat(n), "ab".repeat(n / 2), "ab1".repeat(n / 3), " ".repeat(n), "ab cd ".repeat(n / 6))
+            }
+        for (shape in shapes) {
+            val pattern = CompiledText.of(OverlayPhrases.canonical(shape)!!).pattern
+            val t0 = System.nanoTime()
+            for (text in inputs) pattern.matcher(text).find()
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            assertThat(ms).isLessThan(5_000L)
+        }
+    }
 }
