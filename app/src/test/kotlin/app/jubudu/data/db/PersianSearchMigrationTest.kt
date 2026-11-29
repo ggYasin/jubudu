@@ -41,7 +41,11 @@ class PersianSearchMigrationTest {
         )
     }
 
-    private fun SupportSQLiteDatabase.scalarLong(sql: String): Long = query(sql).use { it.moveToFirst(); it.getLong(0) }
+    private fun SupportSQLiteDatabase.scalarLong(sql: String): Long =
+        query(sql).use {
+            it.moveToFirst()
+            it.getLong(0)
+        }
 
     @Test
     fun `migration re-keys iran numbers, fills searchBody and rebuilds both indexes`() {
@@ -55,7 +59,10 @@ class PersianSearchMigrationTest {
 
         val db = helper.runMigrationsAndValidate(TEST_DB, 25, true, PersianSearchMigration())
 
-        db.query("SELECT threadId, normalizedSender, searchBody, matchedRuleId, userCategory, userCategoryAt FROM messages ORDER BY id").use { c ->
+        val sql =
+            "SELECT threadId, normalizedSender, searchBody, matchedRuleId, userCategory, userCategoryAt " +
+                "FROM messages ORDER BY id"
+        db.query(sql).use { c ->
             assertThat(c.count).isEqualTo(3)
             c.moveToNext()
             assertThat(c.getLong(0)).isEqualTo(1L)
@@ -95,9 +102,11 @@ class PersianSearchMigrationTest {
         helper.createDatabase(TEST_DB, 24).apply {
             beginTransaction()
             try {
-                val stmt = compileStatement(
-                    "INSERT INTO messages (threadId, sender, normalizedSender, body, timestamp, category) VALUES (?, ?, ?, ?, ?, 'PERSONAL')",
-                )
+                val stmt =
+                    compileStatement(
+                        "INSERT INTO messages (threadId, sender, normalizedSender, body, timestamp, category) " +
+                            "VALUES (?, ?, ?, ?, ?, 'PERSONAL')",
+                    )
                 for (i in 1..ROWS) {
                     val persian = i % 2 == 0
                     stmt.clearBindings()
