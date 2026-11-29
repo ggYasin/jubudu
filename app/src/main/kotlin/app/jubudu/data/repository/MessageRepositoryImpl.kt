@@ -3,6 +3,7 @@ package app.jubudu.data.repository
 import androidx.paging.PagingSource
 import androidx.room.InvalidationTracker
 import androidx.room.withTransaction
+import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.CategoryUnreadCount
@@ -53,15 +54,23 @@ import app.jubudu.domain.parser.ReminderTypeClassifier
 import app.jubudu.domain.parser.SenderNameResolver
 import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -857,7 +866,7 @@ class MessageRepositoryImpl(
                     )
                 }
                 // Blocked messages derive NOTHING - same as keyword blocking.
-                if (!blocked) persistDerived(messageId, row.timestamp, enriched)
+                if (!blocked && updated.userCategory != Category.SPAM) persistDerived(messageId, row.timestamp, enriched)
                 updated
             }
         if (completed != null && blocked && !recycleBinEnabled()) {
@@ -1108,7 +1117,7 @@ class MessageRepositoryImpl(
                     page
                         .map { message ->
                             async(classifyDispatcher) {
-                                message to classify(snapshot, message.sender, message.body, message.timestamp)
+                                message to classifyRow(snapshot, message)
                             }
                         }.awaitAll()
                 }
@@ -1153,24 +1162,57 @@ class MessageRepositoryImpl(
         database.withTransaction {
             for ((message, enriched) in classified) {
                 messageDao.update(message.withClassification(enriched, json))
-                // User-entered data survives: the transaction note is carried
-                // onto the re-derived row, account rows (which hold user-set
-                // card limits) are upserted rather than deleted, and a
-                // reminder's dismissal flag is preserved - a re-sort must never
-                // resurrect a dismissed alert.
-                val previousDismissedAt = reminderDao.findByRawSmsId(message.id)?.dismissedAt
-                reminderDao.deleteByRawSmsId(message.id)
-                val previousNote = transactionDao.findByRawSmsId(message.id)?.note
-                transactionDao.deleteByRawSmsId(message.id)
-                persistDerived(
-                    message.id,
-                    message.timestamp,
-                    enriched,
-                    preservedNote = previousNote,
-                    preservedDismissedAt = previousDismissedAt,
-                    touchedAccounts = touchedAccounts,
-                )
+                rederiveFinance(message, enriched, touchedAccounts, null)
             }
+        }
+    }
+
+    /**
+     * Deletes and re-derives the finance rows (reminder, transaction, account/balance effects) of
+     * one message after it was re-classified.
+     *
+     * User-entered data survives: the transaction note is carried onto the re-derived row,
+     * account rows (which hold user-set card limits) are upserted rather than deleted, and a
+     * reminder's dismissal flag is preserved - a re-sort must never resurrect a dismissed alert.
+     * A hand-marked SPAM message derives nothing; the accounts its old derivation created are
+     * collected into [spamAccounts] (when given) for [dropSpamAccounts].
+     */
+    private suspend fun rederiveFinance(
+        message: MessageEntity,
+        enriched: Enriched,
+        touchedAccounts: MutableSet<Long>,
+        spamAccounts: MutableSet<Long>?,
+    ) {
+        val previousDismissedAt = reminderDao.findByRawSmsId(message.id)?.dismissedAt
+        reminderDao.deleteByRawSmsId(message.id)
+        val previousTx = transactionDao.findByRawSmsId(message.id)
+        transactionDao.deleteByRawSmsId(message.id)
+        if (message.userCategory == Category.SPAM) {
+            if (spamAccounts != null) {
+                previousTx?.accountId?.let { spamAccounts += it }
+                enriched.balanceStatement?.let { st ->
+                    val bank = SenderNameResolver.canonicalize(st.bankName).orEmpty()
+                    val number = st.accountLast4 ?: return@let
+                    accountDao.find(number, bank)?.takeIf { it.lastKnownBalance == st.balance }?.let { spamAccounts += it.id }
+                }
+            }
+            return
+        }
+        persistDerived(
+            message.id,
+            message.timestamp,
+            enriched,
+            preservedNote = previousTx?.note,
+            preservedDismissedAt = previousDismissedAt,
+            touchedAccounts = touchedAccounts,
+        )
+    }
+
+    /** S1: accounts whose only evidence was a message now marked spam are removed (the delete path's orphan rule). */
+    private suspend fun dropSpamAccounts(ids: Set<Long>) {
+        for (id in ids) {
+            if (transactionDao.countByAccountId(id, excludeId = 0L) > 0) continue
+            accountDao.deleteById(id)
         }
     }
 
@@ -1193,7 +1235,7 @@ class MessageRepositoryImpl(
         val touchedAccounts = mutableSetOf<Long>()
         val classified =
             messages.map { message ->
-                message to classify(snapshot, message.sender, message.body, message.timestamp)
+                message to classifyRow(snapshot, message)
             }
         refreshClassifiedPage(classified, touchedAccounts)
         return messages.size
@@ -1333,7 +1375,164 @@ class MessageRepositoryImpl(
          * classification time).
          */
         timestampMs: Long,
-    ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs)
+        ignoreSpam: Boolean = false,
+    ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam)
+
+    /**
+     * [classify] for a stored row: a "Not spam" choice over a spam result also needs the
+     * result with spam ignored (its sub-category, code and extracts), while `matchedRuleId`
+     * keeps recording what the rules really decided (F23 needs it).
+     */
+    internal fun classifyRow(
+        snapshot: RulesSnapshot,
+        message: MessageEntity,
+    ): Enriched {
+        val normal = classify(snapshot, message.sender, message.body, message.timestamp)
+        val choice = message.userCategory
+        if (choice == null || choice == Category.SPAM || normal.result.category != Category.SPAM) return normal
+        val ignoring = classify(snapshot, message.sender, message.body, message.timestamp, ignoreSpam = true)
+        return ignoring.copy(result = ignoring.result.copy(matchedRuleId = normal.result.matchedRuleId))
+    }
+
+    override suspend fun setVerdict(
+        messageIds: List<Long>,
+        category: Category?,
+        markedAt: Long?,
+    ) = applyVerdicts(messageIds, category, notSpam = false, markedAt = markedAt)
+
+    override suspend fun markNotSpam(messageIds: List<Long>) = applyVerdicts(messageIds, Category.PERSONAL, notSpam = true, markedAt = null)
+
+    /** Test hook: runs between a page's classification and its write transaction (simulates a concurrent edit). */
+    @androidx.annotation.VisibleForTesting
+    internal var beforeVerdictWrite: (suspend () -> Unit)? = null
+
+    /**
+     * Writes a manual choice in pages: classification runs outside the write transaction, then
+     * each page's transaction re-reads the rows and updates ONLY the classification columns, so a
+     * concurrent delete / read flag / send status is never reverted and a deleted message never
+     * comes back. Sent messages are never touched. NonCancellable: leaving the screen must not
+     * stop it half-way (each page is atomic and the loop is short).
+     *
+     * SPAM = category fixed to Spam. [notSpam] = "never spam": the stored choice is the
+     * non-spam category the message gets with spam ignored; the effective category is re-derived
+     * with spam ignored on every sort (see [classifyRow]).
+     */
+    private suspend fun applyVerdicts(
+        messageIds: List<Long>,
+        category: Category?,
+        notSpam: Boolean,
+        markedAt: Long?,
+    ) {
+        if (messageIds.isEmpty()) return
+        withContext(NonCancellable) {
+            val snapshot = rulesSnapshot()
+            val now = markedAt ?: System.currentTimeMillis()
+            val parallelism = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
+            val classifyDispatcher = Dispatchers.Default.limitedParallelism(parallelism)
+            for (chunk in messageIds.distinct().chunked(VERDICT_PAGE_SIZE)) {
+                val rows = messageDao.getByIds(chunk).filter { !it.isOutgoing && it.deletedAt == null }
+                val prepared =
+                    coroutineScope {
+                        rows
+                            .map { row ->
+                                async(classifyDispatcher) {
+                                    val marked = row.copy(userCategory = category, userCategoryAt = if (category == null) null else now)
+                                    val enriched = classifyRow(snapshot, marked)
+                                    // "Not spam" stores the category the message gets with spam ignored.
+                                    val stored = if (notSpam) enriched.result.category else category
+                                    Triple(row, marked.copy(userCategory = stored), enriched)
+                                }
+                            }.awaitAll()
+                    }
+                beforeVerdictWrite?.invoke()
+                val touched = mutableSetOf<Long>()
+                val spamAccounts = mutableSetOf<Long>()
+                database.withTransaction {
+                    for ((original, marked, enriched) in prepared) {
+                        val fresh = messageDao.getById(original.id) ?: continue
+                        if (fresh.deletedAt != null || fresh.isOutgoing || fresh.body != original.body) continue
+                        val applied =
+                            fresh
+                                .copy(userCategory = marked.userCategory, userCategoryAt = marked.userCategoryAt)
+                                .withClassification(enriched, json)
+                        messageDao.updateClassification(
+                            applied.id,
+                            applied.category,
+                            applied.subCategory,
+                            applied.extractedOtp,
+                            applied.matchedRuleId,
+                            applied.extractedDataJson,
+                            applied.userCategory,
+                            applied.userCategoryAt,
+                        )
+                        rederiveFinance(applied, enriched, touched, spamAccounts)
+                    }
+                    dropSpamAccounts(spamAccounts - touched)
+                }
+                yield()
+            }
+        }
+    }
+
+    override suspend fun verdictChoices(messageIds: List<Long>): Map<Long, Pair<Category?, Long?>> =
+        SqliteChunker
+            .chunk(messageIds.distinct())
+            .flatMap { messageDao.getByIds(it) }
+            .filter { !it.isOutgoing && it.deletedAt == null }
+            .associate { it.id to (it.userCategory to it.userCategoryAt) }
+
+    override suspend fun verdictRecords(): List<VerdictRecord> =
+        messageDao.withUserCategory().mapNotNull { m ->
+            val category = m.userCategory ?: return@mapNotNull null
+            VerdictRecord(m.normalizedSender, m.timestamp, ProviderTombstones.bodyHash(m.body), category, m.userCategoryAt)
+        }
+
+    override suspend fun attachVerdicts(records: List<VerdictRecord>): Int {
+        val groups = HashMap<Pair<Category, Long?>, MutableList<Long>>()
+        for (r in records) {
+            val hit =
+                messageDao
+                    .verdictCandidates(r.senderKey, r.timestamp)
+                    .firstOrNull { !it.isOutgoing && ProviderTombstones.bodyHash(it.body) == r.bodyHash } ?: continue
+            groups.getOrPut(r.category to r.markedAt) { mutableListOf() } += hit.id
+        }
+        groups.forEach { (key, ids) -> setVerdict(ids, key.first, key.second) }
+        return groups.values.sumOf { it.size }
+    }
+
+    override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> =
+        SqliteChunker.chunk(threadIds).flatMap { chunk -> chunk.flatMap { messageDao.receivedMessageIdsInThread(it) } }
+
+    override fun observeVerdictInventory(): Flow<VerdictInventory> =
+        flow {
+            // Membership follows the CURRENT rules: when the rule set changes, the stored
+            // matchedRuleId of the (few) rows with a choice is recomputed and written back
+            // (that column only), so the lists never wait for "Sort messages again".
+            var refreshedFor: Int? = null
+            combine(messageDao.observeWithUserCategory(), ruleDao.observeAll()) { messages, rules ->
+                messages to rules.hashCode()
+            }.collect { (messages, revision) ->
+                bundledRuleLoader.ensureLoaded()
+                val user = definitions(RuleSources.USER)
+                val builtin = definitions(RuleSources.BUILTIN) + definitions(RuleSources.COMMUNITY)
+                var rows = messages
+                if (revision != refreshedFor) {
+                    refreshedFor = revision
+                    val snapshot = RulesSnapshot(userRules = user, builtinRules = builtin)
+                    rows =
+                        messages.map { m ->
+                            val now = classify(snapshot, m.sender, m.body, m.timestamp).result.matchedRuleId
+                            if (now == m.matchedRuleId) {
+                                m
+                            } else {
+                                messageDao.setMatchedRuleId(m.id, now)
+                                m.copy(matchedRuleId = now)
+                            }
+                        }
+                }
+                emit(VerdictInventory.build(rows, user, builtin))
+            }
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     /** Drops page rows that are tombstoned (same body hash and timestamp); removes tombstones of reused ids. */
     private suspend fun withoutTombstoned(page: List<ImportedSmsRow>): List<ImportedSmsRow> {
@@ -1530,6 +1729,7 @@ class MessageRepositoryImpl(
         userRules: List<RuleDefinition>,
         builtinRules: List<RuleDefinition>,
         timestampMs: Long,
+        ignoreSpam: Boolean = false,
     ): Enriched {
         // All yearless-date inference below anchors on the MESSAGE date -
         // the same rule DeliveryParser's "today"/"tomorrow" resolution
@@ -1549,7 +1749,7 @@ class MessageRepositoryImpl(
         // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
         // rule engine cuts shown text extracts from the original via the offset map).
         val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
-        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate)
+        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam)
         val extracts = result.extracted
 
         // The code that is stored (and later copied / shown in the notification) is
@@ -2523,6 +2723,9 @@ class MessageRepositoryImpl(
          * while still amortising the commit over a 14k-message inbox.
          */
         const val RECATEGORIZE_PAGE_SIZE = 50
+
+        /** Ids per write transaction of a manual choice (a few hundred, see [applyVerdicts]). */
+        const val VERDICT_PAGE_SIZE = 300
 
         /** Room table name the rules observer watches (see ensureRulesObserver). */
         private const val RULES_TABLE = "rules"

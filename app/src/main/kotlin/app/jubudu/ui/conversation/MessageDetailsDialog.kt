@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.model.Category
 import app.jubudu.mms.DataSimHint
 import app.jubudu.sms.SimInfo
 import app.jubudu.ui.common.LocalCalendarStyle
@@ -71,6 +72,17 @@ internal fun MessageDetailsDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     rows.forEach { row -> DetailRow(row, is24Hour) }
+                    // Marker for a category set by hand (manual Spam / Not spam choice).
+                    message.userCategory?.let { choice ->
+                        Text(
+                            text =
+                                stringResource(
+                                    if (choice == Category.SPAM) R.string.verdict_marker_spam else R.string.verdict_marker_not_spam,
+                                ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         },
