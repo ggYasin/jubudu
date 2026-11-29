@@ -5,6 +5,9 @@ import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.FinanceRepository
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
@@ -328,6 +331,30 @@ private class FakeSettingsRepository : SettingsRepository {
     override val notificationActions = MutableStateFlow(emptySet<NotificationAction>())
 
     override suspend fun setNotificationActions(value: Set<NotificationAction>) = Unit
+
+    override val calendarSystem = MutableStateFlow(CalendarSystem.GREGORIAN)
+
+    override suspend fun setCalendarSystem(value: CalendarSystem) {
+        calendarSystem.value = value
+    }
+
+    override val dateTapSwitchesCalendar = MutableStateFlow(true)
+
+    override suspend fun setDateTapSwitchesCalendar(value: Boolean) {
+        dateTapSwitchesCalendar.value = value
+    }
+
+    override val shamsiMonthNames = MutableStateFlow(ShamsiMonthNames.LATIN)
+
+    override suspend fun setShamsiMonthNames(value: ShamsiMonthNames) {
+        shamsiMonthNames.value = value
+    }
+
+    override val shamsiDigits = MutableStateFlow(ShamsiDigits.ASCII)
+
+    override suspend fun setShamsiDigits(value: ShamsiDigits) {
+        shamsiDigits.value = value
+    }
 
     override val swipeActionsEnabled = MutableStateFlow(true)
 
