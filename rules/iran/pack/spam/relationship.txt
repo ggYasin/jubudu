@@ -1,0 +1,12 @@
+#! kind=relationship from=code,bank,order,service evidence=sender,brand,domain,reply purpose="v2.2 relationship BY EVIDENCE: a sender key, a registry brand or a learned link domain has a relationship once it sent a message of a protected class in from= (service: only the brand of the sending id) that is not an opt-out confirmation (role=not-evidence below), or the user replied to the sender with more than a bare opt-out reply (a number of up to 6 digits, the cancel word with or without a number, off, stop, up to 5 Latin letters); a contact is protected anyway. brands.txt only GROUPS senders into brands and never proves a relationship. Decided at arrival with earlier evidence; a re-sort uses the whole history."
+# Jubudu Persian (Iran) rules pack: which protect classes count as relationship evidence, and which messages never do.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: header keys (from = protect classes whose messages are relationship evidence); phrases in the
+# role=not-evidence section mark opt-out confirmations, which are never evidence.
+#! section role=not-evidence purpose="v2.2: confirmations of the user's OWN opt-out or cancel request (unsubscribed, membership cancelled, cancel request registered). A message that matches one of these stays protected if a protect class matches it, but it never gives relationship evidence to its sender, brand or domains."
+عضویت شما لغو*
+لغو عضویت شما
+با موفقیت لغو
+لغو دریافت پیامک از این سرشماره
+درخواست لغو شما

@@ -46,6 +46,9 @@ jobs:
       - name: Bundled rules asset is up to date
         run: python3 -I scripts/build_default_rules.py --check
 
+      - name: Iranian rules pack checks and asset are up to date
+        run: python3 -I scripts/build_iran_rules.py --check
+
       - name: ktlint, Android Lint, unit tests
         run: ./gradlew ktlintCheck lintDebug testDebugUnitTest
 

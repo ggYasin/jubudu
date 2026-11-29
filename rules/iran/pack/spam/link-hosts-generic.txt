@@ -1,0 +1,50 @@
+#! kind=link-hosts-generic purpose="link hosts that never identify a sender's brand (link shorteners, messaging and social platforms, app stores, payment gateways, survey, event and ad-tracking services): never used as a relationship key"
+# Jubudu Persian (Iran) rules pack: link hosts that never identify a brand (shorteners, messengers, stores, gateways, ad tracking).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: one lower-case registrable domain per line.
+bit.ly
+bit.do
+goo.gl
+cutt.ly
+b2n.ir
+yun.ir
+zaya.io
+i3l.ir
+11l.eu
+11r.eu
+ylad.ir
+zbl.io
+weurl.co
+biglyt.com
+shorturl.at
+tinyurl.com
+instagram.com
+rubika.ir
+ble.ir
+bale.ai
+eitaa.com
+t.me
+telegram.me
+gap.im
+igap.net
+wa.me
+aparat.com
+cafebazaar.ir
+myket.ir
+google.com
+apple.com
+porsline.ir
+questionpro.eu
+evnd.co
+evand.com
+yelloadwise.ir
+adtrace.io
+amaroid.net
+abhm.ir
+midn.me
+zarinp.al
+zarinpal.com
+idpay.ir
+shaparak.ir
+bank.ir

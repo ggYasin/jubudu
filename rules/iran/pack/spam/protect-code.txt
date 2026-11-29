@@ -1,0 +1,5 @@
+#! kind=protect level=hard requires_code=yes purpose="a verification code or bank dynamic password found by the codes pipeline"
+# Jubudu Persian (Iran) rules pack: protect class: a message in which the codes pipeline found a code (structural; no phrases).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: header keys only (requires_code=yes).
