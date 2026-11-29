@@ -52,6 +52,7 @@ import app.jubudu.sms.SystemProviderSentTimeSource
 import app.jubudu.sms.SystemProviderSimSource
 import app.jubudu.sms.SystemProviderThreadSource
 import app.jubudu.sms.SystemSentSmsSource
+import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.work.BackupDocumentStore
 import app.jubudu.work.SafBackupDocumentStore
@@ -277,6 +278,14 @@ object DataModule {
             transactionParser = transactionParser,
             contactLookup = ContactLookup { address -> contactLookup.map { it.isContact(address) }.orElse(false) },
         )
+
+    /** The delete guard's warm cache (see [ProviderDeleteGuard]). */
+    @Provides
+    @Singleton
+    fun provideProviderDeleteGuard(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): ProviderDeleteGuard = ProviderDeleteGuard.warm(appScope, settingsRepository.keepProviderMessages)
 
     @Provides
     @Singleton

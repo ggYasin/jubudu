@@ -391,7 +391,13 @@ class MessageRepositoryImpl(
         val systemIds = chunks.flatMap { messageDao.pendingSystemIdsFor(it) }
         deleteFromProvider(systemIds)
         database.withTransaction {
-            if (toBin) {
+            if (toBin && systemSmsDeleter?.keepsProviderMessages == true) {
+                // Delete guard on: the provider copy STAYS, so the row keeps
+                // its claim on that provider id. Releasing it would let a
+                // later import see an unclaimed provider row and re-add the
+                // message next to its binned self.
+                chunks.forEach { messageDao.clearProviderPending(it) }
+            } else if (toBin) {
                 // The provider copy is gone; releasing the row's claim on that
                 // (reusable) provider id keeps a future message that reuses it
                 // from being mistaken for this one.
@@ -420,8 +426,13 @@ class MessageRepositoryImpl(
             // The pre-deletion provider row is gone (deleted at commit), so
             // a restore writes a FRESH provider row; on failure the message
             // still comes back in-app, just without a provider mapping.
+            // Exception: with the delete guard on at commit time the provider
+            // row was never removed and the bin row kept its systemSmsId -
+            // re-inserting would put a duplicate in the phone's store.
             val newSystemId =
-                if (row.isOutgoing) {
+                if (row.systemSmsId != null) {
+                    row.systemSmsId
+                } else if (row.isOutgoing) {
                     systemSmsReinserter?.reinsertSent(row.sender, row.body, row.timestamp)
                 } else {
                     systemSmsReinserter?.reinsertInbox(row.sender, row.body, row.timestamp, row.isRead)

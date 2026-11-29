@@ -28,6 +28,7 @@ class TelephonyWriter
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val deleteGuard: ProviderDeleteGuard,
     ) : SystemSmsDeleter,
         SystemSmsReadWriter,
         SystemSmsReinserter {
@@ -154,15 +155,22 @@ class TelephonyWriter
             )
         }
 
+        override val keepsProviderMessages: Boolean
+            get() = deleteGuard.keepProviderMessages()
+
         /**
          * Deletes provider rows by `_id`, in chunks below SQLite's variable
-         * limit. No-ops when Jubudu is not the default app (only the
-         * default app may delete), and degrades to a logged warning on
+         * limit. No-ops (returns 0) while the delete guard is on - the
+         * phone's SMS store is never touched then - and when Jubudu is not
+         * the default app (only the default app may delete). Degrades to a logged warning on
          * [SecurityException] - the local Room deletion has already
          * succeeded, so the user-visible operation still completes.
          */
         override fun deleteBySystemIds(systemIds: List<Long>): Int {
             if (systemIds.isEmpty()) return 0
+            // THE guard check: the only provider delete in the app comes after it
+            // (pinned by ProviderDeleteConventionTest).
+            if (deleteGuard.keepProviderMessages()) return 0
             if (!DefaultSmsAppHelper.isDefaultSmsApp(context)) return 0
             var deleted = 0
             for (chunk in SqliteChunker.chunk(systemIds)) {
