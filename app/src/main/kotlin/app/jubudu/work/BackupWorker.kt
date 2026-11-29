@@ -33,6 +33,7 @@ import app.jubudu.data.backup.BackupOutcome
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.backup.XmlBackupExporter
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.data.backup.restore.DataOperationLock
 import app.jubudu.diagnostics.Diag
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.notification.Channels
@@ -136,6 +137,22 @@ class BackupWorker
 
         /** The whole run against an already opened [store] (also the seam the tests use). */
         internal suspend fun runBackup(
+            store: BackupDocumentStore,
+            now: Long,
+        ): Result {
+            // A restore is running: a backup now would capture half of it. Run later.
+            if (!DataOperationLock.tryAcquireShared(DataOperationLock.Kind.BACKUP)) {
+                Diag.i(TAG, "backup waits for a restore")
+                return Result.retry()
+            }
+            try {
+                return runBackupLocked(store, now)
+            } finally {
+                DataOperationLock.releaseShared(DataOperationLock.Kind.BACKUP)
+            }
+        }
+
+        private suspend fun runBackupLocked(
             store: BackupDocumentStore,
             now: Long,
         ): Result {

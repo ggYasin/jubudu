@@ -64,6 +64,8 @@ data class MessageExtras(
     val subCategory: String? = null,
     /** The user's manual category choice, when the entity has one (not on this branch yet). */
     val userCategory: String? = null,
+    /** When the user made the manual choice; restore keeps the order of the choices (F23). */
+    val userCategoryAt: Long? = null,
     val archived: Boolean? = null,
     val blocked: Boolean? = null,
     /** Recycle-bin state: the time the user deleted the message. */
@@ -168,6 +170,7 @@ object ExtrasBuilder {
                 category = m.category.name,
                 subCategory = m.subCategory?.name,
                 userCategory = userCategory,
+                userCategoryAt = if (userCategory != null) m.userCategoryAt else null,
                 archived = m.isArchived.takeIf { it },
                 blocked = m.isBlockedSender.takeIf { it },
                 deletedAt = m.deletedAt,

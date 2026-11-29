@@ -378,7 +378,6 @@ private fun SettingsRowsHost(
     val snackbarHostState = remember { SnackbarHostState() }
     val dialogState = remember { mutableStateOf<SettingsDialog?>(null) }
 
-    val restoreFailed = stringResource(R.string.settings_restore_failed)
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
@@ -467,38 +466,6 @@ private fun SettingsRowsHost(
 
                     SettingsEvent.BackupDirectoryDeclined -> {
                         resources.getString(R.string.settings_backup_dir_declined)
-                    }
-
-                    is SettingsEvent.RestoreDone -> {
-                        val r = event.result
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_done_counts,
-                                    r.messages,
-                                    r.transactions,
-                                    r.accounts,
-                                    r.rules,
-                                    r.reminders,
-                                ),
-                            )
-                            if (r.defaultedValues > 0 || r.skippedRows > 0) {
-                                append(' ')
-                                append(
-                                    resources.getString(
-                                        R.string.settings_restore_done_issues,
-                                        r.defaultedValues,
-                                        r.skippedRows,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    is SettingsEvent.RestoreFailed -> {
-                        event.reason
-                            ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
-                            ?: restoreFailed
                     }
 
                     SettingsEvent.SettingsBackupDone -> {

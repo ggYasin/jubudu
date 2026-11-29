@@ -3,6 +3,8 @@ package app.jubudu.data.backup
 import androidx.room.withTransaction
 import app.jubudu.data.backup.xml.ExtrasKey
 import app.jubudu.data.db.JubuduDatabase
+import app.jubudu.data.rules.RuleSources
+import app.jubudu.data.rules.RulesRevision
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -42,6 +44,8 @@ data class DataFileDocument(
     val transactions: List<DataFileTransaction> = emptyList(),
     val reminders: List<DataFileReminder> = emptyList(),
     val pins: List<PinBackup> = emptyList(),
+    /** The user's own rules (bundled and community rules ship with the app and never travel). */
+    val rules: List<RuleBackup> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "jubudu-data"
@@ -55,15 +59,29 @@ data class DataRestoreResult(
     val transactions: Int = 0,
     val reminders: Int = 0,
     val pins: Int = 0,
+    val rules: Int = 0,
     val skipped: Int = 0,
+    /** Rows this restore had itself just derived, that got the user's notes, dismissals and hand edits from the file. */
+    val edited: Int = 0,
 )
 
 /**
- * Writes and restores the data file. Restore only ADDS: an account, pin, transaction or reminder is inserted
- * when nothing like it exists (accounts and pins by their natural key; a transaction or reminder when its message
- * is in the app and that message has none yet). Rows that exist are never changed. Transactions and reminders
- * that the app derives again from restored messages are therefore not doubled; edits the user made to such rows
- * are not brought back.
+ * What a restore run itself created, so the data file may copy the user's edits (a transaction note, a dismissed
+ * reminder, a hand-edited account) onto THOSE rows. Rows that existed before the run are never touched.
+ */
+class RestoreRunScope(
+    /** App ids of the messages this run inserted. */
+    val messageIds: Set<Long>,
+    /** Account ids that existed before the run began. */
+    val preexistingAccountIds: Set<Long>,
+)
+
+/**
+ * Writes and restores the data file. Restore only ADDS: an account, pin, rule, transaction or reminder is inserted
+ * when nothing like it exists (accounts and pins by their natural key, rules by id; a transaction or reminder when
+ * its message is in the app and that message has none yet). Rows that existed before the restore are never changed.
+ * Transactions and reminders that the app derives again from restored messages are not doubled; the user's edits
+ * (note, dismissal, hand-edited account) are copied onto the rows THIS RUN derived ([RestoreRunScope]) and onto no other.
  */
 @Singleton
 class BackupDataFile
@@ -71,6 +89,7 @@ class BackupDataFile
     constructor(
         private val database: JubuduDatabase,
         private val json: Json,
+        private val rulesRevision: RulesRevision = RulesRevision(),
     ) {
         @OptIn(ExperimentalSerializationApi::class)
         suspend fun write(
@@ -87,6 +106,7 @@ class BackupDataFile
                     transactions = database.transactionDao().getAll().map { DataFileTransaction(it.toBackup(), keyOf(it.rawSmsId)) },
                     reminders = database.reminderDao().getAll().map { DataFileReminder(it.toBackup(), keyOf(it.rawSmsId)) },
                     pins = database.threadPinDao().getAll().map { it.toBackup() },
+                    rules = database.ruleDao().getBySource(RuleSources.USER).map { it.toBackup() },
                 )
             json.encodeToStream(DataFileDocument.serializer(), doc, output)
         }
@@ -104,23 +124,41 @@ class BackupDataFile
                 null
             }
 
-        fun countOf(doc: DataFileDocument): Int = doc.accounts.size + doc.transactions.size + doc.reminders.size + doc.pins.size
+        fun countOf(doc: DataFileDocument): Int =
+            doc.accounts.size + doc.transactions.size + doc.reminders.size + doc.pins.size + doc.rules.size
 
-        suspend fun restore(doc: DataFileDocument): DataRestoreResult {
+        suspend fun restore(
+            doc: DataFileDocument,
+            thisRun: RestoreRunScope? = null,
+        ): DataRestoreResult {
             val issues = RestoreIssues()
             var accounts = 0
             var transactions = 0
             var reminders = 0
             var pins = 0
+            var rules = 0
             var skipped = 0
+            var edited = 0
             val restoreDao = database.restoreDao()
             database.withTransaction {
                 for (a in doc.accounts) {
-                    if (database.accountDao().find(a.accountNumber, a.bankName) != null) {
-                        skipped++
-                    } else {
+                    val found = database.accountDao().find(a.accountNumber, a.bankName)
+                    if (found == null) {
                         database.accountDao().insert(a.toEntity(issues).copy(id = 0))
                         accounts++
+                    } else {
+                        skipped++
+                        // An account this run's own messages just created: the user's hand edits come back onto it.
+                        if (thisRun != null && found.id !in thisRun.preexistingAccountIds) {
+                            val mine = a.toEntity(issues)
+                            database.accountDao().update(
+                                found.copy(
+                                    type = mine.type,
+                                    creditLimit = mine.creditLimit ?: found.creditLimit,
+                                ),
+                            )
+                            edited++
+                        }
                     }
                 }
                 val have = database.threadPinDao().getAll().mapTo(HashSet()) { it.normalizedSender }
@@ -136,8 +174,17 @@ class BackupDataFile
                 for (t in doc.transactions) {
                     val id = messageIdOf(t.messageKey)
                     val entity = t.row.toEntityOrNull(issues)
-                    if (id == null || entity == null || database.transactionDao().findByRawSmsId(id) != null) {
+                    if (id == null || entity == null) {
                         skipped++
+                        continue
+                    }
+                    val derived = database.transactionDao().findByRawSmsId(id)
+                    if (derived != null) {
+                        skipped++
+                        if (thisRun != null && id in thisRun.messageIds && entity.note != null && derived.note != entity.note) {
+                            database.transactionDao().update(derived.copy(note = entity.note))
+                            edited++
+                        }
                         continue
                     }
                     val accountId = database.accountDao().find(entity.accountNumber, entity.bankName)?.id
@@ -146,14 +193,35 @@ class BackupDataFile
                 }
                 for (r in doc.reminders) {
                     val id = messageIdOf(r.messageKey)
-                    if (id == null || database.reminderDao().findByRawSmsId(id) != null) {
+                    if (id == null) {
                         skipped++
+                        continue
+                    }
+                    val derived = database.reminderDao().findByRawSmsId(id)
+                    if (derived != null) {
+                        skipped++
+                        val at = r.row.dismissedAt
+                        if (thisRun != null && id in thisRun.messageIds && at != null && derived.dismissedAt == null) {
+                            database.reminderDao().setDismissed(listOf(derived.id), at)
+                            edited++
+                        }
                         continue
                     }
                     database.reminderDao().insert(r.row.toEntity(issues).copy(id = 0, rawSmsId = id))
                     reminders++
                 }
+                // The user's rules: added where no rule has the id yet, never replaced.
+                for (rule in doc.rules) {
+                    val entity = rule.toUserEntity()
+                    if (database.ruleDao().getById(entity.id) == null) {
+                        database.ruleDao().insert(entity)
+                        rules++
+                    } else {
+                        skipped++
+                    }
+                }
             }
-            return DataRestoreResult(countOf(doc), accounts, transactions, reminders, pins, skipped)
+            if (rules > 0) rulesRevision.bump()
+            return DataRestoreResult(countOf(doc), accounts, transactions, reminders, pins, rules, skipped, edited)
         }
     }

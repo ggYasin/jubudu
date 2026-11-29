@@ -24,8 +24,8 @@ data class MmsIndexRow(
 
 /**
  * Queries of the backup restore. Reads page through the table by id; the only writes are
- * [applyExtras] and [markDeliveredFromBackup], and both touch ONLY rows the restore itself
- * has just inserted (it passes their ids). Nothing here deletes a message.
+ * [applyExtras] (rows the restore itself has just inserted, by their ids) and [linkAppOnly] (the provider id of a
+ * row that exists only in the app). Nothing here deletes a message.
  */
 @Dao
 interface RestoreDao {
@@ -65,6 +65,41 @@ interface RestoreDao {
 
     @Query("SELECT MIN(systemMmsId) FROM messages")
     suspend fun minSystemMmsId(): Long?
+
+    /** Smallest id in the tombstones: a synthetic id must not reuse an id a deleted app-only message left there. */
+    @Query("SELECT MIN(systemSmsId) FROM provider_tombstones")
+    suspend fun minTombstoneId(): Long?
+
+    /** True when some text message exists only in the app (a negative provider id). */
+    @Query("SELECT EXISTS(SELECT 1 FROM messages WHERE systemSmsId < 0 AND mmsStatus IS NULL)")
+    suspend fun hasAppOnlySms(): Boolean
+
+    @Query(
+        """
+        SELECT id, timestamp, sender, body FROM messages
+        WHERE systemSmsId < 0 AND mmsStatus IS NULL AND timestamp BETWEEN :from AND :to
+        """,
+    )
+    suspend fun appOnlySmsBetween(
+        from: Long,
+        to: Long,
+    ): List<SmsIndexRow>
+
+    /**
+     * Gives an APP-ONLY row (negative id) the id of the phone-store row that is the same message. The only
+     * update of an existing message in this file, and it changes that one column on that one kind of row.
+     */
+    @Query(
+        """
+        UPDATE messages SET systemSmsId = :providerId
+        WHERE id = :id AND systemSmsId < 0
+        AND NOT EXISTS (SELECT 1 FROM messages WHERE systemSmsId = :providerId)
+        """,
+    )
+    suspend fun linkAppOnly(
+        id: Long,
+        providerId: Long,
+    ): Int
 
     /**
      * Re-attaches what the side file carries to ONE just-inserted row. A null argument leaves the
