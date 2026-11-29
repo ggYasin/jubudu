@@ -137,8 +137,8 @@ class SmsBackupXmlWriterTest {
                 )
             }
         }
-        // read into memory
-        val mms1 = SmsBackupXmlReader(f.inputStream()).records().first() as XmlMms
+        // read into memory (needs an explicit limit since the reader refuses large data without a sink: review M3)
+        val mms1 = SmsBackupXmlReader(f.inputStream(), maxBufferedDataBytes = 4 * 1024 * 1024).records().first() as XmlMms
         assertThat(sha(mms1.parts[1].data!!.inputStream())).isEqualTo(expected)
         // read straight into a digest sink: never held as a whole
         val digest = MessageDigest.getInstance("SHA-256")
