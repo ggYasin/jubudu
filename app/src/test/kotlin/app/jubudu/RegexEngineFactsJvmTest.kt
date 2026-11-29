@@ -31,19 +31,19 @@ class RegexEngineFactsJvmTest {
     ): Boolean = Pattern.compile(regex).matcher(text).find()
 
     private fun recordAll() {
-        fact("digit_backslash_d_matches_persian_digit_U06F5", matches("\\\\d", persianDigit))
-        fact("digit_backslash_d_matches_arabic_indic_digit_U0665", matches("\\\\d", arabicIndicDigit))
-        fact("digit_backslash_d_matches_ascii_5", matches("\\\\d", "5"))
-        fact("word_backslash_w_matches_persian_letter", matches("\\\\w", persianLetter))
-        fact("word_backslash_w_matches_persian_digit", matches("\\\\w", persianDigit))
-        fact("word_backslash_w_matches_arabic_indic_digit", matches("\\\\w", arabicIndicDigit))
-        fact("word_backslash_w_matches_zwnj", matches("\\\\w", zwnj))
-        fact("boundary_persian_letter_then_space", finds("$persianLetter\\\\b ", "$persianLetter "))
-        fact("boundary_persian_letter_then_zwnj", finds("$persianLetter\\\\b$zwnj", "$persianLetter$zwnj"))
-        fact("boundary_persian_letter_then_ascii_digit", finds("$persianLetter\\\\b" + "5", "${persianLetter}5"))
-        fact("space_backslash_s_matches_zwnj", matches("\\\\s", zwnj))
-        fact("space_backslash_s_matches_nbsp_U00A0", matches("\\\\s", nbsp))
-        fact("space_backslash_s_matches_nnbsp_U202F", matches("\\\\s", nnbsp))
+        fact("digit_backslash_d_matches_persian_digit_U06F5", matches("\\d", persianDigit))
+        fact("digit_backslash_d_matches_arabic_indic_digit_U0665", matches("\\d", arabicIndicDigit))
+        fact("digit_backslash_d_matches_ascii_5", matches("\\d", "5"))
+        fact("word_backslash_w_matches_persian_letter", matches("\\w", persianLetter))
+        fact("word_backslash_w_matches_persian_digit", matches("\\w", persianDigit))
+        fact("word_backslash_w_matches_arabic_indic_digit", matches("\\w", arabicIndicDigit))
+        fact("word_backslash_w_matches_zwnj", matches("\\w", zwnj))
+        fact("boundary_persian_letter_then_space", finds("$persianLetter\\b ", "$persianLetter "))
+        fact("boundary_persian_letter_then_zwnj", finds("$persianLetter\\b$zwnj", "$persianLetter$zwnj"))
+        fact("boundary_persian_letter_then_ascii_digit", finds("$persianLetter\\b" + "5", "${persianLetter}5"))
+        fact("space_backslash_s_matches_zwnj", matches("\\s", zwnj))
+        fact("space_backslash_s_matches_nbsp_U00A0", matches("\\s", nbsp))
+        fact("space_backslash_s_matches_nnbsp_U202F", matches("\\s", nnbsp))
         fact("case_insensitive_flag_matches_persian_letter", matches("(?i)$persianLetter", persianLetter))
         fact("case_insensitive_flag_ascii_a_matches_A", matches("(?i)a", "A"))
         fact("class_0_9_matches_persian_digit", matches("[0-9]", persianDigit))
@@ -52,9 +52,10 @@ class RegexEngineFactsJvmTest {
         fact(
             "unicode_character_class_flag",
             try {
-                val p = Pattern.compile("\\\\d", Pattern.UNICODE_CHARACTER_CLASS)
-                "compiles;matches_persian_digit=${p.matcher(persianDigit).matches()}" +
-                    ";w_matches_persian_letter=${Pattern.compile("\\\\w", Pattern.UNICODE_CHARACTER_CLASS).matcher(persianLetter).matches()}"
+                val d = Pattern.compile("\\d", Pattern.UNICODE_CHARACTER_CLASS)
+                val w = Pattern.compile("\\w", Pattern.UNICODE_CHARACTER_CLASS)
+                "compiles;d_matches_persian_digit=${d.matcher(persianDigit).matches()}" +
+                    ";w_matches_persian_letter=${w.matcher(persianLetter).matches()}"
             } catch (e: Throwable) {
                 "throws_${e.javaClass.simpleName}"
             },
