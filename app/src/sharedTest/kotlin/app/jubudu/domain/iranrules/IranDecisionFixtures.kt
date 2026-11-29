@@ -72,15 +72,17 @@ object IranDecisionFixtures {
         relationship: Boolean = f.relationship,
         spamOverride: String = f.spamOverride,
         userRule: UserRule? = f.userRule,
+        level: String = f.level,
+        settings: Map<String, String> = f.settings,
     ): Run {
         val analysis = analyser.analyse(body, f.sender, senderKey(f.sender), f.contact, codeSignal(f.code))
         val decision =
             IranDecider.decide(
                 analysis = analysis,
                 pack = pack,
-                settings = IranSettings.of(pack, f.settings),
+                settings = IranSettings.of(pack, settings),
                 relationship = if (relationship) RelationshipEvidence.PRESENT else RelationshipEvidence.NONE,
-                switches = ConversationSwitches(SpamOverride.valueOf(spamOverride), IranLevel.valueOf(f.level)),
+                switches = ConversationSwitches(SpamOverride.valueOf(spamOverride), IranLevel.valueOf(level)),
                 userRule = userRule?.let { UserRuleVerdict(it.id, PackOutcome.valueOf(it.outcome)) },
             )
         return Run(analysis, decision)
