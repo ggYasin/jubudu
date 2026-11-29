@@ -74,6 +74,7 @@ internal enum class SettingsDialog {
     BACKUP_FREQUENCY,
     BACKUP_KEEP,
     SORT_CONFIRM,
+    KEEP_PROVIDER_OFF_CONFIRM,
 }
 
 /**
