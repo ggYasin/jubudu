@@ -468,8 +468,7 @@ object DataModule {
         messageNotifier: MessageNotifier,
         @ApplicationScope appScope: CoroutineScope,
         messageRepository: dagger.Lazy<MessageRepository>,
-    ): CodeEffects =
-        DefaultCodeEffects(context, otpNotifier, messageNotifier, appScope) { messageRepository.get().markRead(it) }
+    ): CodeEffects = DefaultCodeEffects(context, otpNotifier, messageNotifier, appScope) { messageRepository.get().markRead(it) }
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */
     @androidx.annotation.VisibleForTesting

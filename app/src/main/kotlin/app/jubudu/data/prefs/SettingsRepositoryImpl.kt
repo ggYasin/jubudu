@@ -13,6 +13,7 @@ import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -27,7 +28,6 @@ import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
-import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
@@ -627,6 +627,7 @@ class SettingsRepositoryImpl(
         // endregion
 
         // region Otp
+
         /** Legacy boolean, read for migration only; see [codeArrivalMode]. */
         val KEY_OTP_AUTO_COPY = booleanPreferencesKey("otp_auto_copy")
         val KEY_CODE_ARRIVAL_MODE = stringPreferencesKey("code_arrival_mode")

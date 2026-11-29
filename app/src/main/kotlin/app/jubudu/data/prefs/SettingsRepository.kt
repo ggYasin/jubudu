@@ -6,13 +6,13 @@ import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
-import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
@@ -36,6 +36,7 @@ interface SettingsRepository {
     // endregion
 
     // region Otp
+
     /** What happens when a verification code arrives (replaces the old on/off auto-copy). */
     val codeArrivalMode: Flow<CodeArrivalMode>
 
