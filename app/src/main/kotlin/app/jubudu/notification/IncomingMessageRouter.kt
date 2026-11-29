@@ -193,7 +193,7 @@ class IncomingMessageRouter
             muted: Boolean,
         ) {
             val settings = codeSettings.current()
-            val contact =
+            val senderStatus =
                 if (settings.neverFromContacts) {
                     withContext(Dispatchers.IO) { contactChecker.check(entity.sender) }
                 } else {
@@ -203,7 +203,7 @@ class IncomingMessageRouter
                 CodeDelivery.decide(
                     CodeDeliveryInput(
                         codeKind = CodeKind.VERIFICATION,
-                        contact = contact,
+                        contact = senderStatus,
                         mode = settings.mode,
                         neverFromContacts = settings.neverFromContacts,
                         markReadSetting = settings.markRead,
@@ -219,7 +219,7 @@ class IncomingMessageRouter
                 "code delivery",
                 id("message", entity.id),
                 label("mode", settings.mode),
-                label("contact", contact),
+                label("senderStatus", senderStatus),
                 flag("handled", actions.codeHandled),
             )
             for (effect in actions.order) {

@@ -162,11 +162,16 @@ class CatchUpNotifierTest {
         runBlocking {
             settings.setMutedSenders(setOf("HDFCBK", "9876543213"))
             // Individual routes go through the live router, mute-gated there.
-            notifier.notifyFresh(listOf(personal(3), otpMessage), 2)
+            notifier.notifyFresh(listOf(personal(3)), 1)
             assertThat(shade().size()).isEqualTo(0)
+            // Changed on purpose (owner decision "codes ignore mute", WO m3-01): a muted sender's
+            // verification code still gets its code notification, and nothing else.
+            notifier.notifyFresh(listOf(otpMessage), 1)
+            assertThat(shade().size()).isEqualTo(1)
+            assertThat(shade().getNotification(NotificationIds.otp(otpMessage.id))).isNotNull()
             // The unmuted control in the same batch still notifies.
             notifier.notifyFresh(listOf(personal(3), personal(4)), 2)
-            assertThat(shade().size()).isEqualTo(1)
+            assertThat(shade().size()).isEqualTo(2)
             assertThat(shade().getNotification(NotificationIds.messageThread(4L))).isNotNull()
             // The summary count is computed by SystemSmsImporter with muted
             // senders already excluded (SystemSmsImporterTest); the notifier
