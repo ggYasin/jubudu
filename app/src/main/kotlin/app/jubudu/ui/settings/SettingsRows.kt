@@ -91,7 +91,15 @@ internal class SettingsContext(
         title: String,
         summary: String,
         onClick: () -> Unit,
-        enabled: Boolean = true,
+    ) = rowEnabled(section, title, summary, enabled = true, onClick = onClick)
+
+    /** Like [row], but dimmed and unclickable while [enabled] is false (its value stays stored). */
+    fun rowEnabled(
+        section: SettingsSection,
+        title: String,
+        summary: String,
+        enabled: Boolean,
+        onClick: () -> Unit,
     ) = SettingsRowEntry(section, title, summary) { leadingIcon ->
         SettingRow(title = title, subtitle = summary, onClick = onClick, leadingIcon = leadingIcon, enabled = enabled)
     }
