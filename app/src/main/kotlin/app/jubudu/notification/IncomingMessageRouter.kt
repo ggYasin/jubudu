@@ -8,12 +8,18 @@ import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.diagnostics.DiagField.Companion.label
+import app.jubudu.domain.delivery.CodeDelivery
+import app.jubudu.domain.delivery.CodeDeliveryInput
+import app.jubudu.domain.delivery.CodeEffect
+import app.jubudu.domain.delivery.CodeKind
+import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.Category
-import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.SubCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,7 +36,7 @@ import javax.inject.Singleton
  * per-message notifiers consult [MutedSenderGate] again before posting
  * (NotificationSectionConventionTest pins that), so a future caller that
  * reaches a notifier around this router is caught too. What a mute keeps
- * and drops (OTP dropped, scam warning kept) is argued on [MutedSenderGate].
+ * and drops (verification code and scam warning kept) is argued on [MutedSenderGate].
  *
  * Extracted from [app.jubudu.receiver.SmsReceiver] so the catch-up import
  * ([app.jubudu.work.InitialSyncWorker] via [CatchUpNotifier]) can notify
@@ -49,6 +55,14 @@ class IncomingMessageRouter
         private val transactionNotifier: TransactionNotifier,
         private val mutedSenderGate: MutedSenderGate,
         @ApplicationScope private val applicationScope: CoroutineScope,
+        // Code delivery collaborators. Defaults (cold settings, "contacts unknown", a no-op
+        // mark-read) keep unit tests that only exercise other routes constructing as before;
+        // DataModule supplies the production ones (warm settings cache, real contacts, repository).
+        private val codeSettings: CodeSettingsSource = RepositoryCodeSettings(settingsRepository),
+        private val contactChecker: ContactStatusChecker = ContactStatusChecker { ContactStatus.UNKNOWN },
+        private val deviceState: DeviceState = AndroidDeviceState(context),
+        private val codeEffects: CodeEffects =
+            DefaultCodeEffects(context, otpNotifier, messageNotifier, applicationScope) { },
     ) {
         /** Routes [entity] to its notification (or to silence). */
         suspend fun route(entity: MessageEntity) {
@@ -71,21 +85,27 @@ class IncomingMessageRouter
             // OTP, transaction, scam or message notification may exist for a
             // message that was never inbox-visible.
             if (entity.deletedAt != null) return
+            // A message with a detected verification code is a code delivery
+            // (copy / mark read / code notification, in the order CodeDelivery
+            // decides). "Codes ignore mute": this runs BEFORE the mute check
+            // below, so a muted sender still gets the code actions; only its
+            // ordinary message notification is dropped (the decision says so).
+            val code = entity.extractedOtp
+            if (entity.category == Category.OTP && code != null) {
+                deliverCode(entity, code, muted)
+                return
+            }
             // Muted sender: the ONE notification that survives is the scam
             // warning - muting is not accepting the risk that the sender
-            // starts phishing. Everything else, the OTP included, stays quiet
-            // (the code is still extracted and copyable in-app). Decided
-            // before the type switch so no branch below can forget it.
+            // starts phishing. Everything else stays quiet (a verification
+            // code is handled above). Decided before the type switch so no
+            // branch below can forget it.
             if (muted) {
                 if (entity.subCategory == SubCategory.SCAM) messageNotifier.notifyScam(entity)
                 return
             }
             val selectedActions = settingsRepository.notificationActions.first()
             when {
-                entity.category == Category.OTP && entity.extractedOtp != null -> {
-                    notifyOtp(entity, selectedActions)
-                }
-
                 entity.subCategory == SubCategory.SCAM -> {
                     messageNotifier.notifyScam(entity)
                 }
@@ -153,28 +173,62 @@ class IncomingMessageRouter
             }
         }
 
-        private suspend fun notifyOtp(
+        /**
+         * Runs the code delivery for [entity]: decide ([CodeDelivery]), then
+         * the effects in the decided order - copy, mark read, notify (mark
+         * read cancels the message's notifications, so it must come before
+         * the notification is posted).
+         *
+         * Clipboard: the write is attempted whatever the app's state. AOSP
+         * allows OP_WRITE_CLIPBOARD without focus on every release up to the
+         * current one (only reads are restricted from Android 10), so this
+         * works from the background on stock Android; some phone makers block
+         * it, and then the code notification's Copy action is the fallback.
+         */
+        private suspend fun deliverCode(
             entity: MessageEntity,
-            selectedActions: Set<NotificationAction>,
+            code: String,
+            muted: Boolean,
         ) {
-            val otp = entity.extractedOtp ?: return
-            val autoCopy = settingsRepository.otpAutoCopy.first()
-            // Auto-copy runs on every Android version. Writing to the
-            // clipboard from the background is explicitly permitted:
-            // AOSP's ClipboardService gates OP_WRITE_CLIPBOARD with
-            // "Writing is allowed without focus", and only
-            // OP_READ_CLIPBOARD is restricted to the focused app or the
-            // default IME from Android 10. An earlier gate here
-            // (SDK_INT < Q) read the platform's "limited access to
-            // clipboard data" note as covering writes too, which silently
-            // disabled this setting - on by default - for every user above
-            // Android 9 (issue #95). The copy stays best-effort: a ROM that
-            // does block the write leaves the notification's Copy action and
-            // the conversation's Copy OTP button, exactly as before.
-            if (autoCopy) {
-                OtpClipboard.copy(context, otp, applicationScope)
+            val settings = codeSettings.current()
+            val contact =
+                if (settings.neverFromContacts) {
+                    withContext(Dispatchers.IO) { contactChecker.check(entity.sender) }
+                } else {
+                    ContactStatus.UNKNOWN
+                }
+            val actions =
+                CodeDelivery.decide(
+                    CodeDeliveryInput(
+                        codeKind = CodeKind.VERIFICATION,
+                        contact = contact,
+                        mode = settings.mode,
+                        neverFromContacts = settings.neverFromContacts,
+                        markReadSetting = settings.markRead,
+                        senderMuted = muted,
+                        // The per-conversation switch arrives with its own work order.
+                        neverRetrieveFromConversation = false,
+                        appShowingConversation = deviceState.isShowingConversation(entity.threadId),
+                        deviceLocked = deviceState.isLocked(),
+                    ),
+                )
+            Diag.d(
+                TAG,
+                "code delivery",
+                id("message", entity.id),
+                label("mode", settings.mode),
+                label("contact", contact),
+                flag("handled", actions.codeHandled),
+                label("effects", actions.order.joinToString(",")),
+            )
+            for (effect in actions.order) {
+                when (effect) {
+                    CodeEffect.COPY -> codeEffects.copy(code)
+                    CodeEffect.MARK_READ -> codeEffects.markRead(entity.id)
+                    CodeEffect.NOTIFY -> codeEffects.notify(entity, code, actions.notification, settings)
+                    CodeEffect.POPUP -> codeEffects.requestPopup(entity)
+                }
             }
-            otpNotifier.notify(entity, otp, settingsRepository.otpDisplaySize.first(), selectedActions)
         }
 
         private companion object {

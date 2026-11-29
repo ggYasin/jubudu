@@ -18,6 +18,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -147,7 +148,9 @@ class SettingsBackupManagerTest {
     /** Sets every backed-up preference to a value that differs from its default. */
     private suspend fun setAllNonDefaults(repo: SettingsRepositoryImpl) {
         repo.setTheme(ThemeMode.DARK)
-        repo.setOtpAutoCopy(false)
+        repo.setCodeArrivalMode(CodeArrivalMode.POPUP)
+        repo.setNeverCodesFromContacts(false)
+        repo.setMarkCodeMessagesRead(true)
         repo.setOtpAutoDeletePolicy(OtpAutoDeletePolicy.DAYS_3)
         repo.setOtpDisplaySize(OtpDisplaySize.OPTION_5)
         repo.setShowTransactionDetails(true)
@@ -199,7 +202,9 @@ class SettingsBackupManagerTest {
 
     private suspend fun assertAllNonDefaults(repo: SettingsRepositoryImpl) {
         assertThat(repo.theme.first()).isEqualTo(ThemeMode.DARK)
-        assertThat(repo.otpAutoCopy.first()).isFalse()
+        assertThat(repo.codeArrivalMode.first()).isEqualTo(CodeArrivalMode.POPUP)
+        assertThat(repo.neverCodesFromContacts.first()).isFalse()
+        assertThat(repo.markCodeMessagesRead.first()).isTrue()
         assertThat(repo.otpAutoDeletePolicy.first()).isEqualTo(OtpAutoDeletePolicy.DAYS_3)
         assertThat(repo.otpDisplaySize.first()).isEqualTo(OtpDisplaySize.OPTION_5)
         assertThat(repo.showTransactionDetails.first()).isTrue()
@@ -521,7 +526,7 @@ class SettingsBackupManagerTest {
 
             val repo = SettingsRepositoryImpl(dataStore)
             assertThat(repo.theme.first()).isEqualTo(ThemeMode.SYSTEM)
-            assertThat(repo.otpAutoCopy.first()).isTrue()
+            assertThat(repo.codeArrivalMode.first()).isEqualTo(CodeArrivalMode.DEFAULT)
             assertThat(repo.signature.first()).isEqualTo("ok")
             assertThat(result.applied).isEqualTo(1)
             assertThat(result.skipped).isEqualTo(3)

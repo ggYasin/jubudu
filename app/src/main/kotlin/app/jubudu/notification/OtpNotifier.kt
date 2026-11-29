@@ -66,15 +66,17 @@ class OtpNotifier
             otp: String,
             displaySize: OtpDisplaySize,
             selected: Set<NotificationAction> = MessageNotifier.DEFAULT_SELECTED,
+            // "Codes ignore mute": the router passes true for a muted sender's code.
+            ignoreMute: Boolean = false,
         ) {
             // An OTP is a MESSAGE (OTP is an inbox category), so its
             // notification follows the Inbox flag - the operator's "any
             // incoming message notification" includes OTPs.
             if (!sectionGate.allows(StartDestination.INBOX)) return
-            // A muted sender's OTP is quiet too - "mute means quiet" is the
-            // predictable contract; the code stays visible and copyable
-            // in-app (MutedSenderGate argues the trade-off).
-            if (!mutedSenderGate.allows(message.sender)) return
+            // Owner decision: a verification code ignores mute, so the router
+            // passes ignoreMute for a muted sender. Any other caller keeps the
+            // gate (NotificationSectionConventionTest pins that it is here).
+            if (!ignoreMute && !mutedSenderGate.allows(message.sender)) return
             Channels.ensureCreated(context)
             try {
                 NotificationManagerCompat
@@ -134,10 +136,13 @@ class OtpNotifier
             for (action in NotificationActionPlanner.forOtp(selected)) {
                 when (action) {
                     NotificationAction.COPY_OTP -> {
+                        // From Android 12 the Copy action asks to unlock first, so the code
+                        // is not reachable from the lock screen without the user's credential.
                         builder.addAction(
-                            0,
-                            context.getString(R.string.action_copy),
-                            otpAction(OtpActionReceiver.ACTION_COPY, message, otp),
+                            NotificationCompat.Action
+                                .Builder(0, context.getString(R.string.action_copy), otpAction(OtpActionReceiver.ACTION_COPY, message, otp))
+                                .setAuthenticationRequired(true)
+                                .build(),
                         )
                     }
 

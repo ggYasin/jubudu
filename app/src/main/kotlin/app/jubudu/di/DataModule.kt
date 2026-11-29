@@ -47,12 +47,25 @@ import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.CodeArrivalMode
+import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.parser.CurrencyContext
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.mms.AttachmentStore
+import app.jubudu.notification.AndroidDeviceState
+import app.jubudu.notification.CodeDeliverySettings
+import app.jubudu.notification.CodeEffects
+import app.jubudu.notification.CodeSettingsSource
+import app.jubudu.notification.ContactStatusChecker
+import app.jubudu.notification.DefaultCodeEffects
+import app.jubudu.notification.DeviceState
+import app.jubudu.notification.MessageNotifier
 import app.jubudu.notification.NotificationDismisser
+import app.jubudu.notification.OtpNotifier
+import app.jubudu.notification.ProviderContactStatusChecker
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
+import app.jubudu.sms.ContactsSource
 import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.ProviderSentTimeSource
 import app.jubudu.sms.ProviderSimSource
@@ -415,6 +428,48 @@ object DataModule {
                 },
             iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
         )
+
+    /**
+     * Code-delivery settings on the receive path: ONE warm cache per setting
+     * ([hotGate]), never a DataStore read per incoming message.
+     */
+    @Provides
+    @Singleton
+    fun provideCodeSettingsSource(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CodeSettingsSource {
+        val mode = hotGate(appScope, settingsRepository.codeArrivalMode, CodeArrivalMode.DEFAULT)
+        val never = hotGate(appScope, settingsRepository.neverCodesFromContacts, true)
+        val markRead = hotGate(appScope, settingsRepository.markCodeMessagesRead, false)
+        val size = hotGate(appScope, settingsRepository.otpDisplaySize, OtpDisplaySize.DEFAULT)
+        val actions = hotGate(appScope, settingsRepository.notificationActions, MessageNotifier.DEFAULT_SELECTED)
+        return CodeSettingsSource { CodeDeliverySettings(mode(), never(), markRead(), size(), actions()) }
+    }
+
+    @Provides
+    @Singleton
+    fun provideContactStatusChecker(
+        @ApplicationContext context: Context,
+        contacts: ContactsSource,
+    ): ContactStatusChecker = ProviderContactStatusChecker(context, contacts)
+
+    @Provides
+    @Singleton
+    fun provideDeviceState(
+        @ApplicationContext context: Context,
+    ): DeviceState = AndroidDeviceState(context)
+
+    @Provides
+    @Singleton
+    fun provideCodeEffects(
+        @ApplicationContext context: Context,
+        otpNotifier: OtpNotifier,
+        messageNotifier: MessageNotifier,
+        @ApplicationScope appScope: CoroutineScope,
+        messageRepository: dagger.Lazy<MessageRepository>,
+    ): CodeEffects =
+        DefaultCodeEffects(context, otpNotifier, messageNotifier, appScope) { messageRepository.get().markRead(it) }
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */
     @androidx.annotation.VisibleForTesting

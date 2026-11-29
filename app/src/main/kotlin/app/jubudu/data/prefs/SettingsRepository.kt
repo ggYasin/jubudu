@@ -12,6 +12,7 @@ import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
@@ -35,9 +36,20 @@ interface SettingsRepository {
     // endregion
 
     // region Otp
-    val otpAutoCopy: Flow<Boolean>
+    /** What happens when a verification code arrives (replaces the old on/off auto-copy). */
+    val codeArrivalMode: Flow<CodeArrivalMode>
 
-    suspend fun setOtpAutoCopy(value: Boolean)
+    suspend fun setCodeArrivalMode(value: CodeArrivalMode)
+
+    /** Codes from senders that are saved contacts are never copied or shown as codes. */
+    val neverCodesFromContacts: Flow<Boolean>
+
+    suspend fun setNeverCodesFromContacts(value: Boolean)
+
+    /** Code messages are marked read after the code was copied or shown. */
+    val markCodeMessagesRead: Flow<Boolean>
+
+    suspend fun setMarkCodeMessagesRead(value: Boolean)
 
     val otpAutoDeletePolicy: Flow<OtpAutoDeletePolicy>
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.jubudu.R
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.ui.components.otpPreviewFontSp
@@ -40,13 +41,27 @@ internal fun SettingsContext.otpRow(
     title: String,
 ): SettingsRowEntry =
     when (item) {
-        SettingsItem.OTP_AUTO_COPY -> {
+        SettingsItem.OTP_CODE_ARRIVAL -> {
+            row(section, title, codeArrivalLabel(state.codeArrivalMode)) { openDialog(SettingsDialog.CODE_ARRIVAL) }
+        }
+
+        SettingsItem.OTP_NEVER_FROM_CONTACTS -> {
             toggle(
                 section = section,
                 title = title,
-                summary = stringResource(R.string.settings_otp_auto_copy_summary),
-                checked = state.otpAutoCopy,
-                onToggle = viewModel::setOtpAutoCopy,
+                summary = stringResource(R.string.settings_code_never_contacts_summary),
+                checked = state.neverCodesFromContacts,
+                onToggle = viewModel::setNeverCodesFromContacts,
+            )
+        }
+
+        SettingsItem.OTP_MARK_READ -> {
+            toggle(
+                section = section,
+                title = title,
+                summary = stringResource(R.string.settings_code_mark_read_summary),
+                checked = state.markCodeMessagesRead,
+                onToggle = viewModel::setMarkCodeMessagesRead,
             )
         }
 
@@ -84,6 +99,20 @@ internal fun SettingsContext.otpRow(
 @Composable
 internal fun SettingsContext.otpDialogs(which: SettingsDialog) {
     when (which) {
+        SettingsDialog.CODE_ARRIVAL -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_code_arrival),
+                options = CodeArrivalMode.entries.map { it to codeArrivalLabel(it) },
+                selected = state.codeArrivalMode,
+                onSelect = {
+                    viewModel.setCodeArrivalMode(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+                note = stringResource(R.string.code_arrival_note),
+            )
+        }
+
         SettingsDialog.OTP_DELETE -> {
             RadioDialog(
                 title = stringResource(R.string.settings_otp_auto_delete),
@@ -236,6 +265,15 @@ private fun OtpSizeDialog(
         },
     )
 }
+
+@Composable
+private fun codeArrivalLabel(mode: CodeArrivalMode): String =
+    when (mode) {
+        CodeArrivalMode.OFF -> stringResource(R.string.code_arrival_off)
+        CodeArrivalMode.COPY_SILENT -> stringResource(R.string.code_arrival_copy_silent)
+        CodeArrivalMode.COPY_AND_NOTIFY -> stringResource(R.string.code_arrival_copy_notify)
+        CodeArrivalMode.POPUP -> stringResource(R.string.code_arrival_popup)
+    }
 
 @Composable
 private fun otpDeleteLabel(policy: OtpAutoDeletePolicy): String =

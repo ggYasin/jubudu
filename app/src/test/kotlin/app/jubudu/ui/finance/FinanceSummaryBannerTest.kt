@@ -12,6 +12,7 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -304,9 +305,17 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setTheme(value: ThemeMode) = Unit
 
-    override val otpAutoCopy = MutableStateFlow(true)
+    override val codeArrivalMode = MutableStateFlow(CodeArrivalMode.DEFAULT)
 
-    override suspend fun setOtpAutoCopy(value: Boolean) = Unit
+    override suspend fun setCodeArrivalMode(value: CodeArrivalMode) = Unit
+
+    override val neverCodesFromContacts = MutableStateFlow(true)
+
+    override suspend fun setNeverCodesFromContacts(value: Boolean) = Unit
+
+    override val markCodeMessagesRead = MutableStateFlow(false)
+
+    override suspend fun setMarkCodeMessagesRead(value: Boolean) = Unit
 
     override val otpAutoDeletePolicy = MutableStateFlow(OtpAutoDeletePolicy.NEVER)
 

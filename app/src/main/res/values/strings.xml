@@ -22,7 +22,7 @@
     <string name="action_block_sender">Block sender</string>
     <string name="action_mute_sender">Mute notifications</string>
     <string name="action_unmute_sender">Unmute notifications</string>
-    <string name="mute_applied">Muted. Messages still arrive here, but nothing will notify - OTPs included. Scam warnings still show.</string>
+    <string name="mute_applied">Muted. Messages still arrive here, but nothing will notify. Verification codes are still copied and shown, and scam warnings still show.</string>
     <string name="mute_removed">Unmuted. Notifications are back on for this sender.</string>
     <string name="action_change_category">Change category</string>
     <!-- Inbox selection overflow entry for the one-step sender rule; reads like the dialog it opens (sender_rule_title). -->
@@ -307,7 +307,7 @@
         <item quantity="one">%1$d muted sender - messages arrive, nothing notifies</item>
         <item quantity="other">%1$d muted senders - messages arrive, nothing notifies</item>
     </plurals>
-    <string name="settings_muted_senders_note">Muted senders keep arriving in the inbox as unread, and their transactions and OTPs are still extracted - they just never post a notification, OTPs included. Scam warnings are still shown. Muting is permanent until you unmute here or from the conversation. A blocked sender cannot be muted: it is already silent.</string>
+    <string name="settings_muted_senders_note">Muted senders keep arriving in the inbox as unread, and their transactions and OTPs are still extracted - they just never post a notification. Verification codes are the exception: they are still copied and shown as set under OTP. Scam warnings are still shown. Muting is permanent until you unmute here or from the conversation. A blocked sender cannot be muted: it is already silent.</string>
     <string name="settings_muted_senders_empty">No muted senders. Mute one from a conversation\'s menu, the inbox selection menu, or add it here.</string>
     <string name="settings_mute_add">Mute</string>
     <string name="settings_unmute">Unmute</string>
@@ -484,8 +484,6 @@
     <string name="settings_sort_done_count">Inbox sorted - %1$d messages re-categorized</string>
     <string name="compose_change_recipient">Change recipient</string>
     <string name="settings_section_otp">OTP</string>
-    <string name="settings_otp_auto_copy">Auto copy</string>
-    <string name="settings_otp_auto_copy_summary">Copy incoming OTPs to the clipboard automatically</string>
     <string name="settings_otp_auto_delete">Auto delete OTP</string>
     <string name="settings_otp_size">OTP display size</string>
     <string name="settings_clear_otp">Clear older OTPs</string>

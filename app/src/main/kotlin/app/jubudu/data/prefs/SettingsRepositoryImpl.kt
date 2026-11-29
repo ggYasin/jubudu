@@ -27,6 +27,7 @@ import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
@@ -49,11 +50,40 @@ class SettingsRepositoryImpl(
     // endregion
 
     // region Otp
-    override val otpAutoCopy: Flow<Boolean> =
-        dataStore.data.map { it[KEY_OTP_AUTO_COPY] ?: true }
+    override val codeArrivalMode: Flow<CodeArrivalMode> =
+        // One-time migration by reading: a device that never chose a mode but
+        // has the old boolean keeps its choice (true = copy and notify,
+        // false = off). The new key wins once present; the setter drops the
+        // old one.
+        dataStore.data.map { prefs ->
+            val stored = prefs[KEY_CODE_ARRIVAL_MODE]
+            val legacy = prefs[KEY_OTP_AUTO_COPY]
+            when {
+                stored != null -> CodeArrivalMode.fromStored(stored)
+                legacy != null -> CodeArrivalMode.fromLegacyAutoCopy(legacy)
+                else -> CodeArrivalMode.DEFAULT
+            }
+        }
 
-    override suspend fun setOtpAutoCopy(value: Boolean) {
-        dataStore.edit { it[KEY_OTP_AUTO_COPY] = value }
+    override suspend fun setCodeArrivalMode(value: CodeArrivalMode) {
+        dataStore.edit {
+            it[KEY_CODE_ARRIVAL_MODE] = value.name
+            it.remove(KEY_OTP_AUTO_COPY)
+        }
+    }
+
+    override val neverCodesFromContacts: Flow<Boolean> =
+        dataStore.data.map { it[KEY_NEVER_CODES_FROM_CONTACTS] ?: true }
+
+    override suspend fun setNeverCodesFromContacts(value: Boolean) {
+        dataStore.edit { it[KEY_NEVER_CODES_FROM_CONTACTS] = value }
+    }
+
+    override val markCodeMessagesRead: Flow<Boolean> =
+        dataStore.data.map { it[KEY_MARK_CODE_MESSAGES_READ] ?: false }
+
+    override suspend fun setMarkCodeMessagesRead(value: Boolean) {
+        dataStore.edit { it[KEY_MARK_CODE_MESSAGES_READ] = value }
     }
 
     override val otpAutoDeletePolicy: Flow<OtpAutoDeletePolicy> =
@@ -597,7 +627,11 @@ class SettingsRepositoryImpl(
         // endregion
 
         // region Otp
+        /** Legacy boolean, read for migration only; see [codeArrivalMode]. */
         val KEY_OTP_AUTO_COPY = booleanPreferencesKey("otp_auto_copy")
+        val KEY_CODE_ARRIVAL_MODE = stringPreferencesKey("code_arrival_mode")
+        val KEY_NEVER_CODES_FROM_CONTACTS = booleanPreferencesKey("never_codes_from_contacts")
+        val KEY_MARK_CODE_MESSAGES_READ = booleanPreferencesKey("mark_code_messages_read")
         val KEY_OTP_AUTO_DELETE = stringPreferencesKey("otp_auto_delete_policy")
         val KEY_OTP_DISPLAY_SIZE = stringPreferencesKey("otp_display_size")
         // endregion

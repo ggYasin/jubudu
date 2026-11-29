@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
@@ -97,14 +98,14 @@ class OtpAutoCopyRoutingTest {
 
     @Test
     fun `an incoming otp lands on the clipboard when auto copy is on`() {
-        settings.otpAutoCopy.value = true
+        settings.codeArrivalMode.value = CodeArrivalMode.COPY_AND_NOTIFY
         runBlocking { router.route(otpMessage("884412")) }
         assertThat(clipText()).isEqualTo("884412")
     }
 
     @Test
     fun `auto copy off leaves the clipboard alone`() {
-        settings.otpAutoCopy.value = false
+        settings.codeArrivalMode.value = CodeArrivalMode.OFF
         clipboard.setPrimaryClip(ClipData.newPlainText("user label", "something the user copied"))
         runBlocking { router.route(otpMessage("112233")) }
         assertThat(clipText()).isEqualTo("something the user copied")

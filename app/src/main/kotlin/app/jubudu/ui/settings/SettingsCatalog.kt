@@ -188,10 +188,12 @@ enum class SettingsItem(
     // endregion
 
     // region Otp
-    OTP_AUTO_COPY(SettingsSection.OTP, R.string.settings_otp_auto_copy),
+    OTP_CODE_ARRIVAL(SettingsSection.OTP, R.string.settings_code_arrival),
     OTP_AUTO_DELETE(SettingsSection.OTP, R.string.settings_otp_auto_delete),
     OTP_SIZE(SettingsSection.OTP, R.string.settings_otp_size),
     CLEAR_OTP(SettingsSection.OTP, R.string.settings_clear_otp),
+    OTP_NEVER_FROM_CONTACTS(SettingsSection.OTP, R.string.settings_code_never_contacts),
+    OTP_MARK_READ(SettingsSection.OTP, R.string.settings_code_mark_read),
     // endregion
 
     // region Inbox

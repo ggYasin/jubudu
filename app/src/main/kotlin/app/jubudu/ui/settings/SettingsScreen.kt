@@ -70,6 +70,7 @@ internal enum class SettingsDialog {
     MESSAGE_SORT_ORDER,
     SELECTION_ACTION_ORDER,
     OTP_SIZE,
+    CODE_ARRIVAL,
     CLEAR_OTP,
     SIGNATURE,
     BLOCK_LIST,
