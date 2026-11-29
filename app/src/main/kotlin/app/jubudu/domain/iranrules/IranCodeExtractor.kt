@@ -236,7 +236,9 @@ class IranCodeExtractor(
         }
 
         private fun note(reason: NoCodeReason?) {
-            if (reason != null && firstReject == null) firstReject = reason
+            if (reason == null) return
+            val first = firstReject
+            if (first == null || (first == NoCodeReason.BAD_SHAPE && reason != NoCodeReason.BAD_SHAPE)) firstReject = reason
         }
 
         /** The first acceptable candidate after [start] (the spec's `findAfter`), or null. */
@@ -376,6 +378,7 @@ class IranCodeExtractor(
 
         private fun codeBeforeKeyword(): CodeResult? {
             for (tok in tokens) {
+                if (tok.text().none { it in '0'..'9' }) continue
                 val ka = keywordAfterCandidate(tok) ?: continue
                 if (qualifierAfter(ka) != null) continue
                 val reject = candidateReject(tok, true)
