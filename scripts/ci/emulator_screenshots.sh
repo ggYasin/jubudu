@@ -44,6 +44,15 @@ tap() { # tap <regex> [options]
   sleep 1.5
 }
 
+scroll_tap() { # scroll_tap <regex> [options]: like tap, scrolling the list up to 4 times
+  local n xy
+  for n in 0 1 2 3 4; do
+    dump && xy=$($TAP "$DUMP" "$@" 2> /dev/null) && { adb shell input tap $xy; sleep 1.5; return 0; }
+    adb shell input swipe 540 1700 540 700 300; sleep 1
+  done
+  log "NOT FOUND (scrolled): $1"; return 1
+}
+
 tap_try() { # one dump, no waiting; used for optional taps
   dump && local xy && xy=$($TAP "$DUMP" "$@" 2> /dev/null) && adb shell input tap $xy && sleep 1.5
 }
@@ -162,19 +171,19 @@ in_inbox || back
 # Settings.
 if tap '^Settings$' --last; then
   shot 07-settings-root
-  if tap '^Inbox$' --after 'Settings'; then
+  if scroll_tap '^Inbox$' --after 'Settings'; then
     shot 08-settings-inbox
     back
   else log "SKIP 08-settings-inbox"; fi
-  if tap '^Backup' ; then shot 09-settings-backup; back; else log "SKIP 09-settings-backup"; fi
+  if scroll_tap '^Backup' ; then shot 09-settings-backup; back; else log "SKIP 09-settings-backup"; fi
   if tap '^Appearance$'; then shot 14-settings-appearance; back; else log "SKIP 14-settings-appearance"; fi
-  if tap '^Rules$'; then
+  if scroll_tap '^Rules$'; then
     sleep 2
     shot 10-rules
     if tap '.' --after 'Bundled rules'; then shot 11-rule-detail; back; else log "SKIP 11-rule-detail"; fi
     back
   else log "SKIP 10-rules"; fi
-  if adb shell input swipe 540 1800 540 600 300; tap '^About$'; then
+  if scroll_tap '^About$'; then
     shot 12-about
     back
   else log "SKIP 12-about"; fi

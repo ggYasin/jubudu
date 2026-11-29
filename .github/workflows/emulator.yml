@@ -73,6 +73,7 @@ jobs:
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
+          profile: ${{ inputs.screenshots && 'pixel_6' || '' }}
           script: bash ${{ inputs.screenshots && 'scripts/ci/emulator_screenshots.sh' || 'scripts/ci/emulator_test.sh' }}
         env:
           EMULATOR_API_LEVEL: ${{ matrix.api }}
