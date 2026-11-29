@@ -17,6 +17,12 @@ abstract class ProviderTombstoneDao {
     /** Which of [ids] have a tombstone; split into chunks under SQLite's variable limit. */
     suspend fun existingIds(ids: List<Long>): List<Long> = SqliteChunker.chunk(ids).flatMap { existingChunk(it) }
 
+    @Query("SELECT * FROM provider_tombstones WHERE systemSmsId IN (:ids)")
+    protected abstract suspend fun byIdsChunk(ids: List<Long>): List<ProviderTombstoneEntity>
+
+    /** The tombstones for [ids] (chunk-safe). */
+    suspend fun byIds(ids: List<Long>): List<ProviderTombstoneEntity> = SqliteChunker.chunk(ids).flatMap { byIdsChunk(it) }
+
     @Query("SELECT MAX(systemSmsId) FROM provider_tombstones")
     abstract suspend fun maxSystemSmsId(): Long?
 

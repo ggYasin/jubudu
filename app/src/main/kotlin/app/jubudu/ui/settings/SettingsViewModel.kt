@@ -75,6 +75,7 @@ data class SettingsUiState(
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
+    val keepProviderMessages: Boolean = true,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -376,6 +377,8 @@ class SettingsViewModel
             val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
             /** Filled by the sixth combine stage (GitHub #158). */
             val timeFormat: TimeFormat = TimeFormat.SYSTEM,
+            /** Filled by the seventh combine stage (delete guard). */
+            val keepProviderMessages: Boolean = true,
         )
 
         // region Notifications
@@ -430,6 +433,8 @@ class SettingsViewModel
                 appearance.copy(messageTextSize = textSize)
             }.combine(settings.timeFormat) { appearance, timeFormat ->
                 appearance.copy(timeFormat = timeFormat)
+            }.combine(settings.keepProviderMessages) { appearance, keep ->
+                appearance.copy(keepProviderMessages = keep)
             }
 
         // region Notifications
@@ -525,6 +530,7 @@ class SettingsViewModel
                     showTransactionDetails = appearanceState.showTransactionDetails,
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
+                    keepProviderMessages = appearanceState.keepProviderMessages,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -576,6 +582,8 @@ class SettingsViewModel
         fun setMessageSortOrder(value: MessageSortOrder) = launchIo { settings.setMessageSortOrder(value) }
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
+
+        fun setKeepProviderMessages(value: Boolean) = launchIo { settings.setKeepProviderMessages(value) }
 
         // endregion
 
