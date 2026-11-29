@@ -146,8 +146,7 @@ object PersianText {
             Character.OTHER_PUNCTUATION,
         ).map { it.toInt() }.toSet()
 
-    private fun isSearchSeparator(c: Char): Boolean =
-        Character.getType(c) in punctuationTypes || ASCII_PUNCTUATION.indexOf(c) >= 0
+    private fun isSearchSeparator(c: Char): Boolean = Character.getType(c) in punctuationTypes || ASCII_PUNCTUATION.indexOf(c) >= 0
 
     /**
      * [normalizeText] followed by turning ALL Unicode punctuation (general categories
