@@ -31,10 +31,10 @@ class IranDecisionFixtureTest {
                 assertThat(fixtures.count { "protect:contact" in it.covers }).isAtLeast(2)
                 continue
             }
-            assertThat(positives).isNotEmpty()
+            // The shipped gambling family has no active phrase: it has a documented negative fixture and an overlay test.
+            if (n != "gambling") assertThat(positives).isNotEmpty()
             if (n != "code") assertThat(negatives).isNotEmpty()
         }
-        // The shipped gambling family has no active phrase: it has a documented negative fixture and an overlay test.
         assertThat(fixtures.any { "gambling" in it.covers }).isTrue()
     }
 
