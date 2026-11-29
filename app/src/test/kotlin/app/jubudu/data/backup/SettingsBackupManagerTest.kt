@@ -17,6 +17,7 @@ import app.jubudu.data.rules.toEntity
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -191,6 +192,9 @@ class SettingsBackupManagerTest {
         repo.setBlockedKeywords(setOf("loan offer", "casino"))
         repo.setBlockedSenders(setOf("JIOPAY", "5551234567"))
         repo.setMutedSenders(setOf("PROMOCO", "5559876543"))
+        repo.setBackupKeep(BackupKeep.KEEP_10)
+        repo.setBackupIncludeAttachments(false)
+        repo.setBackupIncludeBin(false)
     }
 
     private suspend fun assertAllNonDefaults(repo: SettingsRepositoryImpl) {
@@ -236,6 +240,9 @@ class SettingsBackupManagerTest {
         assertThat(repo.blockedKeywords.first()).isEqualTo(setOf("loan offer", "casino"))
         assertThat(repo.blockedSenders.first()).isEqualTo(setOf("JIOPAY", "5551234567"))
         assertThat(repo.mutedSenders.first()).isEqualTo(setOf("PROMOCO", "5559876543"))
+        assertThat(repo.backupKeep.first()).isEqualTo(BackupKeep.KEEP_10)
+        assertThat(repo.backupIncludeAttachments.first()).isFalse()
+        assertThat(repo.backupIncludeBin.first()).isFalse()
     }
 
     private fun export(
@@ -260,6 +267,59 @@ class SettingsBackupManagerTest {
     private fun exportedSettings(bytes: ByteArray): JsonObject {
         val document = json.decodeFromString(JsonObject.serializer(), bytes.decodeToString())
         return document["settings"] as JsonObject
+    }
+
+    private class FakeVerdictStore(
+        var stored: List<VerdictRecord> = emptyList(),
+        private val attachable: Int = Int.MAX_VALUE,
+    ) : VerdictBackupStore {
+        var attached: List<VerdictRecord> = emptyList()
+
+        override suspend fun records() = stored
+
+        override suspend fun attach(records: List<VerdictRecord>): Int {
+            attached = records
+            return minOf(records.size, attachable)
+        }
+    }
+
+    @Test
+    fun `the verdicts section round trips with the original marking time and reports how many attached`() {
+        val records =
+            listOf(
+                VerdictRecord("SENDER1", 1_000L, 11L, app.jubudu.domain.model.Category.SPAM, 5_000L),
+                VerdictRecord("SENDER2", 2_000L, 22L, app.jubudu.domain.model.Category.PERSONAL, 6_000L),
+            )
+        val source = FakeVerdictStore(records)
+        val bytes =
+            runBlocking {
+                ByteArrayOutputStream()
+                    .also {
+                        SettingsBackupManager(newDataStore("a"), json, "1", ruleStore, RuleImporter(json), source).exportTo(it)
+                    }.toByteArray()
+            }
+        val target = FakeVerdictStore(attachable = 1)
+        val result =
+            runBlocking {
+                SettingsBackupManager(newDataStore("b"), json, "1", ruleStore, RuleImporter(json), target)
+                    .importFrom(ByteArrayInputStream(bytes))
+            }
+        assertThat(target.attached).isEqualTo(records) // markedAt included
+        assertThat(result.verdictsInFile).isEqualTo(2)
+        assertThat(result.verdicts).isEqualTo(1)
+    }
+
+    @Test
+    fun `a settings file without a verdicts section restores cleanly`() {
+        val bytes = runBlocking { ByteArrayOutputStream().also { manager(newDataStore("c")).exportTo(it) }.toByteArray() }
+        val target = FakeVerdictStore()
+        val result =
+            runBlocking {
+                SettingsBackupManager(newDataStore("d"), json, "1", ruleStore, RuleImporter(json), target)
+                    .importFrom(ByteArrayInputStream(bytes))
+            }
+        assertThat(result.verdicts).isEqualTo(0)
+        assertThat(result.verdictsInFile).isEqualTo(0)
     }
 
     @Test

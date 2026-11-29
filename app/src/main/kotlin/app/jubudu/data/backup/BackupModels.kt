@@ -59,6 +59,10 @@ data class MessageBackup(
     val extractedOtp: String? = null,
     val extractedDataJson: String? = null,
     val isBlockedSender: Boolean = false,
+    /** The owner's manual Spam / Not spam choice (old files have none). */
+    val userCategory: String? = null,
+    val userCategoryAt: Long? = null,
+    val matchedRuleId: String? = null,
 )
 
 @Serializable
@@ -171,6 +175,9 @@ internal fun MessageEntity.toBackup() =
         extractedOtp,
         extractedDataJson,
         isBlockedSender,
+        userCategory?.name,
+        userCategoryAt,
+        matchedRuleId,
     )
 
 internal fun MessageBackup.toEntity(issues: RestoreIssues) =
@@ -189,6 +196,9 @@ internal fun MessageBackup.toEntity(issues: RestoreIssues) =
         extractedOtp = extractedOtp,
         extractedDataJson = extractedDataJson,
         isBlockedSender = isBlockedSender,
+        userCategory = issues.enumOrNull<Category>(userCategory),
+        userCategoryAt = userCategoryAt,
+        matchedRuleId = matchedRuleId,
     )
 
 internal fun AccountEntity.toBackup() =

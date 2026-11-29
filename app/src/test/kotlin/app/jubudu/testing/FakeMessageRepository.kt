@@ -10,8 +10,10 @@ import app.jubudu.data.repository.MessageRepository
 import app.jubudu.data.repository.RecategorizeCheckpointStore
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
+import app.jubudu.domain.rules.VerdictInventory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /** In-memory no-op [MessageRepository] for view-model tests. */
 open class FakeMessageRepository : MessageRepository {
@@ -218,6 +220,39 @@ open class FakeMessageRepository : MessageRepository {
         recategorizedSenderCores += senderCore
         return 0
     }
+
+    /** Manual verdict calls: (ids, category) in call order; `markNotSpam` records the ids under a null-free marker list. */
+    val verdictCalls = mutableListOf<Pair<List<Long>, app.jubudu.domain.model.Category?>>()
+    val notSpamCalls = mutableListOf<List<Long>>()
+    var threadMessageIds: Map<Long, List<Long>> = emptyMap()
+
+    override suspend fun setVerdict(
+        messageIds: List<Long>,
+        category: app.jubudu.domain.model.Category?,
+        markedAt: Long?,
+    ) {
+        verdictCalls += messageIds to category
+    }
+
+    override suspend fun markNotSpam(messageIds: List<Long>) {
+        notSpamCalls += messageIds
+    }
+
+    override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> = threadIds.flatMap { threadMessageIds[it].orEmpty() }
+
+    /** The inventory the screen sees; tests push rows through it. */
+    val verdictInventory = kotlinx.coroutines.flow.MutableStateFlow(VerdictInventory())
+
+    /** Per-id existing choices for [verdictChoices]; ids not listed have none. */
+    var existingChoices: Map<Long, Pair<app.jubudu.domain.model.Category?, Long?>> = emptyMap()
+
+    override suspend fun verdictChoices(messageIds: List<Long>) = messageIds.associateWith { existingChoices[it] ?: (null to null) }
+
+    override fun observeVerdictInventory(): Flow<VerdictInventory> = verdictInventory
+
+    override suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord> = emptyList()
+
+    override suspend fun attachVerdicts(records: List<app.jubudu.data.backup.VerdictRecord>): Int = 0
 
     override suspend fun setBlocked(
         sender: String,

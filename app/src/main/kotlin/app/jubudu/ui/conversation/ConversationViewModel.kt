@@ -28,6 +28,7 @@ import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
@@ -55,6 +56,9 @@ import app.jubudu.ui.common.ComposerHandOffs
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.ScheduleTipGate
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.VerdictAction
+import app.jubudu.ui.common.VerdictUiEvent
+import app.jubudu.ui.common.applyVerdictWithUndo
 import app.jubudu.ui.common.displayLocaleChanges
 import app.jubudu.ui.components.BrandGlyph
 import app.jubudu.ui.components.SelectionState
@@ -572,6 +576,9 @@ class ConversationViewModel
         private val undoEvents = Channel<UndoUiEvent>(Channel.BUFFERED)
         val undoEventFlow: Flow<UndoUiEvent> = undoEvents.receiveAsFlow()
 
+        private val verdictEvents = Channel<VerdictUiEvent>(Channel.BUFFERED)
+        val verdictEventFlow: Flow<VerdictUiEvent> = verdictEvents.receiveAsFlow()
+
         /** Fires after a reply is persisted so the screen pins back to the bottom. */
         private val scrollToBottomSignal = Channel<Unit>(Channel.CONFLATED)
         val scrollToBottom: Flow<Unit> = scrollToBottomSignal.receiveAsFlow()
@@ -971,6 +978,30 @@ class ConversationViewModel
                 val ids = messageRepository.messageIdsInThread(threadId)
                 modeState.update { it.withAll(ids) }
             }
+        }
+
+        /** Manual verdict on the selected received messages: spam, whatever the rules say. */
+        fun markSelectedSpam() = applyVerdict(VerdictAction.SPAM)
+
+        /** Manual verdict: not spam - never spam; later rules still move the message between the other categories. */
+        fun markSelectedNotSpam() = applyVerdict(VerdictAction.NOT_SPAM)
+
+        /** Drops the manual verdict of the selected messages and re-classifies them. */
+        fun clearSelectedChoice() = applyVerdict(VerdictAction.CLEAR)
+
+        private fun applyVerdict(action: VerdictAction) {
+            val ids =
+                modeState.value.selection.selected
+                    .toList()
+            exitSelection()
+            viewModelScope.launch(ioDispatcher) {
+                messageRepository.applyVerdictWithUndo(ids, action, conversationLevel = false)?.let { verdictEvents.send(it) }
+            }
+        }
+
+        /** Undo of the last manual choice (snackbar action). */
+        fun undoVerdict(event: VerdictUiEvent) {
+            viewModelScope.launch(ioDispatcher) { messageRepository.restoreVerdicts(event.previous) }
         }
 
         /** Deletes the selected messages undoably (staged; provider commit deferred). */

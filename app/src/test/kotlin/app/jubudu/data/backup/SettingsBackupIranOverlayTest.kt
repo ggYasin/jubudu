@@ -55,7 +55,7 @@ class SettingsBackupIranOverlayTest {
         overlay: IranOverlayBackupStore?,
     ): SettingsBackupManager {
         val ds: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = scope) { tmp.newFile("$name.preferences_pb") }
-        return SettingsBackupManager(ds, json, "test", NoRules(), RuleImporter(json), overlay)
+        return SettingsBackupManager(ds, json, "test", NoRules(), RuleImporter(json), iranOverlay = overlay)
     }
 
     @Test

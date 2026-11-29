@@ -75,6 +75,7 @@ internal enum class SettingsDialog {
     BLOCK_LIST,
     MUTED_SENDERS,
     BACKUP_FREQUENCY,
+    BACKUP_KEEP,
     SORT_CONFIRM,
     KEEP_PROVIDER_OFF_CONFIRM,
 }
@@ -376,8 +377,6 @@ private fun SettingsRowsHost(
     val snackbarHostState = remember { SnackbarHostState() }
     val dialogState = remember { mutableStateOf<SettingsDialog?>(null) }
 
-    val backupDone = stringResource(R.string.settings_backup_done)
-    val backupFailed = stringResource(R.string.settings_backup_failed)
     val restoreFailed = stringResource(R.string.settings_restore_failed)
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -404,10 +403,6 @@ private fun SettingsRowsHost(
         }
     }
 
-    val backupLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-            if (uri != null) viewModel.backupTo(uri)
-        }
     val restoreLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.restoreFrom(uri)
@@ -459,17 +454,18 @@ private fun SettingsRowsHost(
     LaunchedEffect(pendingBackupFrequency) {
         if (pendingBackupFrequency != null) backupDirectoryLauncher.launch(null)
     }
+    // "Back up now" with no folder yet: same picker, the backup starts after the grant.
+    val pendingBackupNow by viewModel.pendingBackupNow.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingBackupNow) {
+        if (pendingBackupNow) backupDirectoryLauncher.launch(null)
+    }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             snackbarHostState.showSnackbar(
                 when (event) {
-                    SettingsEvent.BackupDone -> {
-                        backupDone
-                    }
-
-                    SettingsEvent.BackupFailed -> {
-                        backupFailed
+                    SettingsEvent.BackupStarted -> {
+                        resources.getString(R.string.backup_started)
                     }
 
                     SettingsEvent.BackupDirectoryDeclined -> {
@@ -533,6 +529,16 @@ private fun SettingsRowsHost(
                                     ),
                                 )
                             }
+                            if (event.result.verdictsInFile > 0) {
+                                append(' ')
+                                append(
+                                    resources.getString(
+                                        R.string.verdict_restore_result,
+                                        event.result.verdicts,
+                                        event.result.verdictsInFile,
+                                    ),
+                                )
+                            }
                             if (event.result.skipped > 0) {
                                 append(' ')
                                 append(
@@ -587,7 +593,7 @@ private fun SettingsRowsHost(
             viewModel = viewModel,
             senderSuggestions = senderSuggestions,
             dialogState = dialogState,
-            onBackupNow = { backupLauncher.launch(BackupFileNames.manualMessages(System.currentTimeMillis())) },
+            onBackupNow = viewModel::backupNow,
             onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
             onBackupSettings = { settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis())) },
             onRestoreSettings = { settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain")) },

@@ -74,6 +74,22 @@ class RecategorizeWorkerTest {
 
             override suspend fun recategorizeSenderCore(senderCore: String): Int = 0
 
+            override suspend fun setVerdict(
+                messageIds: List<Long>,
+                category: app.jubudu.domain.model.Category?,
+                markedAt: Long?,
+            ) = Unit
+
+            override suspend fun markNotSpam(messageIds: List<Long>) = Unit
+
+            override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> = emptyList()
+
+            override fun observeVerdictInventory(): Flow<app.jubudu.domain.rules.VerdictInventory> = emptyFlow()
+
+            override suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord> = emptyList()
+
+            override suspend fun attachVerdicts(records: List<app.jubudu.data.backup.VerdictRecord>): Int = 0
+
             override fun observeInbox(
                 category: Category?,
                 unreadOnly: Boolean,

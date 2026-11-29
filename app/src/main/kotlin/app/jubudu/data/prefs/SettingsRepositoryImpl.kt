@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.DelayedSendDelay
@@ -523,6 +524,29 @@ class SettingsRepositoryImpl(
 
     // endregion
 
+    // region Backup
+    override val backupKeep: Flow<BackupKeep> =
+        dataStore.data.map { it[KEY_BACKUP_KEEP].toEnum(BackupKeep.DEFAULT) }
+
+    override suspend fun setBackupKeep(value: BackupKeep) {
+        dataStore.edit { it[KEY_BACKUP_KEEP] = value.name }
+    }
+
+    override val backupIncludeAttachments: Flow<Boolean> =
+        dataStore.data.map { it[KEY_BACKUP_INCLUDE_ATTACHMENTS] ?: true }
+
+    override suspend fun setBackupIncludeAttachments(value: Boolean) {
+        dataStore.edit { it[KEY_BACKUP_INCLUDE_ATTACHMENTS] = value }
+    }
+
+    override val backupIncludeBin: Flow<Boolean> =
+        dataStore.data.map { it[KEY_BACKUP_INCLUDE_BIN] ?: true }
+
+    override suspend fun setBackupIncludeBin(value: Boolean) {
+        dataStore.edit { it[KEY_BACKUP_INCLUDE_BIN] = value }
+    }
+    // endregion
+
     // region Persian
     // endregion
 
@@ -708,6 +732,12 @@ class SettingsRepositoryImpl(
          */
         val DEFAULT_NOTIFICATION_ACTIONS =
             setOf(NotificationAction.MARK_READ, NotificationAction.REPLY, NotificationAction.DELETE)
+        // endregion
+
+        // region Backup
+        val KEY_BACKUP_KEEP = stringPreferencesKey("backup_keep")
+        val KEY_BACKUP_INCLUDE_ATTACHMENTS = booleanPreferencesKey("backup_include_attachments")
+        val KEY_BACKUP_INCLUDE_BIN = booleanPreferencesKey("backup_include_bin")
         // endregion
 
         // region Persian
