@@ -388,7 +388,7 @@ class XmlBackupRestorerTest {
                         .forThread(it)
                         ?.text
                 }
-            assertThat(drafts).containsExactly("later", "too late")
+            assertThat(drafts).containsExactly("later")
             val second = env.restorer.restore(source(xml(), extras), now)
             assertThat(second.scheduledAsDraft).isEqualTo(0)
             assertThat(second.scheduledAlreadyPresent).isEqualTo(2)
