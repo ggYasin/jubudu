@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.rules.RulesRevision
 import app.jubudu.diagnostics.Diag
+import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.domain.iranrules.IranPack
 import app.jubudu.domain.iranrules.IranPackAsset
 import app.jubudu.domain.iranrules.IranPackMerge
@@ -106,7 +107,7 @@ class IranPackLoader(
                 val pack = IranPackMerge.merge(b, ov, renamedFamilies, revision = rev2)
                 val report = pack.overlayReport
                 if (!report.isEmpty) {
-                    Diag.i(TAG, "overlay reconciled: ${report.dropped.size} rows dropped, ${report.droppedSwitches.size} switches dropped")
+                    Diag.i(TAG, "overlay reconciled", count("dropped", report.dropped.size), count("switches", report.droppedSwitches.size))
                     overlay.reconcile(report.dropped, report.droppedSwitches, report.renamedFamilies)
                 }
                 snapshot = pack
