@@ -72,6 +72,7 @@ fun VerdictInventoryScreen(
     val strings = rememberRelativeTimeStrings()
     val dateLabel: (Long) -> String = { RelativeTime.dateLabel(it, strings) }
     val copiedText = stringResource(R.string.verdict_copied)
+    val shareTitle = stringResource(R.string.verdict_share)
     var pendingExport by remember { mutableStateOf<String?>(null) }
     val launcherText =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -122,7 +123,7 @@ fun VerdictInventoryScreen(
                             context.startActivity(
                                 ShareIntents.chooser(
                                     viewModel.exportText(state, VerdictExportFormat.TEXT, dateLabel),
-                                    context.getString(R.string.verdict_share),
+                                    shareTitle,
                                 ),
                             )
                         },
