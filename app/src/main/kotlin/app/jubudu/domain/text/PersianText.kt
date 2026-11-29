@@ -104,9 +104,3 @@ object PersianText {
         return sb.toString()
     }
 }
-
-fun normalize(s: String): PersianText.Normalized = PersianText.normalize(s)
-
-fun normalizeText(s: String): String = PersianText.normalizeText(s)
-
-fun normalizeForSearch(s: String): String = PersianText.normalizeForSearch(s)
