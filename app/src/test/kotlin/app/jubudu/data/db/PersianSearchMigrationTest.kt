@@ -47,8 +47,8 @@ class PersianSearchMigrationTest {
     fun `migration re-keys iran numbers, fills searchBody and rebuilds both indexes`() {
         helper.createDatabase(TEST_DB, 24).apply {
             // Under the v24 key the two spellings of one number differ.
-            insertV24(1, "+989123456789", "9123456789", "plain text", 1_000)
-            insertV24(2, "09123456789", "09123456789", "كتاب ۱۲۳۴۵، سلام", 2_000)
+            insertV24(1, "+989000000001", "9000000001", "plain text", 1_000)
+            insertV24(2, "09000000001", "09000000001", "كتاب ۱۲۳۴۵، سلام", 2_000)
             insertV24(3, "98200035", "98200035", "می‌خواهم Code", 3_000)
             close()
         }
@@ -59,14 +59,14 @@ class PersianSearchMigrationTest {
             assertThat(c.count).isEqualTo(3)
             c.moveToNext()
             assertThat(c.getLong(0)).isEqualTo(1L)
-            assertThat(c.getString(1)).isEqualTo("9123456789")
+            assertThat(c.getString(1)).isEqualTo("9000000001")
             assertThat(c.isNull(2)).isTrue() // "plain text" equals its search form
             assertThat(c.isNull(3)).isTrue()
             assertThat(c.isNull(4)).isTrue()
             assertThat(c.isNull(5)).isTrue()
             c.moveToNext()
             assertThat(c.getLong(0)).isEqualTo(1L) // merged into the smaller thread id
-            assertThat(c.getString(1)).isEqualTo("9123456789")
+            assertThat(c.getString(1)).isEqualTo("9000000001")
             assertThat(c.getString(2)).isEqualTo("کتاب 12345  سلام")
             c.moveToNext()
             assertThat(c.getLong(0)).isEqualTo(3L)
@@ -102,7 +102,7 @@ class PersianSearchMigrationTest {
                     val persian = i % 2 == 0
                     stmt.clearBindings()
                     stmt.bindLong(1, (i % 500).toLong() + 1)
-                    stmt.bindString(2, if (i % 3 == 0) "0912000${"%04d".format(i % 1000)}" else "+98912000${"%04d".format(i % 1000)}")
+                    stmt.bindString(2, if (i % 3 == 0) "0900000${"%04d".format(i % 1000)}" else "+98900000${"%04d".format(i % 1000)}")
                     stmt.bindString(3, "k$i")
                     stmt.bindString(4, if (persian) "كد ورود ۱۲۳۴۵ شما، سلام $i" else "Hello world $i")
                     stmt.bindLong(5, i.toLong())

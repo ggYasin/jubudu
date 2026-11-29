@@ -114,10 +114,10 @@ class PersianIngestTest {
         runBlocking<Unit> {
             SenderNormalizer.defaultRegion = "IR"
             try {
-                val a = repository.ingestIncoming("+989123456789", "salam", 1_000L)
-                val b = repository.ingestIncoming("09123456789", "salam again", 2_000L)
+                val a = repository.ingestIncoming("+989000000001", "salam", 1_000L)
+                val b = repository.ingestIncoming("09000000001", "salam again", 2_000L)
                 assertThat(b.entity.threadId).isEqualTo(a.entity.threadId)
-                assertThat(b.entity.normalizedSender).isEqualTo("9123456789")
+                assertThat(b.entity.normalizedSender).isEqualTo("9000000001")
             } finally {
                 SenderNormalizer.defaultRegion = null
             }
