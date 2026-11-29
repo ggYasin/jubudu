@@ -469,8 +469,7 @@ class SettingsCatalogTest {
                 SettingsItem.DIRECT_CALL,
                 SettingsItem.SORT_AGAIN,
                 SettingsItem.BIN_RETENTION,
-            )
-            .inOrder()
+            ).inOrder()
         assertThat(search("message action order")).containsExactly(SettingsItem.SELECTION_ACTION_ORDER)
         assertThat(search("action order")).contains(SettingsItem.SELECTION_ACTION_ORDER)
     }
