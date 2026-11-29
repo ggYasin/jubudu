@@ -2,8 +2,8 @@
 
 Recorded by `RegexEngineFactsTest` (androidTest) and `RegexEngineFactsJvmTest` (unit test); both print the same `FACT name=value` lines.
 
-- Android: emulator workflow run 46263834848 (PR #9, run URL https://github.com/ggYasin/jubudu/actions/runs/46263834848), API 34 AOSP x86_64, `JubuduFacts` logcat artifact `jubudu-facts-logcat`.
-- JVM: OpenJDK 17 (Temurin/OpenJDK `java.util.regex`) using the identical patterns and inputs. The values come from a standalone Java program with the same cases, because the local Gradle run of the unit test did not finish on this machine; the unit test itself passed on GitHub (Android CI, same PR) but its stdout is not an artifact. Re-read them from a unit test XML report to confirm.
+- Android: emulator workflow run 46265677576 (PR #3, https://github.com/ggYasin/jubudu/actions/runs/46265677576; the repository was recreated, an identical earlier run 46263834848 no longer exists), API 34 AOSP x86_64, `JubuduFacts` logcat artifact `jubudu-facts-logcat`.
+- JVM: OpenJDK 17 (Temurin/OpenJDK `java.util.regex`) using the identical patterns and inputs. The values come from a standalone Java program with the same cases, because the local Gradle run of the unit test did not finish on this machine; the unit test itself passed on GitHub (Android CI, same PR, run 46265677605) but its stdout is not an artifact. Re-read them from a unit test XML report to confirm.
 
 Test characters: Persian letter seen U+0633, Persian digit U+06F5, Arabic-Indic digit U+0665, ZWNJ U+200C, no-break space U+00A0, narrow no-break space U+202F.
 
