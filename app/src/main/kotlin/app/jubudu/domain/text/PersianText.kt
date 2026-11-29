@@ -88,9 +88,9 @@ object PersianText {
 
     fun normalizeText(s: String): String = normalize(s).text
 
-    private const val SEARCH_PUNCTUATION =
-        "\u060C\u061B\u061F\u00AB\u00BB\u066A" +
-        "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+    private const val ARABIC_PUNCTUATION = "\u060C\u061B\u061F\u00AB\u00BB\u066A"
+    private const val ASCII_PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+    private const val SEARCH_PUNCTUATION = ARABIC_PUNCTUATION + ASCII_PUNCTUATION
 
     /**
      * [normalize] followed by turning Arabic/Persian and ASCII punctuation into
