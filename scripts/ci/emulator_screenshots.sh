@@ -46,6 +46,7 @@ tap() { # tap <regex> [options]
 
 scroll_tap() { # scroll_tap <regex> [options]: like tap, scrolling the list up to 4 times
   local n xy
+  for n in 1 2 3; do adb shell input swipe 540 700 540 1700 200; done # back to the top of the list
   for n in 0 1 2 3 4; do
     dump && xy=$($TAP "$DUMP" "$@" 2> /dev/null) && { adb shell input tap $xy; sleep 1.5; return 0; }
     adb shell input swipe 540 1700 540 700 300; sleep 1
@@ -141,13 +142,18 @@ else
 fi
 in_inbox || back
 
-# 04: the OTP category's first row, a message with a verification code.
-if tap_try '^OTP$' --index 0; then
-  if tap '[\u0600-\u06FF]' --index 0; then shot 04-conversation-code; back; else log "SKIP 04-conversation-code"; fi
+# 04: a message with a verification code (Persian row mentioning a code), found by scrolling the inbox.
+tap_try '^All$' || true
+if scroll_tap '(رمز|کد)'; then
+  shot 04-conversation-code
+  back
 else
-  log "SKIP 04: no OTP chip"
+  log "SKIP 04-conversation-code"
 fi
 in_inbox || back
+# 02-spam: chips beyond the right edge
+adb shell input swipe 900 510 100 510 300
+if tap_try '^(Spam|OTP)$'; then shot 02-inbox-spam-or-otp; fi
 tap_try '^All$' || true
 
 # 06: search with a Persian query, through the helper test (which relaunches the app).
@@ -171,13 +177,13 @@ in_inbox || back
 # Settings.
 if tap '^Settings$' --last; then
   shot 07-settings-root
-  if scroll_tap '^Inbox$' --after 'Settings'; then
+  if scroll_tap '^Inbox$'; then
     shot 08-settings-inbox
     back
   else log "SKIP 08-settings-inbox"; fi
   if scroll_tap '^Backup' ; then shot 09-settings-backup; back; else log "SKIP 09-settings-backup"; fi
-  if tap '^Appearance$'; then shot 14-settings-appearance; back; else log "SKIP 14-settings-appearance"; fi
-  if scroll_tap '^Rules$'; then
+  if scroll_tap '^Appearance$'; then shot 14-settings-appearance; back; else log "SKIP 14-settings-appearance"; fi
+  if scroll_tap '^Manage rules$'; then
     sleep 2
     shot 10-rules
     if tap '.' --after 'Bundled rules'; then shot 11-rule-detail; back; else log "SKIP 11-rule-detail"; fi
