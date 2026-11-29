@@ -44,7 +44,7 @@ spaced() { echo "$1" | sed 's/./& /g; s/ $//'; }
 shade() { adb shell dumpsys notification --noredact | tr -d '\r'; }
 
 read_flag() { # <marker> -> the read column of the provider row
-  adb shell "content query --uri content://sms --projection read --where \"body LIKE '%$1%'\"" | tr -d '\r' | sed -n 's/.*read=\([01]\).*/\1/p' | head -n 1
+  adb shell "content query --uri content://sms --projection read --where \"body LIKE '%$1%'\"" | tr -d '\r' | sed -n 's/.*read=\([01]\).*/\1/p' | sed -n 1p
 }
 
 scenario() { # <name> <code> <effects list> <expect code notification yes|no> <mark_read 0|1>
