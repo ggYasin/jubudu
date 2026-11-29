@@ -1,0 +1,22 @@
+#! kind=block outcome=spam setting=political_rally_outcome default=spam strength=strong purpose="v2.2: the outcome is the user setting political_rally_outcome: spam (default) or promotions. political campaigns: elections, candidates, mobilisation campaigns and rallies (calls to act). Statements and commemorations without a call to act are in block-state-broadcast."
+# Jubudu Persian (Iran) rules pack: block family: elections, candidates, mobilisation campaigns, rallies.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+#! section single=reviewed purpose="single topic words measured on labelled data to fire on unwanted messages only; a new single word needs the same evidence"
+انتخابات
+نامزدها
+نامزدهای
+نامزد انتخابات
+کد نامزد
+شورای شهر
+پویش
+جانفدا
+اجتماع بزرگ
+راهپیمایی
+خیزش
+مصلی
+تشییع
+حضور گسترده

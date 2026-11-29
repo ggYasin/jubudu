@@ -1,0 +1,16 @@
+#! kind=reject-after purpose="a candidate directly followed by one of these is not a code"
+# Jubudu Persian (Iran) rules pack: codes: a candidate followed by one of these is not a code.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+~ریال
+~تومان
+~تومن
+~هزار
+~میلیون
+~گیگ*
+~مگ*
+~درصد
+~%
