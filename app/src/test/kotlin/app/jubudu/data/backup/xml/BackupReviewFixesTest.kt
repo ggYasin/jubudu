@@ -12,8 +12,8 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -135,7 +135,7 @@ class BackupReviewFixesTest {
     @Test
     fun sourceSizeDifferentFromAnnouncedIsReported() {
         val out = ByteArrayOutputStream()
-        val w = writerTo(out)
+        val w = SmsBackupXmlWriter(out, "s", 1L, count = 1, timeZone = utc)
         w.writeMms(mms(part(1, { ByteArray(5).inputStream() }, expected = 10)))
         val r = w.finish()
         assertThat(r.truncatedAttachments).isEqualTo(1)
@@ -251,8 +251,17 @@ class BackupReviewFixesTest {
 
     @Test
     fun idlessMmsWithDifferentContentAreNotDuplicatesWhenKeysAreGiven() {
-        val m = DuplicateDetection::mmsMatches
-        assertThat(m(10, null, null, 10, null, null)).isTrue() // the documented rule of the original
+        val m: (
+            Long,
+            String?,
+            String?,
+            Long,
+            String?,
+            String?,
+            String?,
+            String?,
+        ) -> Boolean = { a, b, c, d, e, f, g, h -> DuplicateDetection.mmsMatches(a, b, c, d, e, f, g, h) }
+        assertThat(m(10, null, null, 10, null, null, null, null)).isTrue() // the documented rule of the original
         assertThat(m(10, null, null, 10, null, null, "aaaa", "bbbb")).isFalse()
         assertThat(m(10, null, null, 10, null, null, "aaaa", "aaaa")).isTrue()
     }
@@ -260,7 +269,10 @@ class BackupReviewFixesTest {
     @Test
     fun mmsRoundTripEntityToXmlToRestoredWithPersianAndEmoji() {
         val body = "سلام 😀 عکس\nخط دوم & <ok>"
-        val e = entity(body = body).copy(mmsRecipients = "[\"+989000000002\",\"+989000000003\"]", mmsContentLocation = "http://mmsc.example.com/x")
+        val e =
+            entity(
+                body = body,
+            ).copy(mmsRecipients = "[\"+989000000002\",\"+989000000003\"]", mmsContentLocation = "http://mmsc.example.com/x")
         val atts = listOf(att(2048, "عکس.png"))
         val x = BackupXmlMapping.toXmlMms(e, atts)
         val out = ByteArrayOutputStream()
@@ -286,8 +298,14 @@ class BackupReviewFixesTest {
     fun scheduledMessagesAreNotWrittenAsSent() {
         val scheduled = entity(outgoing = true, status = DeliveryStatus.SCHEDULED)
         assertThat(BackupXmlMapping.isCarriedInXml(scheduled)).isFalse()
-        assertThat(runCatching { BackupXmlMapping.toXmlSms(scheduled) }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
-        assertThat(runCatching { BackupXmlMapping.toXmlMms(scheduled, emptyList()) }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(
+            runCatching { BackupXmlMapping.toXmlSms(scheduled) }.exceptionOrNull(),
+        ).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(
+            runCatching {
+                BackupXmlMapping.toXmlMms(scheduled, emptyList())
+            }.exceptionOrNull(),
+        ).isInstanceOf(IllegalArgumentException::class.java)
         val out = ByteArrayOutputStream()
         val w = SmsBackupXmlWriter(out, "s", 1L, count = 0, timeZone = utc)
         w.skipScheduled()
@@ -295,7 +313,9 @@ class BackupReviewFixesTest {
         assertThat(r.skippedScheduled).isEqualTo(1)
         assertThat(r.isComplete).isTrue()
         assertThat(BackupXmlMapping.toXmlSms(entity(outgoing = true, status = DeliveryStatus.SENDING)).type).isEqualTo("4")
-        assertThat(BackupXmlMapping.toXmlMms(entity(outgoing = true, status = DeliveryStatus.SENDING), emptyList())["msg_box"]).isEqualTo("4")
+        assertThat(
+            BackupXmlMapping.toXmlMms(entity(outgoing = true, status = DeliveryStatus.SENDING), emptyList())["msg_box"],
+        ).isEqualTo("4")
     }
 
     // ---- M2 -------------------------------------------------------------

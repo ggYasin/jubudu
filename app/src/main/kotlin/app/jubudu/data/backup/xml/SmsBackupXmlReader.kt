@@ -125,6 +125,7 @@ class SmsBackupXmlReader(
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
         return InputStreamReader(pb, decoder)
     }
+
     private val buf = CharArray(BUF_SIZE)
     private var pos = 0
     private var lim = 0

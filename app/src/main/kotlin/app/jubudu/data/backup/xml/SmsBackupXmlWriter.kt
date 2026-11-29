@@ -95,6 +95,7 @@ class SmsBackupXmlWriter(
     private val counting = CountingStream(output)
     private val writer = BufferedWriter(OutputStreamWriter(counting, Charsets.UTF_8), BUFFER_CHARS)
     private var placeholderOffset = -1L
+    private var base = 0L
     private var closed = false
     private var result: BackupWriteResult? = null
     private var skippedScheduled = 0
@@ -111,7 +112,6 @@ class SmsBackupXmlWriter(
 
     init {
         require(count == null || count >= 0) { "count must not be negative" }
-        var base = 0L
         if (count == null) {
             check(output is FileOutputStream) { "count was not given up front and the output is not a file: pass count" }
             base =
@@ -315,10 +315,14 @@ class SmsBackupXmlWriter(
             } else if (written != count) {
                 addError("count $count was announced but $written records were written")
             }
-            try {
-                (output as? FileOutputStream)?.channel?.force(true)
-            } catch (e: IOException) {
-                addError("the file could not be synced to storage (${e.message})")
+            val channel = (output as? FileOutputStream)?.channel
+            // fsync only makes sense (and only works) on a seekable file; a pipe is left alone
+            if (channel != null && runCatching { channel.position() }.isSuccess) {
+                try {
+                    channel.force(true)
+                } catch (e: IOException) {
+                    addError("the file could not be synced to storage (${e.message})")
+                }
             }
         } catch (t: Throwable) {
             failure = t
@@ -352,16 +356,12 @@ class SmsBackupXmlWriter(
             return
         }
         val channel = (output as FileOutputStream).channel
+        val expectedEnd = base + counting.bytes
         val bytes = digits.toByteArray(Charsets.US_ASCII)
         channel.write(ByteBuffer.wrap(bytes), placeholderOffset)
-        val back = ByteBuffer.allocate(COUNT_WIDTH)
-        var off = placeholderOffset
-        while (back.hasRemaining()) {
-            val r = channel.read(back, off)
-            if (r < 0) break
-            off += r
-        }
-        if (!back.array().contentEquals(bytes)) {
+        // A write channel cannot be read back. An append-mode stream ignores the position and adds
+        // the digits at the end instead: the file is then longer than what was written.
+        if (channel.size() != expectedEnd) {
             addError("the count could not be rewritten in place (is the stream in append mode?)")
         }
     }

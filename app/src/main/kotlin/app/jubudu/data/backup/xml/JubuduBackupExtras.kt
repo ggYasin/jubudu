@@ -78,12 +78,10 @@ data class MessageExtras(
     val scheduled: ScheduledExtra? = null,
 ) {
     /** True when there is nothing to carry beyond the key. */
-    fun isEmpty(): Boolean = copy(key = "") == EMPTY
-
-    private companion object {
-        val EMPTY = MessageExtras(key = "")
-    }
+    fun isEmpty(): Boolean = copy(key = "") == EMPTY_EXTRAS
 }
+
+private val EMPTY_EXTRAS = MessageExtras(key = "")
 
 /** Content keys; equal for a message and its restored copy. */
 object ExtrasKey {
@@ -93,7 +91,10 @@ object ExtrasKey {
         return if (folded.isNotEmpty() && folded.all { it.isDigit() }) folded.takeLast(9) else folded
     }
 
-    private fun hex(v: Long) = java.lang.Long.toHexString(v).padStart(16, '0')
+    private fun hex(v: Long) =
+        java.lang.Long
+            .toHexString(v)
+            .padStart(16, '0')
 
     fun forSms(
         dateMs: Long,
@@ -193,6 +194,13 @@ private val extrasJson =
         explicitNulls = false
     }
 
+/** The header keeps its default fields (format, version): they identify the file. */
+private val headerJson =
+    Json {
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
 @Serializable
 private data class ExtrasHeader(
     val format: String = "jubudu-extras",
@@ -213,7 +221,7 @@ class JubuduExtrasWriter(
         private set
 
     init {
-        writer.write(extrasJson.encodeToString(ExtrasHeader(backupSet = backupSet)))
+        writer.write(headerJson.encodeToString(ExtrasHeader(backupSet = backupSet)))
         writer.write("\n")
     }
 

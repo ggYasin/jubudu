@@ -18,11 +18,6 @@ import java.io.Writer
  *   U+FFFE/U+FFFF are dropped. See [sanitize].
  * - Everything else is written literally (Persian text stays readable).
  */
-/** Reading an attachment's bytes failed (or stalled): the cause is the SOURCE, not the output. */
-internal class SourceReadException(
-    message: String,
-    cause: Throwable? = null,
-) : java.io.IOException(message, cause)
 
 internal object XmlText {
     /**
@@ -261,3 +256,9 @@ internal object XmlText {
     const val CHUNK = 24 * 1024
     private const val MAX_ZERO_READS = 1000
 }
+
+/** Reading an attachment's bytes failed (or stalled): the cause is the SOURCE, not the output. */
+internal class SourceReadException(
+    message: String,
+    cause: Throwable? = null,
+) : java.io.IOException(message, cause)

@@ -46,7 +46,12 @@ class JubuduBackupExtrasTest {
     @Test
     fun everyCarriedFieldRoundTripsThroughJsonLines() {
         val e =
-            ExtrasBuilder.forMessage(entity(), userCategory = "IMPORTANT")!!.copy(mmsStatus = MmsStatus.FAILED.name, mmsContentLocation = "http://mmsc.example.com/m1")
+            ExtrasBuilder
+                .forMessage(
+                    entity(),
+                    userCategory = "IMPORTANT",
+                )!!
+                .copy(mmsStatus = MmsStatus.FAILED.name, mmsContentLocation = "http://mmsc.example.com/m1")
         assertThat(e.category).isEqualTo("OTP")
         assertThat(e.archived).isTrue()
         assertThat(e.blocked).isTrue()
@@ -91,9 +96,25 @@ class JubuduBackupExtrasTest {
     fun extrasAreReattachedToRestoredMessagesByContentKey() {
         val a = entity("پیام اول", 1767200000100L)
         val b = entity("پیام دوم", 1767200000100L)
-        val c = entity("بدون اطلاعات", 1767200000300L).copy(category = Category.UNKNOWN, subCategory = null, isArchived = false, isBlockedSender = false, deletedAt = null, providerDeletePending = false, subscriptionId = null, sendFailureReason = null, deliveredAt = null)
+        val c =
+            entity(
+                "بدون اطلاعات",
+                1767200000300L,
+            ).copy(
+                category = Category.UNKNOWN,
+                subCategory = null,
+                isArchived = false,
+                isBlockedSender = false,
+                deletedAt = null,
+                providerDeletePending = false,
+                subscriptionId = null,
+                sendFailureReason = null,
+                deliveredAt = null,
+            )
         val out = ByteArrayOutputStream()
-        SmsBackupXmlWriter(out, "s", 1L, count = 3, timeZone = utc).use { w -> listOf(a, b, c).forEach { w.writeSms(BackupXmlMapping.toXmlSms(it)) } }
+        SmsBackupXmlWriter(out, "s", 1L, count = 3, timeZone = utc).use { w ->
+            listOf(a, b, c).forEach { w.writeSms(BackupXmlMapping.toXmlSms(it)) }
+        }
         val extras = listOf(a, b, c).mapNotNull { ExtrasBuilder.forMessage(it, userCategory = if (it === b) "PERSONAL" else null) }
         val (entries, reader) = roundTrip(extras)
         assertThat(reader.problems).isEmpty()
@@ -113,10 +134,21 @@ class JubuduBackupExtrasTest {
 
     @Test
     fun mmsExtrasAreKeyedByTheDeterministicMessageId() {
-        val e = entity("عکس 😀").copy(mmsStatus = MmsStatus.FAILED, mmsContentLocation = "http://mmsc.example.com/m2", mmsTransactionId = "T9")
+        val e =
+            entity(
+                "عکس 😀",
+            ).copy(mmsStatus = MmsStatus.FAILED, mmsContentLocation = "http://mmsc.example.com/m2", mmsTransactionId = "T9")
         val atts = listOf(AttachmentEntity(messageId = 1, mimeType = "image/png", fileName = "a.png", sizeBytes = 10))
         val extras = ExtrasBuilder.forMessage(e, atts, isMms = true)!!
-        assertThat(extras.key).isEqualTo("m:" + BackupXmlMapping.mmsDeterministicId(e, atts.map { BackupXmlMapping.AttachmentInput(it) { ByteArray(10).inputStream() } }))
+        assertThat(extras.key).isEqualTo(
+            "m:" +
+                BackupXmlMapping.mmsDeterministicId(
+                    e,
+                    atts.map {
+                        BackupXmlMapping.AttachmentInput(it) { ByteArray(10).inputStream() }
+                    },
+                ),
+        )
         assertThat(extras.mmsStatus).isEqualTo("FAILED")
         assertThat(extras.mmsContentLocation).isEqualTo("http://mmsc.example.com/m2")
 

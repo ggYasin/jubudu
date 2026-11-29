@@ -173,7 +173,13 @@ object BackupXmlMapping {
         address: String = m.sender,
     ): String =
         "jubudu-" +
-            mmsContentKey(m.timestamp, if (m.isOutgoing) 2 else 1, address, m.body, attachments.map { it.meta.mimeType to it.meta.sizeBytes })
+            mmsContentKey(
+                m.timestamp,
+                if (m.isOutgoing) 2 else 1,
+                address,
+                m.body,
+                attachments.map { it.meta.mimeType to it.meta.sizeBytes },
+            )
 
     /**
      * 16 hex characters of SHA-256 over date (ms), box class (1 incoming, 2 outgoing),
@@ -189,7 +195,12 @@ object BackupXmlMapping {
     ): String {
         val text =
             buildString {
-                append(dateMs).append('\u0001').append(boxClass).append('\u0001').append(addresses.trim()).append('\u0001')
+                append(dateMs)
+                    .append('\u0001')
+                    .append(boxClass)
+                    .append('\u0001')
+                    .append(addresses.trim())
+                    .append('\u0001')
                 append(XmlText.sanitize(body)).append('\u0001')
                 attachments.forEach { append(it.first.lowercase()).append(':').append(it.second).append(',') }
             }
@@ -293,7 +304,12 @@ object BackupXmlMapping {
             parts.filter { it.contentType == "text/plain" }.mapNotNull { it.text }.joinToString("\n")
         val rawDate = nullable(mms["date"])?.trim()?.toLongOrNull()
         val dateMs = millisFromMmsDate(mms["date"])
-        val recipients = addrRows.filter { (it.type == ADDR_TO || it.type == "130") && it.address != SELF_ADDRESS_TOKEN && it.address != XML_NULL }.map { it.address }
+        val recipients =
+            addrRows
+                .filter {
+                    (it.type == ADDR_TO || it.type == "130") && it.address != SELF_ADDRESS_TOKEN &&
+                        it.address != XML_NULL
+                }.map { it.address }
         val attachmentSizes = parts.filter { it.dataLength >= 0 }.map { (it.contentType) to it.dataLength }
         val sentSeconds = nullable(mms["date_sent"])?.trim()?.toLongOrNull()?.takeIf { it > 0 }
         return RestoredMessage(

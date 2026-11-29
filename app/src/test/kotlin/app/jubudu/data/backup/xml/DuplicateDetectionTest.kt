@@ -64,7 +64,7 @@ class DuplicateDetectionTest {
 
     @Test
     fun mmsRule() {
-        val m = DuplicateDetection::mmsMatches
+        val m = { a: Long, b: String?, c: String?, d: Long, e: String?, f: String? -> DuplicateDetection.mmsMatches(a, b, c, d, e, f) }
         assertThat(m(10, "a", null, 10, "a", null)).isTrue()
         assertThat(m(10, "a", "t1", 10, "b", "t1")).isFalse()
         assertThat(m(10, null, null, 10, null, null)).isTrue() // documented weakness of the original
