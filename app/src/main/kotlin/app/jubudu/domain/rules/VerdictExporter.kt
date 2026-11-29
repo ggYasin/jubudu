@@ -35,11 +35,12 @@ data class VerdictExportOptions(
 object VerdictExporter {
     const val MASK_DIGIT = '0'
 
-    private val link = Regex("""(?i)\b(?:https?://|www\.)([^\s/?#]+)[^\s]*""")
+    private val link =
+        Regex("""(?i)\b(?:https?://|www\.)([^\s/?#]+)[^\s]*|\b((?:[a-z0-9-]+\.)+[a-z]{2,})[/?][^\s]*""")
 
     /** Every Unicode digit becomes [MASK_DIGIT]; links are cut to their host (digits of the host are masked too). */
     fun mask(text: String): String {
-        val cut = link.replace(text) { it.groupValues[1] }
+        val cut = link.replace(text) { it.groupValues[1].ifEmpty { it.groupValues[2] } }
         val sb = StringBuilder(cut.length)
         for (c in cut) sb.append(if (c.isDigit()) MASK_DIGIT else c)
         return sb.toString()

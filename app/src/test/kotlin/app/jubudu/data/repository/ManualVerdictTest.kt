@@ -163,15 +163,34 @@ class ManualVerdictTest {
         }
 
     @Test
+    fun `Not spam is never spam, not frozen - later rules still move the message between the other categories`() =
+        guarded {
+            rules.addUserRule(SenderRule.definition(sender, "spam", id = "user_spam"))
+            val m = repository.insertIncoming(sender, promo, 1_000L)
+            repository.markNotSpam(listOf(m.id))
+            val marker = row(m.id).userCategory
+            assertThat(marker).isNotEqualTo(Category.SPAM)
+
+            // "Always sort as Important" for the sender: the message follows it on the next sort.
+            rules.addUserRule(SenderRule.definition(sender, "important", id = "user_imp"))
+            repository.recategorizeSenderCore(SenderRule.senderCore(sender))
+            val after = row(m.id)
+            assertThat(after.category).isEqualTo(Category.IMPORTANT)
+            assertThat(after.userCategory).isNotNull() // still marked
+            repository.recategorizeAll(null) { _, _ -> }
+            assertThat(row(m.id).category).isEqualTo(Category.IMPORTANT)
+            assertThat(row(m.id).userCategory).isNotNull()
+        }
+
+    @Test
     fun `F11 inventory follows the current rules`() =
         guarded {
             val m = repository.insertIncoming(sender, promo, 1_000L)
             repository.setVerdict(listOf(m.id), Category.SPAM)
             assertThat(spamNoRuleIds()).containsExactly(m.id)
 
-            // A spam rule is added and the sender re-sorted: the rule now covers the message.
+            // A spam rule is added: the rule now covers the message, with no re-sort (S2).
             rules.addUserRule(SenderRule.definition(sender, "spam", id = "user_spam"))
-            repository.recategorizeSenderCore(SenderRule.senderCore(sender))
             assertThat(inventory().markedSpamNoRule).isEmpty()
 
             // Disabled: the matched rule is no longer in the current rule set, so it is a member again.

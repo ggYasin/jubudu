@@ -229,6 +229,7 @@ open class FakeMessageRepository : MessageRepository {
     override suspend fun setVerdict(
         messageIds: List<Long>,
         category: app.jubudu.domain.model.Category?,
+        markedAt: Long?,
     ) {
         verdictCalls += messageIds to category
     }
@@ -239,7 +240,15 @@ open class FakeMessageRepository : MessageRepository {
 
     override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> = threadIds.flatMap { threadMessageIds[it].orEmpty() }
 
-    override fun observeVerdictInventory(): Flow<VerdictInventory> = flowOf(VerdictInventory())
+    /** The inventory the screen sees; tests push rows through it. */
+    val verdictInventory = kotlinx.coroutines.flow.MutableStateFlow(VerdictInventory())
+
+    /** Per-id existing choices for [verdictChoices]; ids not listed have none. */
+    var existingChoices: Map<Long, Pair<app.jubudu.domain.model.Category?, Long?>> = emptyMap()
+
+    override suspend fun verdictChoices(messageIds: List<Long>) = messageIds.associateWith { existingChoices[it] ?: (null to null) }
+
+    override fun observeVerdictInventory(): Flow<VerdictInventory> = verdictInventory
 
     override suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord> = emptyList()
 

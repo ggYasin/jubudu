@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,6 +29,9 @@ enum class VerdictExportFormat(
     TEXT("text/plain", "txt"),
     JSON("application/json", "json"),
 }
+
+/** What the owner asked to do with the rows; real message text leaves the app, so each one is confirmed first. */
+enum class VerdictOutput { COPY, SHARE, EXPORT_TEXT, EXPORT_JSON }
 
 data class VerdictInventoryUiState(
     val inventory: VerdictInventory = VerdictInventory(),
@@ -64,6 +68,24 @@ class VerdictInventoryViewModel
                 val live = (inventory.markedSpamNoRule + inventory.markedNotSpamRuleMatched).map { it.message.id }
                 VerdictInventoryUiState(inventory, tab, selected.intersect(live.toSet()), options)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VerdictInventoryUiState())
+
+        /** The output waiting for the "real message text leaves the app" confirmation. */
+        private val pendingOutputState = MutableStateFlow<VerdictOutput?>(null)
+        val pendingOutput: StateFlow<VerdictOutput?> = pendingOutputState
+
+        /** An export payload waiting for the system file picker (kept here so a recreate does not lose it). */
+        val pendingExport = MutableStateFlow<String?>(null)
+
+        fun requestOutput(output: VerdictOutput) {
+            pendingOutputState.value = output
+        }
+
+        fun cancelOutput() {
+            pendingOutputState.value = null
+        }
+
+        /** Confirms the pending output and returns it (null when none). */
+        fun confirmOutput(): VerdictOutput? = pendingOutputState.getAndUpdate { null }
 
         fun selectTab(kind: VerdictKind) {
             tab.value = kind

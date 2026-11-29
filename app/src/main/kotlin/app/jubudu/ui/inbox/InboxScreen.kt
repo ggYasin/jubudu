@@ -106,6 +106,7 @@ import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.VerdictAction
 import app.jubudu.ui.components.AvatarDefaults
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
@@ -189,6 +190,35 @@ fun InboxScreen(
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
+        }
+    }
+
+    // Manual Spam / Not spam: say what happened (and what it does not cover) with an Undo.
+    LaunchedEffect(Unit) {
+        viewModel.verdictEventFlow.collect { event ->
+            val base =
+                when (event.action) {
+                    VerdictAction.SPAM -> resources.getQuantityString(R.plurals.verdict_applied_spam, event.count, event.count)
+                    VerdictAction.NOT_SPAM -> resources.getQuantityString(R.plurals.verdict_applied_not_spam, event.count, event.count)
+                    VerdictAction.CLEAR -> resources.getQuantityString(R.plurals.verdict_cleared, event.count, event.count)
+                }
+            val note =
+                when {
+                    event.action == VerdictAction.CLEAR -> ""
+                    event.action == VerdictAction.NOT_SPAM && event.conversationLevel ->
+                        " " + resources.getString(R.string.verdict_snack_not_spam_note) + " " +
+                            resources.getString(R.string.verdict_snack_conversation_note)
+                    event.action == VerdictAction.NOT_SPAM -> " " + resources.getString(R.string.verdict_snack_not_spam_note)
+                    event.conversationLevel -> " " + resources.getString(R.string.verdict_snack_conversation_note)
+                    else -> ""
+                }
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = base + note,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoVerdict(event)
         }
     }
 

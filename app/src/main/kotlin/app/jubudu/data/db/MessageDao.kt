@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.SubCategory
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -213,6 +214,10 @@ interface MessageDao {
 
     @Query("SELECT id FROM messages WHERE threadId = :threadId AND deletedAt IS NULL")
     suspend fun messageIdsInThread(threadId: Long): List<Long>
+
+    /** Received (not the owner's own sent) live messages: what a conversation-level verdict applies to. */
+    @Query("SELECT id FROM messages WHERE threadId = :threadId AND deletedAt IS NULL AND isOutgoing = 0")
+    suspend fun receivedMessageIdsInThread(threadId: Long): List<Long>
 
     /**
      * How many messages in the thread sort BEFORE [messageId] - its exact
@@ -886,6 +891,32 @@ interface MessageDao {
 
     @Update
     suspend fun update(message: MessageEntity)
+
+    @Query("UPDATE messages SET matchedRuleId = :matchedRuleId WHERE id = :id")
+    suspend fun setMatchedRuleId(
+        id: Long,
+        matchedRuleId: String?,
+    )
+
+    /** Writes ONLY the classification columns (a manual choice must not revert any other column). */
+    @Query(
+        """
+        UPDATE messages SET category = :category, subCategory = :subCategory, extractedOtp = :extractedOtp,
+            matchedRuleId = :matchedRuleId, extractedDataJson = :extractedDataJson,
+            userCategory = :userCategory, userCategoryAt = :userCategoryAt
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateClassification(
+        id: Long,
+        category: Category,
+        subCategory: SubCategory?,
+        extractedOtp: String?,
+        matchedRuleId: String?,
+        extractedDataJson: String?,
+        userCategory: Category?,
+        userCategoryAt: Long?,
+    )
 
     @Query("UPDATE messages SET mmsStatus = :status WHERE id = :id")
     suspend fun setMmsStatus(

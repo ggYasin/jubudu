@@ -446,13 +446,12 @@ interface MessageRepository {
     suspend fun recategorizeSenderCore(senderCore: String): Int
 
     /**
-     * Sets or clears the user's own category choice on [messageIds] in ONE transaction (the
+     * Sets or clears the user's own category choice on [messageIds] in pages (the
      * only writer of `userCategory`).
      *
      * - [Category.SPAM]: stored as a final override; the row is spam whatever the rules say,
      *   with no sub-category, no extracted code and no finance rows.
-     * - any other category: stored as the choice; use [notSpamCategoryFor] first to find what a
-     *   message becomes when spam rules are ignored ("Not spam").
+     * - any other category: "never spam" marker, see [markNotSpam].
      * - `null`: clears the choice and re-classifies those rows.
      *
      * The classifier still runs, so `matchedRuleId` keeps recording what the rules would do.
@@ -460,10 +459,30 @@ interface MessageRepository {
     suspend fun setVerdict(
         messageIds: List<Long>,
         category: Category?,
+        /** Marking time to keep (a settings restore passes the original); null = now. */
+        markedAt: Long? = null,
     )
 
-    /** "Not spam": marks [messageIds] with the category each gets when spam rules are ignored. */
+    /**
+     * "Not spam" = never spam: each row is classified normally on every sort but with spam rules,
+     * spam directory entries and the scam stage ignored, so later rules still move it between
+     * the non-spam categories. `userCategory` stores the non-spam category chosen now (a marker).
+     */
     suspend fun markNotSpam(messageIds: List<Long>)
+
+    /**
+     * The current choice (category, marking time) of each received, live message among [messageIds]
+     * (a null category = no choice). Sent and deleted messages are left out. Feeds the undo of a
+     * manual choice and the count shown after it.
+     */
+    suspend fun verdictChoices(messageIds: List<Long>): Map<Long, Pair<Category?, Long?>> = emptyMap()
+
+    /** Puts back choices read by [verdictChoices] (the undo of a manual choice). */
+    suspend fun restoreVerdicts(previous: Map<Long, Pair<Category?, Long?>>) {
+        previous.entries
+            .groupBy({ it.value }, { it.key })
+            .forEach { (choice, ids) -> setVerdict(ids, choice.first, choice.second) }
+    }
 
     /** Every stored manual choice, keyed (sender key, timestamp, body hash) for the settings backup. */
     suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord>

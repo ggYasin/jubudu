@@ -360,6 +360,7 @@ class UndoManagerTest {
         override suspend fun setVerdict(
             messageIds: List<Long>,
             category: app.jubudu.domain.model.Category?,
+            markedAt: Long?,
         ) = Unit
 
         override suspend fun markNotSpam(messageIds: List<Long>) = Unit

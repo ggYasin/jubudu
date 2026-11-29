@@ -38,6 +38,8 @@ data class SettingsRestoreResult(
     val rules: Int = 0,
     /** Manual Spam / Not spam choices re-attached to messages present now (0 when none or no messages yet). */
     val verdicts: Int = 0,
+    /** Choices the file carried; [verdicts] of them found their message (the rest: messages not here yet). */
+    val verdictsInFile: Int = 0,
 )
 
 /**
@@ -424,8 +426,15 @@ class SettingsBackupManager(
         }
         // Restoring the settings AFTER the messages re-attaches the choices; before them, nothing
         // matches yet and a second restore of the same file does it (idempotent).
-        val reattached = verdicts?.attach(VerdictRecord.listFromJson(document["verdicts"])) ?: 0
-        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size, verdicts = reattached)
+        val records = VerdictRecord.listFromJson(document["verdicts"])
+        val reattached = verdicts?.attach(records) ?: 0
+        return SettingsRestoreResult(
+            applied = writes.size,
+            skipped = skipped,
+            rules = rows.size,
+            verdicts = reattached,
+            verdictsInFile = if (verdicts == null) 0 else records.size,
+        )
     }
 
     /**

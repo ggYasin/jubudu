@@ -24,8 +24,10 @@ internal fun MessageEntity.withClassification(
     json: Json,
 ): MessageEntity {
     val classified = enriched?.result?.category ?: Category.PERSONAL
-    // The user's own choice is the FINAL OVERRIDE: the classifier still ran (matchedRuleId
-    // records what the rules would do), but the stored category is the choice.
+    // SPAM choice: a FINAL OVERRIDE (the classifier still ran; matchedRuleId records what the
+    // rules would do). NOT-SPAM choice ("never spam"): the caller passes the classification made
+    // with spam ignored (MessageRepositoryImpl.classifyRow), so the category follows later rules
+    // between the non-spam categories; the stored choice is only the marker.
     val choice = userCategory
     if (choice == Category.SPAM) {
         // A hand-marked spam message keeps no code, no sub-category and no extracts, so nothing
@@ -40,7 +42,8 @@ internal fun MessageEntity.withClassification(
     }
     val sub = enriched?.result?.subCategory
     return copy(
-        category = choice ?: classified,
+        // Safety net for a caller that handed over a normal (spam) result: never spam.
+        category = if (choice != null && classified == Category.SPAM) choice else classified,
         // "Not spam" over a scam verdict: the scam flag no longer applies.
         subCategory = if (choice != null && sub == SubCategory.SCAM) null else sub,
         extractedOtp = enriched?.otpCode,
