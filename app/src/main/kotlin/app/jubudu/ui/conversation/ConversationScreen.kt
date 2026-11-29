@@ -280,13 +280,13 @@ fun ConversationScreen(
     // Calendar switch (F13): a tap on a message time flips the whole app, so say so, with Undo.
     val datesShamsiMessage = stringResource(R.string.calendar_switched_shamsi)
     val datesGregorianMessage = stringResource(R.string.calendar_switched_gregorian)
-    val undoLabel = stringResource(R.string.undo_action)
+    val calendarUndoLabel = stringResource(R.string.undo_action)
     LaunchedEffect(Unit) {
         viewModel.calendarSwitched.collect { system ->
             val result =
                 snackbarHostState.showSnackbar(
                     message = if (system == CalendarSystem.SHAMSI) datesShamsiMessage else datesGregorianMessage,
-                    actionLabel = undoLabel,
+                    actionLabel = calendarUndoLabel,
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoCalendarSwitch()
@@ -384,7 +384,7 @@ fun ConversationScreen(
             val result =
                 snackbarHostState.showSnackbar(
                     message = message,
-                    actionLabel = undoLabel,
+                    actionLabel = calendarUndoLabel,
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
