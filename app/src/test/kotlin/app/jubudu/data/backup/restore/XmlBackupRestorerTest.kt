@@ -278,6 +278,30 @@ class XmlBackupRestorerTest {
         }
 
     @Test
+    fun `a message already in the phone store is linked, not written again`() =
+        timed {
+            val roles = shadowOf(context.getSystemService(android.app.role.RoleManager::class.java))
+            roles.addAvailableRole(android.app.role.RoleManager.ROLE_SMS)
+            roles.addHeldRole(android.app.role.RoleManager.ROLE_SMS)
+            LinkingSmsProvider.reset()
+            LinkingSmsProvider.rows += listOf(55L, 1_700_000_001_000L, "already in the store", "+989000000001")
+            org.robolectric.Robolectric.setupContentProvider(LinkingSmsProvider::class.java, "sms")
+            val env = Env("link")
+            val text =
+                xml(
+                    smsXml(1_700_000_001_000L, "+989000000001", "already in the store"),
+                    smsXml(1_700_000_002_000L, "+989000000002", "only in the file"),
+                )
+
+            val report = env.restorer.restore(source(text), now)
+
+            assertThat(report.added).isEqualTo(2)
+            assertThat(report.writtenToPhoneStore).isEqualTo(1)
+            assertThat(LinkingSmsProvider.inserts).isEqualTo(1)
+            assertThat(rows(env).first { it.body == "already in the store" }.systemSmsId).isEqualTo(55L)
+        }
+
+    @Test
     fun `extras re-attach category, the manual choice, archive, bin and failure state`() =
         timed {
             val env = Env("extras")
@@ -544,4 +568,53 @@ class XmlBackupRestorerTest {
             assertThat(report.added).isEqualTo(20_000)
             assertThat(after - before).isLessThan(150L * 1024 * 1024)
         }
+}
+
+/** A phone store with rows to find (`_id`, date, body, address) that counts inserts. */
+class LinkingSmsProvider : android.content.ContentProvider() {
+    override fun onCreate() = true
+
+    override fun query(
+        uri: android.net.Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): android.database.Cursor =
+        android.database.MatrixCursor(arrayOf("_id", "date", "body", "address")).apply {
+            rows.forEach { addRow(it.toTypedArray()) }
+        }
+
+    override fun getType(uri: android.net.Uri): String? = null
+
+    override fun insert(
+        uri: android.net.Uri,
+        values: android.content.ContentValues?,
+    ): android.net.Uri {
+        inserts++
+        return android.net.Uri.parse("content://sms/${900 + inserts}")
+    }
+
+    override fun delete(
+        uri: android.net.Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ) = 0
+
+    override fun update(
+        uri: android.net.Uri,
+        values: android.content.ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ) = 0
+
+    companion object {
+        val rows = mutableListOf<List<Any>>()
+        var inserts = 0
+
+        fun reset() {
+            rows.clear()
+            inserts = 0
+        }
+    }
 }

@@ -167,9 +167,9 @@ fi
 wfiles=$(adb shell "run-as $package ls files/debug-backup-worker" | tr -d '\r')
 echo "Worker backup folder: $wfiles"
 wxml=$(grep -E '^jubudu-sms-[0-9]{14}\.xml$' <<< "$wfiles" | head -n 1)
-wjson=$(grep -E '^jubudu-backup-messages-[0-9]{12}\.json$' <<< "$wfiles" | head -n 1)
+wjson=$(grep -E '^jubudu-data-[0-9]{12}\.json$' <<< "$wfiles" | head -n 1)
 if [ -z "$wxml" ] || [ -z "$wjson" ] || grep -q '\.tmp$' <<< "$wfiles"; then
-  echo "FAIL: expected a finished xml, the old-format json and no temporary file from the worker" >&2
+  echo "FAIL: expected a finished xml, the data file (jubudu-data) and no temporary file from the worker" >&2
   exit 1
 fi
 adb exec-out "run-as $package cat files/debug-backup-worker/$wxml" > build/emulator/worker-backup.xml
@@ -185,7 +185,63 @@ records = [e for e in root if e.tag in ("sms", "mms")]
 declared = int(root.get("count"))
 assert declared == len(records) and declared >= 2, "count %d, records %d" % (declared, len(records))
 doc = json.load(open(sys.argv[2], encoding="utf-8"))
-assert "messages" in doc and "accounts" in doc, "old-format json is not a backup document"
+assert doc.get("format") == "jubudu-data" and "accounts" in doc and "messages" not in doc, "not a data file"
 print("worker backup parsed: count=%d" % declared)
 PY
 echo "OK: worker backup finished, process alive, file parsed"
+
+# 7. Restore: hash (date, address, body) of the APP database, wipe the APP database only (debug entry, emulator only,
+# never the phone's SMS store), restore the worker's backup, compare counts and hash; then run the restore again
+# and expect nothing added (idempotent).
+restore_log() { adb logcat -d -s RestoreNow:V | tr -d '\r'; }
+restore_wait() {
+  local pattern="$1" deadline=$((SECONDS + 180))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if restore_log | grep -E "$pattern" > /dev/null; then return 0; fi
+    if restore_log | grep -E 'failed' > /dev/null; then return 1; fi
+    sleep 2
+  done
+  return 1
+}
+restore_step() {
+  adb logcat -c
+  adb shell am broadcast -n "$package/app.jubudu.debug.RestoreNowReceiver" -a "$1" > /dev/null
+  if ! restore_wait "$2"; then
+    echo "FAIL: restore step $1 did not finish" >&2
+    restore_log >&2
+    exit 1
+  fi
+}
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+before=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database before:$before"
+restore_step app.jubudu.debug.RESTORE_WIPE_APP_DB 'wipe done'
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+wiped=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database after wipe:$wiped"
+if ! grep -q 'count=0' <<< "$wiped"; then
+  echo "FAIL: the wipe did not empty the app database" >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
+restore_log | grep 'restore-now done' | tail -n 1
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+after=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database after restore:$after"
+if [ "$before" != "$after" ]; then
+  echo "FAIL: count and (date, address, body) hash differ after restore" >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
+if ! restore_log | grep 'restore-now done' | tail -n 1 | grep -q 'added=0'; then
+  echo "FAIL: a second restore added messages (not idempotent)" >&2
+  restore_log >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+again=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+if [ "$before" != "$again" ]; then
+  echo "FAIL: the second restore changed the database" >&2
+  exit 1
+fi
+echo "OK: restore after wipe gives the same count and hash; a second restore adds nothing"

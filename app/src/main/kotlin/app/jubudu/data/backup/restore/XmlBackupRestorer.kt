@@ -54,8 +54,9 @@ import javax.inject.Singleton
  * update is by that row's own id), or is an INSERT ([TelephonyWriter.insertRestoredSms]).
  *
  * How a run goes:
- * 1. The duplicate indexes are filled from what exists (app rows including binned ones, and, when the
- *    phone's store can be read, its rows; those not yet imported would otherwise come back as duplicates).
+ * 1. The duplicate indexes are filled from the APP's rows (binned ones included). The phone's SMS store is read
+ *    too, when it can be: a message that is there but not in the app is added to the app LINKED to the store's
+ *    `_id` and is not written to the store again.
  * 2. The file streams once. Per record: no date or address -> a problem; a draft -> skipped; a duplicate
  *    ([SmsDuplicateIndex] / [MmsDuplicateIndex], which also catch repeats inside the file) -> left alone;
  *    the rest is added in batches. A dry run stops here and only counts.
@@ -191,6 +192,7 @@ class XmlBackupRestorer
                     val smsIndex = SmsDuplicateIndex()
                     val mmsIndex = MmsDuplicateIndex()
                     loadExisting(smsIndex, mmsIndex)
+                    val providerRows = if (dryRun) ProviderRowIndex() else readProviderRows()
 
                     val extrasIndex = loadExtras(source, tally)
                     val xmlStream = BufferedInputStream(source.openXml(), STREAM_BUFFER)
@@ -227,7 +229,7 @@ class XmlBackupRestorer
 
                     suspend fun flush() {
                         if (batch.isEmpty()) return
-                        nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally)
+                        nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows)
                         batch.clear()
                     }
 
@@ -356,30 +358,32 @@ class XmlBackupRestorer
                 after = page.last().id
                 currentCoroutineContext().ensureActive()
             }
-            indexProviderRows(sms)
         }
 
-        /** Rows of the phone's own SMS store (when readable): messages there but not imported yet must count as present. */
-        private fun indexProviderRows(sms: SmsDuplicateIndex) {
+        /** Rows of the phone's own SMS store, when it is readable (no permission or no provider: empty). */
+        private fun readProviderRows(): ProviderRowIndex {
+            val index = ProviderRowIndex()
             try {
                 context.contentResolver
                     .query(
                         Telephony.Sms.CONTENT_URI,
-                        arrayOf(Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.ADDRESS),
+                        arrayOf(Telephony.Sms._ID, Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.ADDRESS),
                         null,
                         null,
                         null,
                     )?.use { c ->
+                        val i = c.getColumnIndex(Telephony.Sms._ID)
                         val d = c.getColumnIndex(Telephony.Sms.DATE)
                         val b = c.getColumnIndex(Telephony.Sms.BODY)
                         val a = c.getColumnIndex(Telephony.Sms.ADDRESS)
-                        if (d < 0 || b < 0 || a < 0) return
-                        while (c.moveToNext()) sms.add(c.getLong(d), c.getString(b), c.getString(a))
+                        if (i < 0 || d < 0 || b < 0 || a < 0) return index
+                        while (c.moveToNext()) index.add(c.getLong(i), c.getLong(d), c.getString(b), c.getString(a))
                     }
             } catch (e: Exception) {
-                // No permission to read, or no provider (a test, an emulator without one): the app's rows alone decide.
-                Diag.w(TAG, "phone store not readable for duplicate check", e, flag("denied", e is SecurityException))
+                // No permission to read, or no provider (a test, an emulator without one): nothing is linked.
+                Diag.w(TAG, "phone store not readable", e, flag("denied", e is SecurityException))
             }
+            return index
         }
 
         // endregion
@@ -414,6 +418,7 @@ class XmlBackupRestorer
             mode: RestoreMode,
             nowMs: Long,
             tally: Tally,
+            providerRows: ProviderRowIndex,
         ): Long {
             var nextId = firstSyntheticId
             val rows = ArrayList<ImportedSmsRow>(batch.size)
@@ -422,8 +427,9 @@ class XmlBackupRestorer
                 val m = p.message
                 val outgoing = m.box == RestoredBox.SENT
                 val binned = p.extras?.deletedAt != null
-                var systemId: Long? = null
-                if (mode == RestoreMode.PHONE_STORE_AND_APP && !binned) {
+                // Already in the phone's store (not yet in the app): link to that row, never write a second copy.
+                var systemId: Long? = providerRows.find(m.date, m.body, m.address)
+                if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned) {
                     systemId =
                         telephonyWriter.insertRestoredSms(
                             address = m.address,
@@ -667,3 +673,44 @@ class XmlBackupRestorer
             private const val MAX_PROBLEMS = 200
         }
     }
+
+/**
+ * The phone's own SMS store, read once: which rows exist and under which `_id`. A message that is in the store
+ * but not in the app is NOT written to the store a second time: the app row is linked to the existing `_id`.
+ */
+internal class ProviderRowIndex {
+    private class Row(
+        val bodyHash: Long,
+        val address: String,
+        val id: Long,
+    )
+
+    private val byDate = HashMap<Long, MutableList<Row>>()
+
+    fun add(
+        id: Long,
+        date: Long,
+        body: String?,
+        address: String?,
+    ) {
+        byDate.getOrPut(date) { ArrayList(1) } += Row(DuplicateDetection.bodyHash(body), address ?: "", id)
+    }
+
+    /** The `_id` of the row that is the same message by the engine's rule, or null. */
+    fun find(
+        date: Long,
+        body: String?,
+        address: String?,
+    ): Long? {
+        val h = DuplicateDetection.bodyHash(body)
+        val seconds = DuplicateDetection.truncateToSeconds(date)
+        val keys = if (seconds == date) longArrayOf(date) else longArrayOf(date, seconds)
+        for (k in keys) {
+            for (r in byDate[k] ?: continue) {
+                if (r.bodyHash != h || r.address.isEmpty()) continue
+                if (DuplicateDetection.addressesMatch(r.address, address ?: "")) return r.id
+            }
+        }
+        return null
+    }
+}

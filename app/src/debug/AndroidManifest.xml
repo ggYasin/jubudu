@@ -42,5 +42,17 @@
                 <action android:name="app.jubudu.debug.BACKUP_NOW_WORKER" />
             </intent-filter>
         </receiver>
+
+        <!-- Test-build-only: hash, wipe (APP database only) and restore for the emulator test of restore. Same guard. -->
+        <receiver
+            android:name="app.jubudu.debug.RestoreNowReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="app.jubudu.debug.RESTORE_HASH" />
+                <action android:name="app.jubudu.debug.RESTORE_WIPE_APP_DB" />
+                <action android:name="app.jubudu.debug.RESTORE_NOW" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
