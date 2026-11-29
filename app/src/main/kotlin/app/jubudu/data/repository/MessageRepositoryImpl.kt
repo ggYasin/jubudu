@@ -495,8 +495,7 @@ class MessageRepositoryImpl(
         }
     }
 
-    override suspend fun unreadConversationCount(category: Category?): Int =
-        messageDao.unreadThreadIdsListedUnder(category).size
+    override suspend fun unreadConversationCount(category: Category?): Int = messageDao.unreadThreadIdsListedUnder(category).size
 
     override suspend fun markCategoryRead(category: Category?): Int =
         database.withTransaction {
