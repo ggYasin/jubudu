@@ -149,7 +149,6 @@ class SettingsBackupManagerTest {
         repo.setShowTransactionDetails(true)
         repo.setMessageSortOrder(MessageSortOrder.SENT)
         repo.setRecycleBinEnabled(true)
-        repo.setKeepProviderMessages(false)
         repo.setMmsSendingEnabled(false)
         repo.setDelayedSendEnabled(true)
         repo.setDelayedSendDelay(DelayedSendDelay.SECONDS_30)
@@ -195,7 +194,6 @@ class SettingsBackupManagerTest {
         assertThat(repo.showTransactionDetails.first()).isTrue()
         assertThat(repo.messageSortOrder.first()).isEqualTo(MessageSortOrder.SENT)
         assertThat(repo.recycleBinEnabled.first()).isTrue()
-        assertThat(repo.keepProviderMessages.first()).isFalse()
         assertThat(repo.delayedSendEnabled.first()).isTrue()
         assertThat(repo.delayedSendDelay.first()).isEqualTo(DelayedSendDelay.SECONDS_30)
         assertThat(repo.signature.first()).isEqualTo("Sent from Jubudu")
@@ -297,6 +295,7 @@ class SettingsBackupManagerTest {
             repo.setScheduleSendTipShown(true)
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
+            repo.setKeepProviderMessages(false)
 
             val storedKeys =
                 dataStore.data
@@ -322,6 +321,7 @@ class SettingsBackupManagerTest {
             repo.setScheduleSendTipShown(true)
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
+            repo.setKeepProviderMessages(false)
 
             val settings = exportedSettings(export(dataStore))
             SettingsBackupCatalog.excludedKeys.forEach { key ->
@@ -338,7 +338,8 @@ class SettingsBackupManagerTest {
                 """
                 {"type":"jubudu-settings","formatVersion":1,
                  "settings":{"show_balance":true,"onboarding_complete":true,
-                             "handled_otp_message_id":42,"direct_call":true,"theme":"DARK"}}
+                             "handled_otp_message_id":42,"direct_call":true,
+                             "keep_provider_messages":false,"theme":"DARK"}}
                 """.trimIndent()
             val result = manager(dataStore).importFrom(ByteArrayInputStream(crafted.toByteArray()))
 
@@ -349,9 +350,12 @@ class SettingsBackupManagerTest {
             // Direct call is permission-bound: a file can never switch
             // one-click calling on; the user opts in again on this device.
             assertThat(repo.directCall.first()).isFalse()
+            // The delete guard: a file can never switch it off (the
+            // confirmation dialog is the only way).
+            assertThat(repo.keepProviderMessages.first()).isTrue()
             assertThat(repo.theme.first()).isEqualTo(ThemeMode.DARK)
             assertThat(result.applied).isEqualTo(1)
-            assertThat(result.skipped).isEqualTo(4)
+            assertThat(result.skipped).isEqualTo(5)
         }
 
     @Test
