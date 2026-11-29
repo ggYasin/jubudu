@@ -233,7 +233,8 @@ class BackupWorker
         /** True when the work was cancelled through WorkManager (the Cancel action), not stopped by the system. */
         private suspend fun cancelledByUser(): Boolean =
             runCatching {
-                WorkManager.getInstance(applicationContext).getWorkInfoByIdFlow(id).first()?.state == WorkInfo.State.CANCELLED
+                val info = WorkManager.getInstance(applicationContext).getWorkInfoByIdFlow(id).first()
+                info?.state == WorkInfo.State.CANCELLED
             }.getOrDefault(false)
 
         /** The system stopped the run: say so, keep the last success, and count it for the bounded retry. */
