@@ -1,5 +1,7 @@
 package app.jubudu.data.repository
 
+import app.jubudu.domain.text.PersianText
+
 /**
  * Turns raw user input into a safe FTS4 MATCH expression.
  *
@@ -21,7 +23,10 @@ object SearchQueryFormat {
 
     /** Alphanumeric tokens of [raw] (what the FTS tokenizer would see). */
     fun tokens(raw: String): List<String> =
-        raw
+        // Same normalisation as the indexed `searchBody` (letter variants, digits,
+        // ZWNJ and punctuation folded away), so query and index agree.
+        PersianText
+            .normalizeForSearch(raw)
             .split(NON_ALPHANUMERIC)
             .filter { it.isNotEmpty() }
 

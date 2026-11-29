@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
+import app.jubudu.domain.text.PersianText
 
 /** A single SMS message with its categorization and extracted metadata. */
 @Entity(
@@ -189,7 +190,22 @@ data class MessageEntity(
      * for. Device-local: deliberately NOT part of the backup format.
      */
     val providerThreadId: Long? = null,
+    /**
+     * The search-normalised body ([app.jubudu.domain.text.PersianText.normalizeForSearch]),
+     * stored ONLY when it differs from [body]; null otherwise (the plain `messages_fts`
+     * index already covers such rows). Indexed by `messages_search_fts`. Never shown.
+     */
+    val searchBody: String? = null,
+    /** Id of the rule that decided [category], or a pseudo id (`@directory`, `@code`, `@scam`, `@contact`, `@none`). */
+    val matchedRuleId: String? = null,
+    /** The category the USER assigned by hand (a [Category] name through the converters); null = none. */
+    val userCategory: Category? = null,
+    /** When [userCategory] was set (epoch ms). */
+    val userCategoryAt: Long? = null,
 )
+
+/** [PersianText.normalizeForSearch] of [body], or null when it equals the body (nothing extra to index). */
+fun searchBodyFor(body: String): String? = PersianText.normalizeForSearch(body).takeIf { it != body }
 
 /**
  * The instant a message sorts and shows at under the sent-time ordering:

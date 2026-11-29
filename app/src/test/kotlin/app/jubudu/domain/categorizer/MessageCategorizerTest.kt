@@ -77,7 +77,8 @@ class MessageCategorizerTest {
                 builtinRules = emptyList(),
             )
         assertThat(result.category).isEqualTo(Category.PROMOTIONAL)
-        assertThat(result.matchedRuleId).isNull()
+        // Non-rule stages now record a pseudo id (WO-m1-03) instead of null.
+        assertThat(result.matchedRuleId).isEqualTo("@directory")
     }
 
     @Test

@@ -17,6 +17,7 @@ import app.jubudu.data.db.ThreadAnchor
 import app.jubudu.data.db.ThreadPinEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.prefs.BlockedKeywords
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleDefinition
@@ -51,6 +52,7 @@ import app.jubudu.domain.parser.ReminderTypeClassifier
 import app.jubudu.domain.parser.SenderNameResolver
 import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -640,6 +642,7 @@ class MessageRepositoryImpl(
                     sender = sender,
                     normalizedSender = normalized,
                     body = body,
+                    searchBody = searchBodyFor(body),
                     timestamp = timestampMs,
                     systemSmsId = systemSmsId,
                     category = Category.PERSONAL, // placeholder: withClassification sets the real classification
@@ -760,6 +763,7 @@ class MessageRepositoryImpl(
                         normalizedSender = normalized,
                         threadId = threadId,
                         body = body,
+                        searchBody = searchBodyFor(body),
                         isRead = if (blocked) true else row.isRead,
                         isBlockedSender = blocked,
                         deletedAt = if (blocked) row.timestamp else row.deletedAt,
@@ -839,6 +843,7 @@ class MessageRepositoryImpl(
                         sender = address,
                         normalizedSender = normalized,
                         body = body,
+                        searchBody = searchBodyFor(body),
                         timestamp = timestampMs,
                         // A sent row's send time IS its date; the sender
                         // timestamp only means something on a received row.
@@ -949,6 +954,7 @@ class MessageRepositoryImpl(
                 sender = sender,
                 normalizedSender = normalized,
                 body = body,
+                searchBody = searchBodyFor(body),
                 timestamp = timestampMs,
                 // Read: a binned message must never count as unread anywhere.
                 isRead = true,
@@ -1315,6 +1321,7 @@ class MessageRepositoryImpl(
                                 sender = row.sender,
                                 normalizedSender = normalized,
                                 body = row.body,
+                                searchBody = searchBodyFor(row.body),
                                 timestamp = row.timestampMs,
                                 isRead = if (born) true else row.isRead,
                                 category = Category.PERSONAL, // placeholder: withClassification sets the real classification
@@ -1334,6 +1341,7 @@ class MessageRepositoryImpl(
                                 sender = row.sender,
                                 normalizedSender = normalized,
                                 body = row.body,
+                                searchBody = searchBodyFor(row.body),
                                 timestamp = row.timestampMs,
                                 isRead = true,
                                 category = Category.PERSONAL,
@@ -1429,7 +1437,11 @@ class MessageRepositoryImpl(
         // reminder parsers below are regex-driven too, so they must never see
         // an unbounded body. Only evaluation is capped - the stored row keeps
         // the full text.
-        val evalBody = body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH)
+        // The evaluation body is NORMALISED (Persian/Arabic letters and digits folded,
+        // see PersianText); what is stored and shown stays the original. The
+        // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
+        // rule engine cuts shown text extracts from the original via the offset map).
+        val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
         val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate)
         val extracts = result.extracted
 

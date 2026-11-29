@@ -11,6 +11,7 @@ import app.jubudu.domain.parser.OtpParser
 import app.jubudu.domain.parser.ReminderParser
 import app.jubudu.domain.parser.ScamDetector
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.text.PersianText
 import java.time.LocalDate
 
 /**
@@ -48,9 +49,19 @@ class MessageCategorizer(
         // concatenated multipart SMS can be tens of thousands of characters,
         // which turns even mildly backtracking patterns into a denial of
         // service. The full body is still stored and displayed unchanged.
-        val evalBody = body.take(MAX_EVAL_BODY_LENGTH)
+        val capped = body.take(MAX_EVAL_BODY_LENGTH)
+        // Evaluation sees the normalised body (idempotent: callers may already have
+        // normalised it). The rule engine gets the CAPPED ORIGINAL and normalises it
+        // itself, because shown text extracts are cut from the original through its
+        // offset map.
+        val evalBody = PersianText.normalizeText(capped)
         return normalizeInformational(
-            enforceInvariants(sender, evalBody, anchor, rawCategorize(sender, evalBody, userRules, builtinRules, anchor)),
+            enforceInvariants(
+                sender,
+                evalBody,
+                anchor,
+                rawCategorize(sender, capped, evalBody, userRules, builtinRules, anchor),
+            ),
         )
     }
 
@@ -69,28 +80,30 @@ class MessageCategorizer(
 
     private fun rawCategorize(
         sender: String,
+        ruleBody: String,
         evalBody: String,
         userRules: List<RuleDefinition>,
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
     ): CategorizationResult {
-        ruleEngine.evaluate(userRules, sender, evalBody, anchor)?.let { return it }
-        ruleEngine.evaluate(builtinRules, sender, evalBody, anchor)?.let { return it }
+        ruleEngine.evaluate(userRules, sender, ruleBody, anchor)?.let { return it }
+        ruleEngine.evaluate(builtinRules, sender, ruleBody, anchor)?.let { return it }
 
         senderIdLookup.lookup(sender)?.let { info ->
             return CategorizationResult(
                 category = info.category,
                 subCategory = contentSubCategory(sender, evalBody, anchor),
+                matchedRuleId = STAGE_DIRECTORY,
             )
         }
 
         contentFallback(sender, evalBody, anchor)?.let { return it }
 
         if (contactLookup.isContact(sender)) {
-            return CategorizationResult(category = Category.PERSONAL)
+            return CategorizationResult(category = Category.PERSONAL, matchedRuleId = STAGE_CONTACT)
         }
 
-        return CategorizationResult(category = Category.UNKNOWN)
+        return CategorizationResult(category = Category.UNKNOWN, matchedRuleId = STAGE_NONE)
     }
 
     /**
@@ -256,6 +269,7 @@ class MessageCategorizer(
                 category = Category.OTP,
                 subCategory = SubCategory.OTP,
                 extracted = mapOf(EXTRACT_OTP_CODE to otp.code),
+                matchedRuleId = STAGE_CODE,
             )
         }
         // A collect / payment request or mandate notice quotes an amount but
@@ -264,19 +278,35 @@ class MessageCategorizer(
         // otherwise satisfy the credit heuristics (the parser also vetoes
         // it, so ordering here is belt-and-braces).
         if (transactionParser.isPaymentRequestNotice(body)) {
-            return CategorizationResult(category = Category.IMPORTANT, subCategory = SubCategory.BANK_ALERT)
+            return CategorizationResult(
+                category = Category.IMPORTANT,
+                subCategory = SubCategory.BANK_ALERT,
+                matchedRuleId = STAGE_CODE,
+            )
         }
         if (transactionParser.parse(sender, body) != null) {
-            return CategorizationResult(category = Category.IMPORTANT, subCategory = SubCategory.TRANSACTION)
+            return CategorizationResult(
+                category = Category.IMPORTANT,
+                subCategory = SubCategory.TRANSACTION,
+                matchedRuleId = STAGE_CODE,
+            )
         }
         if (reminderParser.parse(sender, body, anchor) != null) {
-            return CategorizationResult(category = Category.IMPORTANT, subCategory = SubCategory.BILL)
+            return CategorizationResult(
+                category = Category.IMPORTANT,
+                subCategory = SubCategory.BILL,
+                matchedRuleId = STAGE_CODE,
+            )
         }
         // A sender no rule or directory entry knows, with a body the
         // heuristic detector calls a scam: junk, filed under SPAM and
         // FLAGGED, so it gets the Spam pill AND the warning treatment.
         if (scamDetector.isScam(body)) {
-            return CategorizationResult(category = Category.SPAM, subCategory = SubCategory.SCAM)
+            return CategorizationResult(
+                category = Category.SPAM,
+                subCategory = SubCategory.SCAM,
+                matchedRuleId = STAGE_SCAM,
+            )
         }
         return null
     }
@@ -304,6 +334,16 @@ class MessageCategorizer(
         }
 
     companion object {
+        /**
+         * Pseudo rule ids recorded as [CategorizationResult.matchedRuleId] when a
+         * non-rule stage decided the category (a real rule id never starts with '@').
+         */
+        const val STAGE_DIRECTORY = "@directory"
+        const val STAGE_CODE = "@code"
+        const val STAGE_SCAM = "@scam"
+        const val STAGE_CONTACT = "@contact"
+        const val STAGE_NONE = "@none"
+
         /** Key used for OTP codes in [CategorizationResult.extracted]. */
         const val EXTRACT_OTP_CODE = "otp_code"
 

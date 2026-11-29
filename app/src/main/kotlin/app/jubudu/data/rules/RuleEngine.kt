@@ -11,6 +11,7 @@ import app.jubudu.domain.parser.AmountParser
 import app.jubudu.domain.parser.ReminderParser
 import app.jubudu.domain.parser.RuleGuards
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.text.PersianText
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
@@ -93,9 +94,14 @@ class RuleEngine(
         anchor: LocalDate = LocalDate.now(),
     ): CategorizationResult? {
         val ordered = rules.sortedByDescending { it.priority }
+        // Everything is EVALUATED in normalised form (Persian/Arabic letter and digit
+        // variants folded, direction marks and ZWNJ handled - see PersianText); the
+        // original body is only kept to cut shown text extracts from it.
+        val normalised = PersianText.normalize(body)
+        val evalSender = PersianText.normalizeText(sender)
         val start = nanoTime()
         for (rule in ordered) {
-            val result = evaluateRule(rule, sender, body, anchor)
+            val result = evaluateRule(rule, evalSender, body, normalised, anchor)
             if (result != null) return result
             if (nanoTime() - start > evaluationBudgetNanos) {
                 log(
@@ -111,10 +117,12 @@ class RuleEngine(
     private fun evaluateRule(
         rule: RuleDefinition,
         sender: String,
-        body: String,
+        originalBody: String,
+        normalised: PersianText.Normalized,
         anchor: LocalDate,
     ): CategorizationResult? {
         val match = rule.match
+        val body = normalised.text
 
         // A rule declaring an unknown extract type is malformed: skipped and
         // logged, never a crash (mirrors the invalid-regex handling).
@@ -143,13 +151,13 @@ class RuleEngine(
             bodyMatch = bodyRegex.find(body) ?: return null
         }
 
-        if (match.bodyMustContain.any { !body.contains(it, ignoreCase = true) }) return null
-        if (match.bodyMustNotContain.any { body.contains(it, ignoreCase = true) }) return null
+        if (match.bodyMustContain.any { !body.contains(PersianText.normalizeText(it), ignoreCase = true) }) return null
+        if (match.bodyMustNotContain.any { body.contains(PersianText.normalizeText(it), ignoreCase = true) }) return null
         // Declarative reference into the named-guard library: the rule does
         // not apply when any listed guard matches the body.
         if (match.guardsNone.any { guardMatches(it, body) }) return null
 
-        val (raw, typed) = resolveExtracts(rule, bodyMatch, anchor, body)
+        val (raw, typed) = resolveExtracts(rule, bodyMatch, anchor, originalBody, normalised)
         return CategorizationResult(
             category = categoryOf(rule.action.category),
             subCategory = subCategoryOf(rule.action.subCategory),
@@ -169,8 +177,10 @@ class RuleEngine(
         rule: RuleDefinition,
         bodyMatch: MatchResult?,
         anchor: LocalDate,
-        body: String,
+        originalBody: String,
+        normalised: PersianText.Normalized,
     ): Pair<Map<String, String>, Map<String, ExtractedValue>> {
+        val body = normalised.text
         val extract = rule.action.extract
         if (extract.isEmpty()) return emptyMap<String, String>() to emptyMap()
         // Resolved once per matched rule, lazily: most rules extract no amount.
@@ -178,15 +188,28 @@ class RuleEngine(
         val raw = LinkedHashMap<String, String>(extract.size)
         val typed = LinkedHashMap<String, ExtractedValue>(extract.size)
         for ((key, template) in extract) {
+            val type = rule.action.extractTypes[key]?.let(ExtractType::fromName) ?: inferredType(key)
+            // Text the user will SEE is cut from the ORIGINAL body (through the offset
+            // map), so it keeps its own letters and digits. Numeric extracts, and the
+            // verification code (copied into other apps), keep the normalised form.
+            val fromOriginal = type == ExtractType.TEXT && key !in NORMALISED_TEXT_KEYS
             val value =
                 GROUP_REF_REGEX.replace(template) { ref ->
                     val index = ref.groupValues[1].toInt()
-                    bodyMatch?.groupValues?.getOrNull(index) ?: ""
+                    val group = bodyMatch?.groups?.get(index)
+                    when {
+                        group == null -> ""
+                        fromOriginal && group.range.isEmpty() -> ""
+                        fromOriginal -> {
+                            val r = normalised.origRange(group.range.first, group.range.last + 1)
+                            originalBody.substring(r.first, r.last + 1)
+                        }
+                        else -> group.value
+                    }
                 }
             if (value.isBlank()) continue
             val trimmed = value.trim()
             raw[key] = trimmed
-            val type = rule.action.extractTypes[key]?.let(ExtractType::fromName) ?: inferredType(key)
             val typedValue = typeValue(trimmed, type, anchor) { currency }
             if (typedValue == null) {
                 log("Rule '${rule.id}': extract '$key' does not parse as ${type.jsonName}; typed value dropped")
@@ -236,10 +259,13 @@ class RuleEngine(
         pattern: String,
         ruleId: String,
     ): Regex? {
+        // Patterns are normalised like the text they run against; the cache key is
+        // the normalised pattern, so two spellings of one pattern share a regex.
+        val normalisedPattern = PersianText.normalizeText(pattern)
         val cached =
-            regexCache.getOrPut(pattern) {
+            regexCache.getOrPut(normalisedPattern) {
                 try {
-                    Regex(pattern)
+                    Regex(normalisedPattern)
                 } catch (e: Exception) {
                     log("Skipping rule '$ruleId': invalid regex: ${e.message}")
                     INVALID
@@ -273,6 +299,9 @@ class RuleEngine(
         const val DEFAULT_EVALUATION_BUDGET_NANOS: Long = 250_000_000L
 
         private val GROUP_REF_REGEX = Regex("\\$(\\d+)")
+
+        /** TEXT-typed extract keys that must stay in normalised (ASCII digit) form. */
+        private val NORMALISED_TEXT_KEYS = setOf("otp_code")
 
         /** Sentinel cached for patterns that failed to compile. */
         private val INVALID = Any()

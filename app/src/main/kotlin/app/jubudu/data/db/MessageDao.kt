@@ -293,7 +293,8 @@ interface MessageDao {
     fun observeUnreadCounts(): Flow<List<CategoryUnreadCount>>
 
     /**
-     * Paged full-text search over the [MessageFtsEntity] index, composed
+     * Paged full-text search over the [MessageFtsEntity] index and the normalised
+     * [MessageSearchFtsEntity] index (`searchBody`), composed
      * with the optional category and date-range filters in SQL so filtering
      * never materializes the full match set. [match] is an FTS4 MATCH
      * expression (see `SearchQueryFormat.toFtsMatch`), not raw user input.
@@ -301,8 +302,8 @@ interface MessageDao {
     @Query(
         """
         SELECT m.* FROM messages m
-        JOIN messages_fts ON m.id = messages_fts.rowid
-        WHERE messages_fts MATCH :match
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
           AND (:cutoffMs IS NULL OR m.timestamp >= :cutoffMs)
@@ -326,6 +327,7 @@ interface MessageDao {
         """
         SELECT m.* FROM messages m
         WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match)
                OR m.sender IN (:senders))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
@@ -348,8 +350,9 @@ interface MessageDao {
     @Query(
         """
         SELECT m.* FROM messages m
-        JOIN messages_fts ON m.id = messages_fts.rowid
-        WHERE messages_fts MATCH :match AND m.deletedAt IS NULL
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
+          AND m.deletedAt IS NULL
         ORDER BY m.timestamp DESC
         """,
     )

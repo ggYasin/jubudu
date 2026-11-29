@@ -1,5 +1,7 @@
 package app.jubudu.data.prefs
 
+import app.jubudu.domain.text.PersianText
+
 /**
  * Policy for the user's blocked-keyword list: what counts as a match at
  * ingestion, and what may enter the list in the first place.
@@ -33,7 +35,7 @@ object BlockedKeywords {
         val trimmed = keyword.trim()
         return when {
             trimmed.length < MIN_LENGTH -> ValidationError.TOO_SHORT
-            existing.any { it.equals(trimmed, ignoreCase = true) } -> ValidationError.DUPLICATE
+            existing.any { PersianText.normalizeText(it).equals(PersianText.normalizeText(trimmed), ignoreCase = true) } -> ValidationError.DUPLICATE
             existing.size >= MAX_COUNT -> ValidationError.LIMIT_REACHED
             else -> null
         }
@@ -43,5 +45,11 @@ object BlockedKeywords {
     fun matches(
         body: String,
         keywords: Set<String>,
-    ): Boolean = keywords.any { keyword -> keyword.isNotBlank() && body.contains(keyword.trim(), ignoreCase = true) }
+    ): Boolean {
+        // Both sides are normalised (letter variants, digits, ZWNJ, direction marks).
+        val text = PersianText.normalizeText(body)
+        return keywords.any { keyword ->
+            keyword.isNotBlank() && text.contains(PersianText.normalizeText(keyword).trim(), ignoreCase = true)
+        }
+    }
 }
