@@ -101,6 +101,8 @@ class ProviderDeleteConventionTest {
         // The guard is a top-level statement of the function (an early
         // return), not nested inside the delete loop.
         val beforeGuard = function.substring(0, guardAt)
-        assertThat(beforeGuard.count { it == '{' }).isEqualTo(beforeGuard.count { it == '}' })
+        // `function` starts inside the signature, so exactly the function's own
+        // opening brace is unclosed before the guard.
+        assertThat(beforeGuard.count { it == '{' }).isEqualTo(beforeGuard.count { it == '}' } + 1)
     }
 }

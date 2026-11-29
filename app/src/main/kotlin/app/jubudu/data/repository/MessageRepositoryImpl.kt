@@ -398,9 +398,11 @@ class MessageRepositoryImpl(
         val systemIds = chunks.flatMap { messageDao.pendingSystemIdsFor(it) }
         // Decide from what the provider delete ACTUALLY did, not from a second
         // read of the guard (the setting could flip between two reads).
-        val removedAll = deleteFromProvider(systemIds) >= systemIds.size
+        // Nothing pending with a claim (e.g. a repeated commit of an already
+        // binned row) means there is no claim to release either.
+        val releaseClaims = systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
         database.withTransaction {
-            if (toBin && !removedAll) {
+            if (toBin && !releaseClaims) {
                 // The provider copy STAYS (delete guard on, not the default
                 // app, provider error), so the row keeps its claim on that
                 // provider id. Releasing it would let a later import see an
