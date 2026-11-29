@@ -41,6 +41,7 @@ import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeMessageRepository
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.FakeSmsGateway
+import app.jubudu.testing.GregorianCalendarProvider
 import app.jubudu.testing.ViewModelDatabaseFixture
 import app.jubudu.ui.common.ComposerHandOffs
 import app.jubudu.ui.common.ScheduleTipGate
@@ -194,6 +195,7 @@ class ConversationViewModelScheduleTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
+                    GregorianCalendarProvider,
                 ),
                 MutedSenderGate(FakeSettingsRepository()),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),

@@ -25,6 +25,8 @@ import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
@@ -309,6 +311,36 @@ class ConversationViewModel
         private val timeFormat: StateFlow<TimeFormat> =
             settings.timeFormat.stateIn(viewModelScope, SharingStarted.Eagerly, TimeFormat.SYSTEM)
 
+        /** The calendar for every date label (F13), as state for the same reason as [timeFormat]. */
+        private val calendarStyle: StateFlow<CalendarStyle> =
+            settings.calendarStyle.stateIn(viewModelScope, SharingStarted.Eagerly, CalendarStyle())
+
+        /** Whether tapping a message's time flips the calendar (F13, `date_tap_switches_calendar`). */
+        val dateTapEnabled: StateFlow<Boolean> =
+            settings.dateTapSwitchesCalendar.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+        /**
+         * A tap on a message's time: flips the GLOBAL calendar setting between Gregorian and Shamsi, when the
+         * tap switch is on. Every date in the app follows the setting; this conversation's labels re-map through
+         * the [calendarStyle] listener in `init`.
+         */
+        fun onDateTapped() {
+            viewModelScope.launch(ioDispatcher) {
+                if (!settings.dateTapSwitchesCalendar.first()) return@launch
+                calendarSwitchEvents.send(settings.toggleCalendarSystem())
+            }
+        }
+
+        private val calendarSwitchEvents = Channel<CalendarSystem>(Channel.BUFFERED)
+
+        /** The calendar a tap switched to, so the screen can confirm it with a snackbar that offers Undo (m6). */
+        val calendarSwitched: Flow<CalendarSystem> = calendarSwitchEvents.receiveAsFlow()
+
+        /** Undo of a tap switch: flips back through the same atomic toggle, without another snackbar. */
+        fun undoCalendarSwitch() {
+            viewModelScope.launch(ioDispatcher) { settings.toggleCalendarSystem() }
+        }
+
         /**
          * What the new-message composer handed over when it routed the user
          * into this existing conversation (issue #119): typed text, staged
@@ -420,7 +452,7 @@ class ConversationViewModel
             // switch or a time-format change re-maps the loaded pages in
             // place (see activePagingSource).
             viewModelScope.launch {
-                merge(appContext.displayLocaleChanges(), timeFormat.drop(1).map { })
+                merge(appContext.displayLocaleChanges(), timeFormat.drop(1).map { }, calendarStyle.drop(1).map { })
                     .collect { activePagingSource?.invalidate() }
             }
             // Prime the SIM chooser: remembered per-recipient choice, else
@@ -490,7 +522,7 @@ class ConversationViewModel
          * [activePagingSource]), so a bubble's label never outlives the
          * language it was formatted in.
          */
-        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(appContext, timeFormat.value)
+        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(appContext, timeFormat.value, calendarStyle.value)
 
         /**
          * The PagingSource the running pager loads from, so a language change

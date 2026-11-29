@@ -1,10 +1,11 @@
 package app.jubudu.ui.conversation
 
 import app.jubudu.data.db.DeliveryStatus
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.ClockFormat
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Pure helpers behind the tap-to-reveal metadata line under a bubble. */
@@ -51,13 +52,8 @@ object MessageMetadata {
             else -> TapAction.TOGGLE_DETAILS
         }
 
-    // Pattern only: the DISPLAY locale is applied per call with withLocale(),
-    // so month names follow the app language. The clock half comes from
-    // ClockFormat, the one resolver every clock in the app shares (#158);
-    // its am/pm marker comes from the same CLDR data the system clock uses,
-    // so a Hindi device shows what its status bar shows (CLDR Hindi
-    // abbreviates to Latin "am"/"pm" - verified).
-    private val date = DateTimeFormatter.ofPattern("d MMM yyyy")
+    // The date half comes from AppCalendar (F13), the clock half from ClockFormat, the one resolver every clock in
+    // the app shares (#158); its am/pm marker comes from the same CLDR data the system clock uses.
 
     /**
      * Exact date + time of a message, honouring the resolved 12/24-hour
@@ -70,9 +66,10 @@ object MessageMetadata {
         is24Hour: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
+        calendar: CalendarStyle,
     ): String {
         val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
-        return "${date.withLocale(locale).format(then)}, ${ClockFormat.clock(then, is24Hour, locale)}"
+        return "${AppCalendar.dayMonthYear(then.toLocalDate(), calendar, locale)}, ${ClockFormat.clock(then, is24Hour, locale)}"
     }
 
     /**
@@ -86,9 +83,11 @@ object MessageMetadata {
         is24Hour: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
+        calendar: CalendarStyle,
     ): String {
         val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
-        return "${date.withLocale(locale).format(then)}, ${ClockFormat.clock(then, is24Hour, locale, withSeconds = true)}"
+        val clock = ClockFormat.clock(then, is24Hour, locale, withSeconds = true)
+        return "${AppCalendar.dayMonthYear(then.toLocalDate(), calendar, locale)}, $clock"
     }
 
     /**

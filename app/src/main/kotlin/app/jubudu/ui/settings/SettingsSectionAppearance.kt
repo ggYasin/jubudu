@@ -3,6 +3,9 @@ package app.jubudu.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.jubudu.R
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.ThemeMode
@@ -72,6 +75,43 @@ internal fun SettingsContext.appearanceRow(
             }
         }
 
+        SettingsItem.CALENDAR_SYSTEM -> {
+            row(section, title, calendarSystemLabel(state.calendarStyle.system)) {
+                openDialog(SettingsDialog.CALENDAR_SYSTEM)
+            }
+        }
+
+        SettingsItem.DATE_TAP_SWITCHES_CALENDAR -> {
+            toggle(
+                section = section,
+                title = title,
+                summary =
+                    stringResource(
+                        if (state.dateTapSwitchesCalendar) {
+                            R.string.settings_date_tap_switches_calendar_on
+                        } else {
+                            R.string.settings_date_tap_switches_calendar_off
+                        },
+                    ),
+                checked = state.dateTapSwitchesCalendar,
+                onToggle = viewModel::setDateTapSwitchesCalendar,
+            )
+        }
+
+        SettingsItem.SHAMSI_MONTH_NAMES -> {
+            val label = shamsiMonthNamesLabel(state.calendarStyle.shamsiNames)
+            rowEnabled(section, title, shamsiSummary(label, state.calendarStyle.isShamsi), state.calendarStyle.isShamsi) {
+                openDialog(SettingsDialog.SHAMSI_MONTH_NAMES)
+            }
+        }
+
+        SettingsItem.SHAMSI_DIGITS -> {
+            val label = shamsiDigitsLabel(state.calendarStyle.shamsiDigits)
+            rowEnabled(section, title, shamsiSummary(label, state.calendarStyle.isShamsi), state.calendarStyle.isShamsi) {
+                openDialog(SettingsDialog.SHAMSI_DIGITS)
+            }
+        }
+
         else -> {
             error("Not a Appearance row: $item")
         }
@@ -133,11 +173,84 @@ internal fun SettingsContext.appearanceDialogs(which: SettingsDialog) {
             )
         }
 
+        SettingsDialog.CALENDAR_SYSTEM -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_calendar_system),
+                options = CalendarSystem.entries.map { it to calendarSystemLabel(it) },
+                selected = state.calendarStyle.system,
+                onSelect = {
+                    viewModel.setCalendarSystem(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
+        SettingsDialog.SHAMSI_MONTH_NAMES -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_shamsi_month_names),
+                options = ShamsiMonthNames.entries.map { it to shamsiMonthNamesLabel(it) },
+                selected = state.calendarStyle.shamsiNames,
+                onSelect = {
+                    viewModel.setShamsiMonthNames(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
+        SettingsDialog.SHAMSI_DIGITS -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_shamsi_digits),
+                options = ShamsiDigits.entries.map { it to shamsiDigitsLabel(it) },
+                selected = state.calendarStyle.shamsiDigits,
+                onSelect = {
+                    viewModel.setShamsiDigits(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
         else -> {
             Unit
         }
     }
 }
+
+@Composable
+private fun calendarSystemLabel(value: CalendarSystem): String =
+    stringResource(
+        when (value) {
+            CalendarSystem.GREGORIAN -> R.string.calendar_system_gregorian
+            CalendarSystem.SHAMSI -> R.string.calendar_system_shamsi
+        },
+    )
+
+@Composable
+private fun shamsiMonthNamesLabel(value: ShamsiMonthNames): String =
+    stringResource(
+        when (value) {
+            ShamsiMonthNames.LATIN -> R.string.shamsi_month_names_latin
+            ShamsiMonthNames.PERSIAN -> R.string.shamsi_month_names_persian
+        },
+    )
+
+@Composable
+private fun shamsiDigitsLabel(value: ShamsiDigits): String =
+    stringResource(
+        when (value) {
+            ShamsiDigits.ASCII -> R.string.shamsi_digits_ascii
+            ShamsiDigits.PERSIAN -> R.string.shamsi_digits_persian
+        },
+    )
+
+/** The row summary: the value, with a hint while the row is dimmed because the calendar is Gregorian. */
+@Composable
+private fun shamsiSummary(
+    label: String,
+    shamsiOn: Boolean,
+): String = if (shamsiOn) label else stringResource(R.string.settings_shamsi_requires_shamsi, label)
 
 @Composable
 private fun logoBackgroundLabel(value: LogoBackground): String =

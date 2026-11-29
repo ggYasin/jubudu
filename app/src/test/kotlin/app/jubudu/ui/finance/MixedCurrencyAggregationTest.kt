@@ -1,6 +1,7 @@
 package app.jubudu.ui.finance
 
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.MerchantCategory
 import app.jubudu.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
@@ -91,7 +92,7 @@ class MixedCurrencyAggregationTest {
                 .toInstant(ZoneOffset.UTC)
                 .toEpochMilli()
         val rows = listOf(tx(1000.0, "CLP", at = at), tx(2000.0, "CLP", at = at + 1), tx(99.0, "USD", at = at + 2))
-        val bars = MonthlyAggregation.lastMonths(rows, months = 1, endMonth = month, zone = ZoneOffset.UTC)
+        val bars = MonthlyAggregation.lastMonths(rows, months = 1, endMonth = month, zone = ZoneOffset.UTC, calendar = CalendarStyle())
         assertThat(bars.single().debits).isEqualTo(3000.0)
         assertThat(bars.single().currency).isEqualTo("CLP")
         assertThat(bars.single().otherCurrencyCount).isEqualTo(1)

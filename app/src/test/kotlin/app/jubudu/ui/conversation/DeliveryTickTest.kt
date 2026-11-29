@@ -3,6 +3,7 @@ package app.jubudu.ui.conversation
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.Category
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.conversation.MessageDetails.Transport
@@ -19,7 +20,7 @@ import java.util.Locale
  * fixtures are synthetic.
  */
 class DeliveryTickTest {
-    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true)
+    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true, calendar = CalendarStyle())
 
     private fun entity(
         outgoing: Boolean,
