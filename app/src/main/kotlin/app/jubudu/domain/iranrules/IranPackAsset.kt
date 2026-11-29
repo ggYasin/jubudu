@@ -18,6 +18,8 @@ data class IranPackAsset(
     val linkHostsGeneric: List<String>,
     val settings: Map<String, String>,
     val relationship: IranRelationship,
+    /** `renamed.<old>=<new>` of the PACK file: families renamed since earlier packs (spec 5.3). Absent when none. */
+    val renamed: Map<String, String> = emptyMap(),
 ) {
     companion object {
         /** Asset path under the app's assets. */

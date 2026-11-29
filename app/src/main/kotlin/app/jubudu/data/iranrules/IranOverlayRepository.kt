@@ -10,7 +10,16 @@ import app.jubudu.domain.iranrules.FamilySwitchRow
 import app.jubudu.domain.iranrules.IranOverlay
 import app.jubudu.domain.iranrules.OverlayPhrases
 import app.jubudu.domain.iranrules.OverlayRow
+import app.jubudu.domain.iranrules.PackFamily
 import app.jubudu.domain.iranrules.PackOutcome
+import app.jubudu.domain.iranrules.PhraseError
+import app.jubudu.domain.iranrules.Rejection
+
+/** A write the overlay does not accept (spec 5.1): [rejection] says why, [phraseError] details an invalid phrase. */
+class IranOverlayRejected(
+    val rejection: Rejection,
+    val phraseError: PhraseError?,
+) : IllegalArgumentException("Iranian overlay edit rejected: $rejection${phraseError?.let { " ($it)" }.orEmpty()}")
 
 /**
  * The user's edits of the Iranian pack (rules-port-spec 5.3): reads and writes `rule_overlay` and `family_switch`.
@@ -25,44 +34,62 @@ class IranOverlayRepository(
 
     suspend fun load(): IranOverlay = IranOverlay(dao.allRows().map { it.toRow() }, dao.allSwitches().map { it.toRow() })
 
-    /** Switches a shipped phrase off. [text] is the shipped text, kept for display. */
+    /** Switches a shipped phrase off. [text] is the shipped text, kept for display. Not on protect classes. */
     suspend fun disablePhrase(
-        family: String,
+        family: PackFamily,
         phraseId: String,
         text: String,
-    ) = write { dao.upsertRows(listOf(RuleOverlayEntity(family, phraseId, text, OverlayRow.ACTION_DISABLE, clock()))) }
+    ) {
+        reject(OverlayPolicy.check(family, OverlayRow(family.name, phraseId, text, OverlayRow.ACTION_DISABLE)))
+        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, phraseId, text, OverlayRow.ACTION_DISABLE, clock()))) }
+    }
 
-    /** Removes every edit of one phrase (re-enables it, drops its outcome override, deletes an added phrase). */
+    /** Removes every edit of one phrase (re-enables it, drops its outcome override, deletes an added phrase). Always allowed. */
     suspend fun restorePhrase(
         family: String,
         phraseId: String,
     ) = write { dao.deleteRow(family, phraseId) }
 
-    /** Adds a phrase of the user. Returns its id, or null when [text] is not a usable phrase. Adding the same text twice is one row. */
+    /**
+     * Adds a phrase of the user (allowed on every family that has a phrase list, protect classes included). Returns its id.
+     * Adding the same text twice is one row.
+     * @throws IranOverlayRejected when the phrase is not usable ([Rejection.INVALID_PHRASE]) or the class takes none.
+     */
     suspend fun addPhrase(
-        family: String,
+        family: PackFamily,
         text: String,
         outcome: PackOutcome? = null,
-    ): String? {
-        val canonical = OverlayPhrases.canonical(text) ?: return null
+    ): String {
+        val v = OverlayPhrases.validate(text)
+        val canonical = v.text ?: throw IranOverlayRejected(Rejection.INVALID_PHRASE, v.error)
+        reject(OverlayPolicy.check(family, OverlayRow(family.name, "", canonical, OverlayRow.ACTION_ADD)))
+        if (outcome != null) reject(OverlayPolicy.outcomeCheck(family, outcome))
         val id = OverlayPhrases.addedId(canonical)
-        write { dao.upsertRows(listOf(RuleOverlayEntity(family, id, canonical, OverlayRow.ACTION_ADD, clock(), outcome?.name))) }
+        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, id, canonical, OverlayRow.ACTION_ADD, clock(), outcome?.name))) }
         return id
     }
 
-    /** Gives a shipped phrase an outcome of its own ([text] = shipped text, for display). */
+    /** Gives a shipped phrase of a block family an outcome of its own ([text] = shipped text, for display). */
     suspend fun setPhraseOutcome(
-        family: String,
+        family: PackFamily,
         phraseId: String,
         text: String,
         outcome: PackOutcome,
-    ) = write { dao.upsertRows(listOf(RuleOverlayEntity(family, phraseId, text, OverlayRow.ACTION_OUTCOME, clock(), outcome.name))) }
+    ) {
+        reject(OverlayPolicy.check(family, OverlayRow(family.name, phraseId, text, OverlayRow.ACTION_OUTCOME, outcome = outcome.name)))
+        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, phraseId, text, OverlayRow.ACTION_OUTCOME, clock(), outcome.name))) }
+    }
 
+    /** Switches a block family off or gives it an outcome. Protect classes and code lists cannot be switched. */
     suspend fun setFamilySwitch(
-        family: String,
+        family: PackFamily,
         enabled: Boolean,
         outcomeOverride: PackOutcome? = null,
-    ) = write { dao.upsertSwitches(listOf(FamilySwitchEntity(family, enabled, outcomeOverride?.name))) }
+    ) {
+        reject(OverlayPolicy.switchCheck(family))
+        if (outcomeOverride != null) reject(OverlayPolicy.outcomeCheck(family, outcomeOverride))
+        write { dao.upsertSwitches(listOf(FamilySwitchEntity(family.name, enabled, outcomeOverride?.name))) }
+    }
 
     /** Restores a family to the shipped state: no switch, no phrase edits. */
     suspend fun resetFamily(family: String) =
@@ -71,9 +98,14 @@ class IranOverlayRepository(
             dao.deleteRowsOfFamily(family)
         }
 
+    private fun reject(r: Rejection?) {
+        if (r != null) throw IranOverlayRejected(r, null)
+    }
+
     /**
-     * Housekeeping after a merge (spec 5.3): deletes the rows [report] says no longer have a target, and moves rows and
-     * switches of renamed families. Rows that merely could not be applied (invalid text) are deleted too.
+     * Housekeeping after a merge (spec 5.3): deletes the edits of shipped phrases that vanished, adds the pack now ships itself
+     * and switches of vanished families, and moves rows and switches of renamed families. The user's own ADD rows are never
+     * passed here: callers give only the [DroppedOverlay.Reason.deletable] rows.
      */
     suspend fun reconcile(
         dropped: List<DroppedOverlay>,

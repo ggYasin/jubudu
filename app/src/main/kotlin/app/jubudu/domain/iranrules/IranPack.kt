@@ -1,6 +1,25 @@
 package app.jubudu.domain.iranrules
 
+import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
+
+/** One [CompiledText] per distinct regex source: shared by every phrase and list that holds the same text (spec 3.6 memory). */
+class TextCache {
+    private val map = ConcurrentHashMap<String, CompiledText>()
+
+    fun intern(
+        text: String,
+        regex: String,
+        literal: String,
+    ): CompiledText = map.getOrPut(regex) { CompiledText(text, regex, literal) }
+
+    fun of(text: String): CompiledText {
+        val c = PhraseCompiler.compile(text)
+        return intern(text, c.regex, c.literal)
+    }
+
+    val size: Int get() = map.size
+}
 
 /**
  * One compiled text of the pack: a phrase, a brand name, or an entry of a `with`, `words` or
@@ -67,12 +86,13 @@ class PackSection(
     val words: List<CompiledText>,
 ) {
     companion object {
-        val EMPTY = from(emptyMap(), false)
+        val EMPTY = from(emptyMap(), false, TextCache())
 
         /** [singleWith] is true for codes keywords, whose `with` is ONE phrase that may not be split on commas. */
         fun from(
             raw: Map<String, String>,
             singleWith: Boolean,
+            cache: TextCache,
         ): PackSection =
             PackSection(
                 raw = raw,
@@ -82,19 +102,20 @@ class PackSection(
                 reach = raw["reach"]?.toIntOrNull(),
                 head = raw["head"]?.toIntOrNull(),
                 single = raw["single"],
-                with = raw["with"]?.let { compileList(it, singleWith) }.orEmpty(),
-                words = raw["words"]?.let { compileList(it, false) }.orEmpty(),
+                with = raw["with"]?.let { compileList(it, singleWith, cache) }.orEmpty(),
+                words = raw["words"]?.let { compileList(it, false, cache) }.orEmpty(),
             )
 
         /** Splits a raw list at commas (unless [single]) and compiles each entry; blank entries are dropped. */
         fun compileList(
             raw: String,
             single: Boolean,
+            cache: TextCache,
         ): List<CompiledText> =
             (if (single) listOf(raw) else raw.split(','))
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-                .map(CompiledText::of)
+                .map(cache::of)
     }
 }
 
@@ -130,6 +151,21 @@ class PackFamily(
     /** The shipped default outcome as written in the header: `spam`, `marketing`, `promo`, `setting` or null. */
     val defaultOutcome: String? get() = header["outcome"]
 
+    /** Protect classes are not switchable and not removable: users may only ADD phrases (spec 5.1). */
+    val isProtect: Boolean get() = kind == "protect"
+
+    /** Only block families take a switch, a phrase edit or an outcome (spec 5.1, 5.3). */
+    val isBlock: Boolean get() = kind == "block"
+
+    /** The outcomes a user may give this family or one of its phrases: a strong `spam` family decides SPAM or PROMO only. */
+    val allowedOutcomes: Set<PackOutcome>
+        get() =
+            when {
+                !isBlock -> emptySet()
+                header["outcome"] == "spam" -> setOf(PackOutcome.SPAM, PackOutcome.PROMO)
+                else -> PackOutcome.entries.toSet()
+            }
+
     /** The shipped default of the family's setting, if it has one (`OK`/`PROMO`/`SPAM` or `spam`/`promotions`). */
     val settingKey: String? get() = header["setting"]
 }
@@ -161,8 +197,21 @@ data class DroppedOverlay(
         /** The family no longer exists. */
         FAMILY_GONE,
 
-        /** The added text cannot be used (empty or not compilable). */
+        /** The added text cannot be used (empty, too risky or not compilable). */
         INVALID,
+
+        /** The edit is not allowed on this family (protect classes: only ADD; outcomes only on block families, only allowed ones). */
+        NOT_ALLOWED,
+
+        /** An ADD row whose canonical text another ADD row already holds. */
+        ALREADY_ADDED,
+        ;
+
+        /**
+         * Whether the loader may delete such a row (spec 5.3: edits of shipped phrases that vanished, redundant adds). Rows of the
+         * user's own phrases are never deleted automatically: they stay as inactive problems.
+         */
+        val deletable: Boolean get() = this == TARGET_GONE || this == ALREADY_SHIPPED
     }
 }
 
@@ -173,8 +222,16 @@ data class OverlayReport(
     val droppedSwitches: List<String> = emptyList(),
     /** Overlay rows and switches moved to a new family name (`renamed.<old>=<new>`). */
     val renamedFamilies: Map<String, String> = emptyMap(),
+    /** Switches ignored because the family is not switchable or the outcome is not allowed. */
+    val ignoredSwitches: List<String> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = dropped.isEmpty() && droppedSwitches.isEmpty() && renamedFamilies.isEmpty()
+    val isEmpty: Boolean get() = dropped.isEmpty() && droppedSwitches.isEmpty() && renamedFamilies.isEmpty() && ignoredSwitches.isEmpty()
+
+    /** Inactive rows that stay in the table and are reported on every load (stable list for the rules screen). */
+    val problems: List<DroppedOverlay> get() = dropped.filter { !it.reason.deletable }
+
+    /** Rows the loader deletes (spec 5.3). */
+    val deletable: List<DroppedOverlay> get() = dropped.filter { it.reason.deletable }
 }
 
 /**
@@ -203,7 +260,23 @@ class IranPack(
     private val brandBySenderId: Map<String, PackBrand> =
         buildMap { for (b in brands) for (id in b.senderIds) putIfAbsent(id, b) }
 
+    private val brandByDomain: Map<String, PackBrand> =
+        buildMap { for (b in brands) for (d in b.domains) putIfAbsent(d.lowercase(), b) }
+
     fun family(name: String): PackFamily? = byName[name]
+
+    /**
+     * The brand that owns the link host [host] (a host or URL; case and `www.` do not matter): the host itself or any parent
+     * domain down to two labels is looked up (suffix match on the registered domain), so `pay.bpi.ir` finds `bpi.ir`.
+     */
+    fun brandForDomain(host: String): PackBrand? {
+        var h = host.trim().lowercase().substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        h = h.substringAfterLast('@').substringBefore(':').trimEnd('.')
+        val labels = h.split('.')
+        if (labels.size < 2 || labels.any { it.isEmpty() }) return null
+        for (i in 0..labels.size - 2) brandByDomain[labels.drop(i).joinToString(".")]?.let { return it }
+        return null
+    }
 
     fun familiesOfKind(kind: String): List<PackFamily> = families.filter { it.kind == kind }
 

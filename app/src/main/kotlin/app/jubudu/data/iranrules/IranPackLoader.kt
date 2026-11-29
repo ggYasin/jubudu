@@ -9,22 +9,32 @@ import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.rules.RulesRevision
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
+import app.jubudu.domain.iranrules.IranOverlay
 import app.jubudu.domain.iranrules.IranPack
 import app.jubudu.domain.iranrules.IranPackAsset
 import app.jubudu.domain.iranrules.IranPackMerge
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Thrown by [IranPackProvider.get] when the pack could not be loaded; callers that can fall back use [IranPackProvider.getOrNull]. */
+class IranPackUnavailableException : IllegalStateException("The Iranian rule pack is unavailable")
+
 /** What later work orders inject: the effective Iranian pack, suspending until it is loaded. */
-fun interface IranPackProvider {
-    suspend fun get(): IranPack
+interface IranPackProvider {
+    /** The pack, or null when the asset is missing or broken (remembered for the process: no re-parse). Callers fall back to the generic rules. */
+    suspend fun getOrNull(): IranPack?
+
+    suspend fun get(): IranPack = getOrNull() ?: throw IranPackUnavailableException()
 }
 
 /** Remembers which pack fingerprint the stored messages were last sorted under. */
@@ -52,8 +62,9 @@ class DataStorePackFingerprintStore(
  * overlay and publishes an immutable [IranPack] keyed by the [RulesRevision]: every user edit bumps it and the next [get]
  * rebuilds the cheap merge (never the parse). Patterns compile lazily; [warm] compiles all of them in the background.
  *
+ * A missing or broken asset is caught once, logged once and remembered: [getOrNull] then returns null without reading it again.
  * The pack revision flag ([resortNeeded]) is true when the pack's fingerprint differs from the one the messages were last
- * sorted under. It is only a flag for now: nothing re-sorts because of it here.
+ * sorted under, or none is recorded yet. It is only a flag for now: nothing re-sorts because of it here.
  */
 class IranPackLoader(
     private val readAsset: () -> String,
@@ -62,22 +73,25 @@ class IranPackLoader(
     private val fingerprints: PackFingerprintStore? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val normalizeSenderId: (String) -> String = { SenderNormalizer.normalize(it, null) },
-    /** `renamed.<old>=<new>` of the PACK file; the asset does not carry it yet. */
-    private val renamedFamilies: Map<String, String> = emptyMap(),
+    /** Where the overlay clean-up runs (never inside [getOrNull]); null = only an explicit [reconcile] cleans up (tests). */
+    private val scope: CoroutineScope? = null,
 ) : IranPackProvider {
     constructor(
         context: Context,
         overlay: IranOverlayRepository,
         rulesRevision: RulesRevision,
         fingerprints: PackFingerprintStore? = null,
+        scope: CoroutineScope? = null,
     ) : this(
         readAsset = { context.assets.open(IranPackAsset.ASSET_PATH).use { it.readBytes().toString(Charsets.UTF_8) } },
         overlay = overlay,
         rulesRevision = rulesRevision,
         fingerprints = fingerprints,
+        scope = scope,
     )
 
     private val mutex = Mutex()
+    private val cleanupMutex = Mutex()
 
     @Volatile
     private var base: IranPackMerge.Base? = null
@@ -85,9 +99,13 @@ class IranPackLoader(
     @Volatile
     private var snapshot: IranPack? = null
 
+    /** Set once when the asset cannot be read or parsed: never retried in this process. */
+    @Volatile
+    private var failed = false
+
     private val resort = MutableStateFlow(false)
 
-    /** True when the pack changed since the messages were last sorted (a flag only; see class KDoc). */
+    /** True when the pack differs from the one the messages were last sorted under (or none was recorded yet). A flag only. */
     val resortNeeded: StateFlow<Boolean> = resort.asStateFlow()
 
     /** Milliseconds the one-time asset parse and conversion took, or -1 before the first load. */
@@ -95,50 +113,79 @@ class IranPackLoader(
     var parseMillis: Long = -1L
         private set
 
-    override suspend fun get(): IranPack {
+    override suspend fun getOrNull(): IranPack? {
+        if (failed) return null
         val rev = rulesRevision.current
         snapshot?.let { if (it.revision == rev) return it }
-        return mutex.withLock {
-            val rev2 = rulesRevision.current
-            snapshot?.let { if (it.revision == rev2) return@withLock it }
-            withContext(dispatcher) {
-                val b = base ?: loadBase().also { base = it }
-                val ov = overlay.load()
-                val pack = IranPackMerge.merge(b, ov, renamedFamilies, revision = rev2)
-                val report = pack.overlayReport
-                if (!report.isEmpty) {
-                    Diag.i(TAG, "overlay reconciled", count("dropped", report.dropped.size), count("switches", report.droppedSwitches.size))
-                    overlay.reconcile(report.dropped, report.droppedSwitches, report.renamedFamilies)
+        val published =
+            mutex.withLock {
+                if (failed) return@withLock null
+                val rev2 = rulesRevision.current
+                snapshot?.let { if (it.revision == rev2) return@withLock it }
+                withContext(dispatcher) {
+                    val b = base ?: loadBase()?.also { base = it }
+                    if (b == null) {
+                        failed = true
+                        Diag.w(TAG, "Iranian pack unavailable; falling back to the generic rules")
+                        return@withContext null
+                    }
+                    val overlayRead = runCatching { overlay.load() }
+                    val pack = IranPackMerge.merge(b, overlayRead.getOrDefault(IranOverlay.EMPTY), revision = rev2)
+                    // A failed overlay read is served without the overlay but not cached: the next call retries.
+                    if (overlayRead.isSuccess) snapshot = pack
+                    pack
                 }
-                snapshot = pack
-                pack
             }
+        val report = published?.overlayReport
+        if (report != null && scope != null && (report.deletable.isNotEmpty() || report.droppedSwitches.isNotEmpty() || report.renamedFamilies.isNotEmpty())) {
+            scope.launch(dispatcher) { reconcile() }
+        }
+        return published
+    }
+
+    /**
+     * Deletes the overlay rows the current snapshot's report says are dead (spec 5.3) and moves renamed families. The user's own
+     * added phrases are never deleted: they stay in the table and in [IranPack.overlayReport]. Runs outside [getOrNull].
+     */
+    suspend fun reconcile() {
+        val report = snapshot?.overlayReport ?: return
+        cleanupMutex.withLock {
+            runCatching { overlay.reconcile(report.deletable, report.droppedSwitches, report.renamedFamilies) }
+                .onFailure { if (it is CancellationException) throw it }
         }
     }
 
-    /** Compiles every pattern of the current snapshot (background warm-up); returns how many. */
+    /** Compiles every pattern of the current snapshot (background warm-up); returns how many, 0 when the pack is unavailable. */
     suspend fun warm(): Int {
-        val pack = get()
+        val pack = getOrNull() ?: return 0
         return withContext(dispatcher) { pack.compileAll() }
+    }
+
+    /** App start: loads and compiles the pack on a background dispatcher, so neither start-up nor the first message waits for it. */
+    fun warmInBackground() {
+        scope?.launch(dispatcher) { runCatching { warm() }.onFailure { if (it is CancellationException) throw it } }
     }
 
     /** Records that the messages are now sorted under the current pack (clears [resortNeeded]). */
     suspend fun markResorted() {
-        val pack = get()
-        fingerprints?.set(pack.fingerprint)
+        val pack = getOrNull() ?: return
+        runCatching { fingerprints?.set(pack.fingerprint) }.onFailure { if (it is CancellationException) throw it }
         resort.value = false
     }
 
-    private suspend fun loadBase(): IranPackMerge.Base {
+    private suspend fun loadBase(): IranPackMerge.Base? {
         val t0 = System.nanoTime()
-        val asset = IranPackAsset.parse(readAsset())
-        val b = IranPackMerge.base(asset, normalizeSenderId)
+        val b =
+            try {
+                IranPackMerge.base(IranPackAsset.parse(readAsset()), normalizeSenderId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return null
+            }
         parseMillis = (System.nanoTime() - t0) / 1_000_000
-        val store = fingerprints
-        if (store != null) {
-            val seen = store.get()
-            if (seen == null) store.set(asset.fingerprint) else resort.value = seen != asset.fingerprint
-        }
+        val seen = fingerprints?.let { store -> runCatching { store.get() }.getOrNull() }
+        resort.value = fingerprints != null && seen != b.asset.fingerprint
         return b
     }
 

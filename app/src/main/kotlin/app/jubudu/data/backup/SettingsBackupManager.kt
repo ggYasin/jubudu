@@ -257,6 +257,8 @@ internal object SettingsBackupCatalog {
             "last_sorted_version_code",
             "direct_call",
             "keep_provider_messages",
+            // Pack fingerprint the messages were last sorted under: device/version state like `last_sorted_version_code`.
+            "iran_pack_fingerprint_sorted",
         )
 }
 
@@ -416,23 +418,26 @@ class SettingsBackupManager(
             }
 
         // The overlay section is validated before any write too; a malformed one fails the whole restore.
-        val overlayBackup = parseOverlaySection(document["iranOverlay"])
+        val overlayParsed = parseOverlaySection(document["iranOverlay"])
 
         if (rows.isNotEmpty()) {
             userRules.upsertUserRules(rows)
         }
-        val overlayCount = if (overlayBackup != null && iranOverlay != null) iranOverlay.restore(overlayBackup) else 0
+        val overlayRestore =
+            if (overlayParsed != null && iranOverlay != null) iranOverlay.restore(overlayParsed.backup) else IranOverlayRestore(0, 0)
+        skipped += (overlayParsed?.skipped ?: 0) + overlayRestore.skipped
         if (writes.isNotEmpty()) {
             dataStore.edit { prefs -> writes.forEach { it(prefs) } }
         }
-        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size, iranOverlay = overlayCount)
+        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size, iranOverlay = overlayRestore.applied)
     }
 
-    private fun parseOverlaySection(element: JsonElement?): IranOverlayBackup? {
+    /** Null for a file without the section; bad rows are skipped and counted, only a non-object section fails the restore. */
+    private fun parseOverlaySection(element: JsonElement?): IranOverlayBackup.Companion.Parsed? {
         if (element == null || element is JsonNull) return null
         return try {
-            json.decodeFromJsonElement(IranOverlayBackup.serializer(), element)
-        } catch (e: Exception) {
+            IranOverlayBackup.parse(json, element)
+        } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException("Settings backup has an invalid Iranian rules section: ${e.message}", e)
         }
     }

@@ -9,7 +9,10 @@ import androidx.room.Room
 import app.jubudu.BuildConfig
 import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
+import app.jubudu.data.backup.RoomIranOverlayBackupStore
 import app.jubudu.data.backup.SettingsBackupManager
+import app.jubudu.data.iranrules.IranOverlayRepository
+import app.jubudu.data.iranrules.IranPackLoader
 import app.jubudu.data.db.AccountDao
 import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.BackfillMessageDirections
@@ -392,7 +395,8 @@ object DataModule {
         json: Json,
         database: JubuduDatabase,
         rulesRevision: RulesRevision,
-        iranOverlay: app.jubudu.data.iranrules.IranOverlayRepository,
+        iranOverlay: IranOverlayRepository,
+        iranPackLoader: dagger.Lazy<IranPackLoader>,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,

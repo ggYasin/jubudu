@@ -731,7 +731,7 @@ def parse_pack_file(rep):
     for k in ("id", "version", "format"):
         if k not in props:
             rep.error("PACK", "missing %s" % k)
-    unknown = set(props) - {"id", "version", "format"}
+    unknown = {k for k in props if k not in ("id", "version", "format") and not re.fullmatch(r"renamed\.[a-z][a-z-]*", k)}
     if unknown:
         rep.error("PACK", "unknown keys %s" % sorted(unknown))
     if "format" in props and not props["format"].isdigit():
@@ -740,6 +740,9 @@ def parse_pack_file(rep):
         rep.error("PACK", "bad id")
     if "version" in props and not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", props["version"]):
         rep.error("PACK", "bad version")
+    for k, v in props.items():
+        if k.startswith("renamed.") and not re.fullmatch(r"[a-z][a-z-]*", v):
+            rep.error("PACK", "bad family name in %s" % k)
     return props
 
 
@@ -806,6 +809,13 @@ def build():
                     regex, _ = compile_phrase(text)
                     check_regex_policy(w, regex, rep)
                     relationship["notEvidence"].append({"id": "relationship:" + sha8(text), "text": text, "regex": regex})
+    renamed = {k[len("renamed."):]: v for k, v in sorted(props.items()) if k.startswith("renamed.")}
+    family_names = {f["name"] for f in families}
+    for old, new in renamed.items():
+        if new not in family_names:
+            rep.error("PACK", "renamed.%s=%s: %s is not a family of this pack" % (old, new, new))
+        if old in family_names:
+            rep.error("PACK", "renamed.%s: %s is still a family of this pack" % (old, old))
     doc = {
         "id": props.get("id"),
         "version": props.get("version"),
@@ -817,6 +827,8 @@ def build():
         "settings": settings,
         "relationship": relationship,
     }
+    if renamed:
+        doc["renamed"] = renamed
     return rep, json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
 

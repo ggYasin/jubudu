@@ -16,6 +16,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
 /** Wiring of the Iranian rule pack (rules-port-spec 3.1): the overlay repository and the loader that later work orders inject. */
@@ -43,7 +44,8 @@ object IranRulesModule {
         overlay: IranOverlayRepository,
         rulesRevision: RulesRevision,
         fingerprints: PackFingerprintStore,
-    ): IranPackLoader = IranPackLoader(context, overlay, rulesRevision, fingerprints)
+        @ApplicationScope scope: CoroutineScope,
+    ): IranPackLoader = IranPackLoader(context, overlay, rulesRevision, fingerprints, scope)
 
     @Provides
     @Singleton
