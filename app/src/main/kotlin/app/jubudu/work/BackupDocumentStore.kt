@@ -202,7 +202,13 @@ class SafBackupDocumentStore(
         constructor(
             @ApplicationContext private val context: Context,
         ) : BackupDocumentStore.Factory {
-            override fun create(treeUri: Uri): BackupDocumentStore = SafBackupDocumentStore(context, treeUri)
+            override fun create(treeUri: Uri): BackupDocumentStore =
+                // A file: location only ever comes from the debug-build trigger (a folder in the app's own files).
+                if (treeUri.scheme == "file") {
+                    DirectoryBackupDocumentStore(java.io.File(requireNotNull(treeUri.path)))
+                } else {
+                    SafBackupDocumentStore(context, treeUri)
+                }
         }
 
     private companion object {

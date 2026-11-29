@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.jubudu.di.UiSettingsDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,6 +32,15 @@ data class LastBackupStatus(
     val sizeBytes: Long,
     val verified: Boolean,
     val error: String? = null,
+    /** When and how many messages the last SUCCESSFUL backup had; kept when a later run fails or is interrupted. */
+    val lastSuccessAtMs: Long? = null,
+    val lastSuccessMessages: Int = 0,
+    /** Attachment files that were gone or unreadable and are not in the backup. */
+    val missingAttachments: Int = 0,
+    /** Scheduled (unsent) messages that are not in the XML (they are only in the extras file). */
+    val skippedScheduled: Int = 0,
+    /** True when the old-format JSON file (restorable by this app today) was written next to the XML. */
+    val legacyJsonWritten: Boolean = false,
 )
 
 /**
@@ -130,6 +140,11 @@ class UiPrefs
                     sizeBytes = prefs[KEY_STATUS_SIZE] ?: 0L,
                     verified = prefs[KEY_STATUS_VERIFIED] ?: false,
                     error = prefs[KEY_STATUS_ERROR],
+                    lastSuccessAtMs = prefs[KEY_STATUS_SUCCESS_AT],
+                    lastSuccessMessages = prefs[KEY_STATUS_SUCCESS_MESSAGES] ?: 0,
+                    missingAttachments = prefs[KEY_STATUS_MISSING] ?: 0,
+                    skippedScheduled = prefs[KEY_STATUS_SCHEDULED] ?: 0,
+                    legacyJsonWritten = prefs[KEY_STATUS_LEGACY] ?: false,
                 )
             }
 
@@ -140,6 +155,27 @@ class UiPrefs
                 it[KEY_STATUS_SIZE] = value.sizeBytes
                 it[KEY_STATUS_VERIFIED] = value.verified
                 if (value.error == null) it.remove(KEY_STATUS_ERROR) else it[KEY_STATUS_ERROR] = value.error
+                val success = value.lastSuccessAtMs
+                if (success == null) it.remove(KEY_STATUS_SUCCESS_AT) else it[KEY_STATUS_SUCCESS_AT] = success
+                it[KEY_STATUS_SUCCESS_MESSAGES] = value.lastSuccessMessages
+                it[KEY_STATUS_MISSING] = value.missingAttachments
+                it[KEY_STATUS_SCHEDULED] = value.skippedScheduled
+                it[KEY_STATUS_LEGACY] = value.legacyJsonWritten
+            }
+        }
+
+        /** Runs of the scheduled backup the system stopped in a row, and when the last one was. Device state. */
+        suspend fun backupInterruptStreak(): Int = dataStore.data.first()[KEY_INTERRUPT_STREAK] ?: 0
+
+        suspend fun backupInterruptedAtMs(): Long = dataStore.data.first()[KEY_INTERRUPT_AT] ?: 0L
+
+        suspend fun setBackupInterrupts(
+            streak: Int,
+            atMs: Long,
+        ) {
+            dataStore.edit {
+                it[KEY_INTERRUPT_STREAK] = streak
+                it[KEY_INTERRUPT_AT] = atMs
             }
         }
 
@@ -175,6 +211,13 @@ class UiPrefs
             val KEY_STATUS_SIZE = longPreferencesKey("backup_status_size")
             val KEY_STATUS_VERIFIED = booleanPreferencesKey("backup_status_verified")
             val KEY_STATUS_ERROR = stringPreferencesKey("backup_status_error")
+            val KEY_STATUS_SUCCESS_AT = longPreferencesKey("backup_status_success_at")
+            val KEY_STATUS_SUCCESS_MESSAGES = intPreferencesKey("backup_status_success_messages")
+            val KEY_STATUS_MISSING = intPreferencesKey("backup_status_missing")
+            val KEY_STATUS_SCHEDULED = intPreferencesKey("backup_status_scheduled")
+            val KEY_STATUS_LEGACY = booleanPreferencesKey("backup_status_legacy")
+            val KEY_INTERRUPT_STREAK = intPreferencesKey("backup_interrupt_streak")
+            val KEY_INTERRUPT_AT = longPreferencesKey("backup_interrupt_at")
 
             // "blocked_senders" once lived here as the Settings dialog's
             // mirror; the blocklist moved to SettingsRepository (backed up,

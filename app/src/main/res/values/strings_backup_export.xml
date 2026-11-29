@@ -7,6 +7,9 @@
     <string name="backup_done_title">Backup finished</string>
     <string name="backup_done_text">%1$d messages saved (%2$s) and checked after writing</string>
     <string name="backup_done_missing">%1$d attachment files were missing on the phone and are not in the backup</string>
+    <string name="backup_done_legacy">The older-format file for Restore in this app was saved too.</string>
+    <string name="backup_partial_title">Backup finished with a problem</string>
+    <string name="backup_legacy_failed_text">The older-format file for Restore in this app could not be written. The new backup is saved and checked.</string>
     <string name="backup_failed_title">Backup failed</string>
     <string name="backup_failed_text">Your older backups were not touched. %1$s</string>
     <string name="backup_failure_folder">The backup folder is missing or access was revoked. Choose the folder again.</string>
@@ -15,6 +18,8 @@
     <string name="backup_failure_verify">The written file did not read back the same, so it was discarded.</string>
     <string name="backup_failure_rename">The finished file could not be put in place.</string>
     <string name="backup_failure_changed">Messages kept changing while the backup ran. Try again.</string>
+    <string name="backup_failure_interrupted">Android stopped the backup before it finished. It will try again later.</string>
+    <string name="backup_failure_legacy">The new backup is saved and checked, but the older-format file for Restore in this app could not be written.</string>
     <string name="backup_started">Backup started. Progress shows in the notifications.</string>
 
     <string name="settings_backup_keep">Backups to keep</string>
@@ -28,6 +33,12 @@
     <string name="settings_backup_status_none">No backup yet</string>
     <string name="settings_backup_status_ok">%1$s - %2$d messages, %3$s, checked: %4$s</string>
     <string name="settings_backup_status_failed">%1$s - failed. %2$s</string>
+    <string name="settings_backup_status_last_good">Last good backup: %1$s, %2$d messages.</string>
+    <string name="settings_backup_status_no_good">No good backup yet.</string>
+    <string name="settings_backup_status_missing">%1$d attachment files were missing and are not in the backup.</string>
+    <string name="settings_backup_status_scheduled">%1$d scheduled messages are only in the side file, not in the XML.</string>
+    <string name="settings_backup_status_legacy">Also saved in the older format that Restore in this app reads.</string>
+    <string name="settings_backup_include_bin_note">The original SMS Backup &amp; Restore app restores these as ordinary messages: it does not know about the bin or the blocked state. Restore in this app brings them back as they were.</string>
     <string name="settings_backup_yes">yes</string>
     <string name="settings_backup_no">no</string>
 </resources>

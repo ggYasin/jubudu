@@ -135,3 +135,57 @@ assert "jubudu-extras" in header, "extras header missing"
 print("backup parsed: count=%d" % declared)
 PY
 echo "OK: manual backup parsed"
+
+# 6. The REAL worker path of "Back up now": the debug trigger enqueues the manual BackupWorker (expedited,
+# foreground service of type dataSync) against a folder in the app's files. Wait for its own "backup finished"
+# log with a timeout, assert the app process survived (an untyped foreground service kills it on Android 14+),
+# pull the file and parse it.
+adb logcat -c
+adb shell am broadcast -n "$package/app.jubudu.debug.BackupNowReceiver" -a app.jubudu.debug.BACKUP_NOW_WORKER
+deadline=$((SECONDS + 180))
+worker_ok=0
+while [ "$SECONDS" -lt "$deadline" ]; do
+  if adb logcat -d -s BackupWorker:I | tr -d '\r' | grep -E 'backup finished' > /dev/null; then worker_ok=1; break; fi
+  if adb logcat -d -s BackupWorker:W BackupWorker:E | tr -d '\r' | grep -E 'backup failed' > /dev/null; then break; fi
+  sleep 3
+done
+if [ "$worker_ok" != 1 ]; then
+  echo "FAIL: the backup worker did not finish" >&2
+  adb logcat -d -s BackupWorker:V BackupNow:V AndroidRuntime:E ActivityManager:W >&2 || true
+  exit 1
+fi
+if [ -z "$(adb shell pidof "$package" | tr -d '\r')" ]; then
+  echo "FAIL: the app process is gone after the worker backup" >&2
+  adb logcat -d -s AndroidRuntime:E ActivityManager:I >&2 || true
+  exit 1
+fi
+if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+  echo "FAIL: a crash was logged during the worker backup" >&2
+  adb logcat -d -s AndroidRuntime:E >&2 || true
+  exit 1
+fi
+wfiles=$(adb shell "run-as $package ls files/debug-backup-worker" | tr -d '\r')
+echo "Worker backup folder: $wfiles"
+wxml=$(grep -E '^jubudu-sms-[0-9]{14}\.xml$' <<< "$wfiles" | head -n 1)
+wjson=$(grep -E '^jubudu-backup-messages-[0-9]{12}\.json$' <<< "$wfiles" | head -n 1)
+if [ -z "$wxml" ] || [ -z "$wjson" ] || grep -q '\.tmp$' <<< "$wfiles"; then
+  echo "FAIL: expected a finished xml, the old-format json and no temporary file from the worker" >&2
+  exit 1
+fi
+adb exec-out "run-as $package cat files/debug-backup-worker/$wxml" > build/emulator/worker-backup.xml
+adb exec-out "run-as $package cat files/debug-backup-worker/$wjson" > build/emulator/worker-backup.json
+python3 - build/emulator/worker-backup.xml build/emulator/worker-backup.json <<'PY'
+import json
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+assert root.tag == "smses", "root element is " + root.tag
+records = [e for e in root if e.tag in ("sms", "mms")]
+declared = int(root.get("count"))
+assert declared == len(records) and declared >= 2, "count %d, records %d" % (declared, len(records))
+doc = json.load(open(sys.argv[2], encoding="utf-8"))
+assert "messages" in doc and "accounts" in doc, "old-format json is not a backup document"
+print("worker backup parsed: count=%d" % declared)
+PY
+echo "OK: worker backup finished, process alive, file parsed"

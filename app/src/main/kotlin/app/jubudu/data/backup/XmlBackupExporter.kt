@@ -52,6 +52,15 @@ enum class BackupFailure {
 
     /** The messages changed while the count was taken, three times in a row. */
     CHANGED_DURING_BACKUP,
+
+    /** The system stopped the run (time limit, constraints); the temporary files were removed. */
+    INTERRUPTED,
+
+    /**
+     * Transitional: the XML backup is saved and verified, but the old-format JSON file next to it
+     * (what this app's Restore reads today) could not be written.
+     */
+    LEGACY_JSON_FAILED,
 }
 
 /** A failed backup. [detail] is for the diagnostic log and never contains message content. */
@@ -126,12 +135,21 @@ class XmlBackupExporter
             lock.withLock {
                 withContext(Dispatchers.IO) {
                     removeLeftovers(store)
+                    // Taken inside the lock: a run that waited for another one must not reuse its name.
+                    val named = options.copy(nowMs = freeStamp(store, options.nowMs))
                     var outcome: BackupOutcome? = null
                     var attempt = 0
+                    val excluded = HashSet<Long>()
                     while (outcome == null) {
                         attempt++
                         try {
-                            outcome = runOnce(store, options, onProgress)
+                            outcome = runOnce(store, named, excluded, onProgress)
+                        } catch (e: UnstableAttachments) {
+                            // A file changed or failed while it was read: leave exactly those out and write again.
+                            if (attempt >= MAX_ATTEMPTS || !excluded.addAll(e.ids)) {
+                                throw BackupExportException(BackupFailure.INCOMPLETE, "attachments kept failing", e)
+                            }
+                            Diag.i(TAG, "attachments were unstable, repeating without them", count("attachments", e.ids.size))
                         } catch (e: ChangedDuringBackup) {
                             if (attempt >= MAX_ATTEMPTS) {
                                 throw BackupExportException(BackupFailure.CHANGED_DURING_BACKUP, "count changed", e)
@@ -146,9 +164,30 @@ class XmlBackupExporter
 
         private class ChangedDuringBackup : IOException("the message count changed while writing")
 
+        /** Attachment files (ids) that changed size or failed while streaming in the pass that just ended. */
+        private class UnstableAttachments(
+            val ids: Set<Long>,
+        ) : IOException("attachment files were unstable while writing")
+
+        /** The first timestamp at or after [nowMs] whose file name is free in [store] (seconds are the name's resolution). */
+        private fun freeStamp(
+            store: BackupDocumentStore,
+            nowMs: Long,
+        ): Long {
+            val names = store.listFileNames().toSet()
+            var t = nowMs
+            repeat(MAX_NAME_TRIES) {
+                val base = BackupFileNames.xmlBase(t)
+                if (BackupFileNames.xmlFile(base) !in names && BackupFileNames.extrasFile(base) !in names) return t
+                t += NAME_STEP_MS
+            }
+            throw BackupExportException(BackupFailure.WRITE_FAILED, "no free file name")
+        }
+
         private suspend fun runOnce(
             store: BackupDocumentStore,
             options: BackupOptions,
+            excluded: Set<Long>,
             onProgress: suspend (Int, Int) -> Unit,
         ): BackupOutcome {
             val base = BackupFileNames.xmlBase(options.nowMs)
@@ -156,13 +195,10 @@ class XmlBackupExporter
             val finalExtras = BackupFileNames.extrasFile(base)
             val tmpXml = finalXml + BackupFileNames.TEMP_SUFFIX
             val tmpExtras = finalExtras + BackupFileNames.TEMP_SUFFIX
-            if (finalXml in store.listFileNames()) {
-                throw BackupExportException(BackupFailure.FOLDER_UNAVAILABLE, "a backup with this name exists")
-            }
             var renamedExtras = false
             var success = false
             try {
-                val written = writeTemporary(store, options, base, tmpXml, tmpExtras, onProgress)
+                val written = writeTemporary(store, options, excluded, base, tmpXml, tmpExtras, onProgress)
                 verify(store, tmpXml, tmpExtras, written)
                 if (!store.rename(tmpExtras, finalExtras)) {
                     throw BackupExportException(BackupFailure.RENAME_FAILED, "extras")
@@ -208,6 +244,7 @@ class XmlBackupExporter
         private suspend fun writeTemporary(
             store: BackupDocumentStore,
             options: BackupOptions,
+            excluded: Set<Long>,
             base: String,
             tmpXml: String,
             tmpExtras: String,
@@ -228,6 +265,9 @@ class XmlBackupExporter
             val digest = RecordDigest()
             var attachmentBytes = 0L
             var missing = 0
+            // Attachments that failed while read: their id (to leave out next pass) and announced size (for the byte check).
+            val unstable = HashSet<Long>()
+            val failedBytes = HashMap<Long, Long>()
             var skippedScheduled = 0
             try {
                 val xmlWriter = SmsBackupXmlWriter(xmlOut, backupSet = base, backupDate = options.nowMs, count = total)
@@ -257,8 +297,11 @@ class XmlBackupExporter
                             if (options.includeAttachments) {
                                 metas.mapNotNull { meta ->
                                     val file = attachmentStore.fileFor(m.id, meta.fileName)
-                                    if (file.isFile) {
-                                        attachmentInput(meta, file)
+                                    if (meta.id !in excluded && file.isFile && canOpen(file)) {
+                                        attachmentInput(meta, file) { id, size ->
+                                            unstable += id
+                                            failedBytes[id] = size
+                                        }
                                     } else {
                                         missing++
                                         null
@@ -281,12 +324,21 @@ class XmlBackupExporter
                         done++
                     }
                     onProgress(done, total)
+                    if (after >= highestId) break
                 }
                 val result = xmlWriter.finish()
                 extrasWriter.close()
                 if (result.writtenMessages != total) throw ChangedDuringBackup()
                 if (!result.isComplete) {
-                    throw BackupExportException(BackupFailure.INCOMPLETE, "${result.errorCount} errors: ${result.errors.take(3)}")
+                    // One part that could not be read is written without its bytes and reported; anything else is damage.
+                    val attachmentOnly =
+                        result.errorCount == result.skippedAttachments + result.truncatedAttachments && unstable.isNotEmpty()
+                    if (!attachmentOnly) {
+                        throw BackupExportException(BackupFailure.INCOMPLETE, "${result.errorCount} errors: ${result.errors.take(3)}")
+                    }
+                    if (result.truncatedAttachments > 0) throw UnstableAttachments(unstable)
+                    missing += result.skippedAttachments
+                    attachmentBytes -= failedBytes.values.sum()
                 }
                 return Written(
                     messages = result.writtenMessages,
@@ -300,6 +352,8 @@ class XmlBackupExporter
             } catch (e: BackupExportException) {
                 throw e
             } catch (e: ChangedDuringBackup) {
+                throw e
+            } catch (e: UnstableAttachments) {
                 throw e
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -316,12 +370,75 @@ class XmlBackupExporter
             cutoffMs: Long?,
         ): Boolean = cutoffMs != null && m.category == Category.OTP && m.timestamp < cutoffMs
 
+        /** True when the file can be opened for reading now (a part that cannot is counted as missing, not as damage). */
+        private fun canOpen(file: File): Boolean =
+            try {
+                FileInputStream(file).close()
+                true
+            } catch (_: IOException) {
+                false
+            }
+
         private fun attachmentInput(
             meta: AttachmentEntity,
             file: File,
-        ): BackupXmlMapping.AttachmentInput =
+            onFailed: (id: Long, size: Long) -> Unit,
+        ): BackupXmlMapping.AttachmentInput {
             // The file is the truth: a row that announces another size would make the writer report damage.
-            BackupXmlMapping.AttachmentInput(meta.copy(sizeBytes = file.length())) { FileInputStream(file) }
+            val size = file.length()
+            return BackupXmlMapping.AttachmentInput(meta.copy(sizeBytes = size)) {
+                try {
+                    WatchedInput(FileInputStream(file), size) { onFailed(meta.id, size) }
+                } catch (e: IOException) {
+                    onFailed(meta.id, size)
+                    throw e
+                }
+            }
+        }
+
+        /** Reports once when the stream fails or ends with another byte count than [expected]. */
+        private class WatchedInput(
+            source: java.io.InputStream,
+            private val expected: Long,
+            private val onFailed: () -> Unit,
+        ) : java.io.FilterInputStream(source) {
+            private var count = 0L
+            private var reported = false
+
+            private fun fail() {
+                if (!reported) {
+                    reported = true
+                    onFailed()
+                }
+            }
+
+            private fun seen(n: Int): Int {
+                if (n > 0) count += n else if (n < 0 && count != expected) fail()
+                return n
+            }
+
+            override fun read(): Int =
+                try {
+                    val b = super.read()
+                    if (b >= 0) count++ else if (count != expected) fail()
+                    b
+                } catch (e: IOException) {
+                    fail()
+                    throw e
+                }
+
+            override fun read(
+                b: ByteArray,
+                off: Int,
+                len: Int,
+            ): Int =
+                try {
+                    seen(super.read(b, off, len))
+                } catch (e: IOException) {
+                    fail()
+                    throw e
+                }
+        }
 
         /** Reads the temporary files back and compares them with [written]; anything different fails the backup. */
         private fun verify(
@@ -427,6 +544,8 @@ class XmlBackupExporter
             const val TAG = "XmlBackupExporter"
             const val PAGE_SIZE = 200
             const val MAX_ATTEMPTS = 3
+            const val MAX_NAME_TRIES = 120
+            const val NAME_STEP_MS = 1000L
             const val MIME_BINARY = "application/octet-stream"
         }
     }

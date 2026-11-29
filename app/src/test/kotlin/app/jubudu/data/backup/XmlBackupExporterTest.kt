@@ -471,4 +471,37 @@ class XmlBackupExporterTest {
             assertThat(largest[0]).isAtMost(64 * 1024)
             dir.deleteRecursively()
         }
+
+    @Test
+    fun `one unreadable attachment is skipped and counted, the backup still completes and verifies`() =
+        timed {
+            db.messageDao().insertAll((1..2).map { sms(it) })
+            val id = mmsWithAttachment(size = 3000)
+            val file = File(File(File(context.filesDir, "mms"), id.toString()), "0-photo.jpg")
+            file.setReadable(false)
+            // Running as root (some CI images) can still read it: then there is nothing to skip.
+            org.junit.Assume.assumeFalse(file.canRead())
+
+            val outcome = exporter.export(store, BackupOptions(nowMs = now))
+
+            assertThat(outcome.verified).isTrue()
+            assertThat(outcome.missingAttachments).isEqualTo(1)
+            assertThat(outcome.messages).isEqualTo(3)
+            val mms = readBack(xmlName()).first.filterIsInstance<XmlMms>().single()
+            assertThat(mms.parts.none { it.dataLength > 0 }).isTrue()
+        }
+
+    @Test
+    fun `two backups in the same second get distinct names and both are kept`() =
+        timed {
+            db.messageDao().insertAll((1..2).map { sms(it) })
+
+            val first = exporter.export(store, BackupOptions(nowMs = now), BackupKeep.ALL)
+            val second = exporter.export(store, BackupOptions(nowMs = now), BackupKeep.ALL)
+
+            assertThat(first.fileName).isEqualTo(xmlName())
+            assertThat(second.fileName).isNotEqualTo(first.fileName)
+            assertThat(store.listFileNames().filter { BackupFileNames.xmlBaseOf(it) != null }).hasSize(2)
+            assertThat(store.listFileNames().filter { it.endsWith(".tmp") }).isEmpty()
+        }
 }

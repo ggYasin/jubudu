@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
 import app.jubudu.data.backup.BackupFailure
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.ui.common.BackupFrequency
 import app.jubudu.ui.common.LastBackupStatus
@@ -110,14 +111,14 @@ internal fun SettingsContext.backupRow(
             toggle(
                 section = section,
                 title = title,
-                summary = stringResource(R.string.settings_backup_include_bin_summary),
+                summary = stringResource(R.string.settings_backup_include_bin_summary) + " " + stringResource(R.string.settings_backup_include_bin_note),
                 checked = state.backupIncludeBin,
                 onToggle = viewModel::setBackupIncludeBin,
             )
         }
 
         SettingsItem.BACKUP_STATUS -> {
-            val statusSummary = backupStatusSummary(state.lastBackupStatus)
+            val statusSummary = backupStatusSummary(state.lastBackupStatus, state.calendarStyle)
             row(section, title, statusSummary) { }
         }
 
@@ -165,24 +166,46 @@ internal fun SettingsContext.backupDialogs(which: SettingsDialog) {
 @Composable
 private fun backupKeepLabel(keep: BackupKeep): String = keep.count?.toString() ?: stringResource(R.string.settings_backup_keep_all)
 
-/** One line for the "Last backup" row: when, how many, how big, verified; or the failure reason. */
+/** The "Last backup" row: when, how many, how big, verified, what was left out; or the reason and the last good backup. */
 @Composable
-private fun backupStatusSummary(status: LastBackupStatus?): String {
+private fun backupStatusSummary(
+    status: LastBackupStatus?,
+    calendar: CalendarStyle,
+): String {
     if (status == null) return stringResource(R.string.settings_backup_status_none)
     val context = LocalContext.current
-    val whenText = MessageMetadata.timestampLabel(status.atMs, rememberIs24Hour(), locale = Locale.getDefault())
+    val is24Hour = rememberIs24Hour()
+    val locale = Locale.getDefault()
+    val whenOf = { ms: Long -> MessageMetadata.timestampLabel(ms, is24Hour, locale = locale, calendar = calendar) }
     val error = status.error
-    return if (error != null) {
-        stringResource(R.string.settings_backup_status_failed, whenText, stringResource(backupFailureText(error)))
-    } else {
+    val parts = ArrayList<String>()
+    if (error != null && error != BackupFailure.LEGACY_JSON_FAILED.name) {
+        parts += stringResource(R.string.settings_backup_status_failed, whenOf(status.atMs), stringResource(backupFailureText(error)))
+        val good = status.lastSuccessAtMs
+        parts +=
+            if (good != null) {
+                stringResource(R.string.settings_backup_status_last_good, whenOf(good), status.lastSuccessMessages)
+            } else {
+                stringResource(R.string.settings_backup_status_no_good)
+            }
+        return parts.joinToString(" ")
+    }
+    parts +=
         stringResource(
             R.string.settings_backup_status_ok,
-            whenText,
+            whenOf(status.atMs),
             status.messages,
             Formatter.formatShortFileSize(context, status.sizeBytes),
             stringResource(if (status.verified) R.string.settings_backup_yes else R.string.settings_backup_no),
         )
+    if (status.missingAttachments > 0) parts += stringResource(R.string.settings_backup_status_missing, status.missingAttachments)
+    if (status.skippedScheduled > 0) parts += stringResource(R.string.settings_backup_status_scheduled, status.skippedScheduled)
+    if (error != null) {
+        parts += stringResource(backupFailureText(error))
+    } else if (status.legacyJsonWritten) {
+        parts += stringResource(R.string.settings_backup_status_legacy)
     }
+    return parts.joinToString(" ")
 }
 
 /** The user-facing sentence for a stored [BackupFailure] name; unknown names read as a write failure. */
@@ -194,6 +217,8 @@ internal fun backupFailureText(failureName: String): Int =
         BackupFailure.VERIFY_FAILED -> R.string.backup_failure_verify
         BackupFailure.RENAME_FAILED -> R.string.backup_failure_rename
         BackupFailure.CHANGED_DURING_BACKUP -> R.string.backup_failure_changed
+        BackupFailure.INTERRUPTED -> R.string.backup_failure_interrupted
+        BackupFailure.LEGACY_JSON_FAILED -> R.string.backup_failure_legacy
         BackupFailure.WRITE_FAILED, null -> R.string.backup_failure_write
     }
 
