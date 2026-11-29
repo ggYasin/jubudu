@@ -1,0 +1,14 @@
+#! kind=block outcome=spam strength=strong requires=link senders=mobile,bulk,landline,short purpose="phishing bait with a link from a non-brand sender"
+# Jubudu Persian (Iran) rules pack: block family: phishing bait with a link from a non-brand sender.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+# seed (not active): ابلاغیه
+# seed (not active): حکم جلب
+# seed (not active): پرداخت جریمه
+سهام عدالت
+# seed (not active): برنده شدید
+# seed (not active): جهت دریافت هدیه
+نصب این اپلیکیشن

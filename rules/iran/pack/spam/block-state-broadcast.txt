@@ -1,0 +1,51 @@
+#! kind=block outcome=setting setting=state_broadcast default=OK escalate=spam strength=medium purpose="state and public broadcasts: slogans, commemorations, official-week greetings, leaders' quotes, state warnings. Outcome is the user setting state_broadcast (settings.txt). A topic cue together with a call to act (ceremony, time and place, join, register) is a campaign and decides SPAM like a strong family."
+# Jubudu Persian (Iran) rules pack: block family: state and public broadcasts (outcome is a user setting).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+#! section role=cue needs=not-after words=سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار purpose="state topics; not when the word is part of a place name (hall, street, square, mosque ...)"
+شهدای
+شهادت
+گرامیداشت
+گرامی باد
+بزرگداشت
+دفاع مقدس
+انقلاب اسلامی
+امام خامنه ای
+آیت الله
+سربازان گمنام
+مقاومت
+اقتدار
+ولایت*
+حجاب
+امام خمینی
+حضرت امام
+رهبر معظم
+امام شهید
+آقای شهید ایران
+کنگره ملی
+پلیس هوشمند
+*معاند
+میهن پرستی
+صهیونیست*
+هفته نیروی انتظامی
+هفته فرماندهی
+هفته نظم
+#! section role=act purpose="calls to act: with a topic cue the message is a campaign (SPAM)"
+مراسم
+با حضور
+دعوت می شود
+دعوتید
+برگزار می
+مکان:
+زمان:
+ساعت {n}
+میدان
+شرکت در
+مشارکت
+ثبت نام
+بپیوندید
+پیوستن
+فراخوان

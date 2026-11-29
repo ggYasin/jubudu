@@ -1,0 +1,74 @@
+#! kind=block outcome=marketing strength=medium structural=bulk,landline purpose="all commercial advertising (v1 discount + prize + generic-ad + opt-out marker + bulk-sender, merged; v2.1: loan and investment offers merged in). Relationship alone decides: a registered brand / relationship -> PROMO, none -> SPAM. One medium cue decides; weak cues need a second marketing cue (another weak cue, the opt-out marker, or a bulk-range/landline sender); the opt-out marker alone gives PROMO only."
+# Jubudu Persian (Iran) rules pack: block family: commercial advertising, loan and investment offers (relationship decides).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+#! section strength=medium purpose="discount and sale wording"
+*تخفیف*
+حراج
+فروش ویژه
+حداقل خرید
+حداقل سبد
+کف خرید
+کف سبد
+کف کد
+کد هدیه
+بلک فرایدی
+جمعه سیاه
+ارسال رایگان
+برگشت نقدی
+پیشنهاد ویژه
+تا~{n}~%
+{n}~%~تخفیف
+#! section strength=medium purpose="prizes, lotteries and contests"
+قرعه~کشی
+جایزه*
+برنده*
+گردونه
+سکه طلا
+نیم سکه
+مسابقه*
+پیش بینی
+جشنواره فروش
+جشنواره تخفیف
+جشنواره خرید
+#! section strength=medium purpose="loan and investment offers (v2.1: part of marketing; relationship decides hide versus promotions). Multi-word only; the bare word for loan is never a cue."
+وام فوری
+وام نقدی
+بدون ضامن
+میلیون تومان وام
+میلیون وام
+وام بانکی
+سود تضمینی
+صندوق سرمایه گذاری
+#! section strength=weak purpose="everyday words and calls to action: never decide alone"
+رایگان
+%
+جشنواره*
+کافه
+رستوران
+منوی
+همین حالا
+همین الان
+دانلود کن*
+نصب کن*
+فقط تا
+تا پایان امشب
+تا امشب
+از دست نده*
+ویژه شما
+مشاوره رایگان
+کاشت مو
+دعوتید
+استخدام
+پرسشنامه
+#! section role=marker purpose="Iranian bulk-SMS opt-out footers (send N to cancel): a marketing marker, never a SPAM decision alone"
+لغو~{n}
+لغو~:~{n}
+لغو~=~{n}
+ارسال عدد {n}
+لغو عضویت
+لغو پیامک
+لغودریافت

@@ -1,0 +1,24 @@
+#! kind=protect level=hard purpose="public-safety notices (fraud warnings, police advice, floods, health): always kept in the inbox"
+# Jubudu Persian (Iran) rules pack: protect class: fraud warnings, police advice, floods, fire, emergencies, health.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+پلیس فتا
+مجرمین سایبری
+کلاهبرداران
+کلاهبرداری های
+شگرد جدید
+به هیچ وجه{gap}کلیک نکنید
+به هیچ عنوان{gap}توجه
+هرگز{gap}کد{gap}در اختیار
+پیشگیری از سرقت
+وضعیت قرمز
+هشدار سیل
+احتمال وقوع سیل
+آتش نشانی
+اورژانس
+#! section purpose="health screening advice and wartime civil-defence notices"
+سنجش بینایی
+شهروندان سربلند

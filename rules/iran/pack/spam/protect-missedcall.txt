@@ -1,0 +1,12 @@
+#! kind=protect level=hard purpose="operator missed-call and reachable-again notices; anchored at the start"
+# Jubudu Persian (Iran) rules pack: protect class: operator missed-call and reachable-again notices (anchored forms).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+^شما در تاریخ {n}/{n}/{n} {n}:{n} تعداد {n} تماس از
+^شما {n} تماس بی~پاسخ از
+^شما {n} تماس از دست رفته از
+^مشترک گرامی{gap}شماره همراه {n} اکنون در دسترس
+^شماره {n} که پیشتر موفق به تماس با آن نشدید

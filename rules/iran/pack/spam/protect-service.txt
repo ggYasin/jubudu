@@ -1,0 +1,83 @@
+#! kind=protect level=hard purpose="government, utility, operator account and security notices; v2: no bare everyday word (bill, debt, prescription need a number or a fixed form), 'request registered' notices added"
+# Jubudu Persian (Iran) rules pack: protect class: bills, government, utility and operator notices, appointments, courses, requests.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+#! section needs=number reach=40 purpose="bill and debt words count only with an amount, id or number after them"
+قبض
+بدهی
+صورتحساب
+صورت حساب
+#! section purpose="fixed notice skeletons"
+شناسه پرداخت
+شناسه قبض
+حجم باقیمانده
+باقیمانده است
+به پایان رسید
+به اتمام رسید
+فعال شده و تا
+فعال گردید
+اعتبار شما کمتر از
+لغو دریافت پیامک از این سرشماره
+با موفقیت ثبت
+هشدار:
+سازمان تامین اجتماعی
+بیمه شده
+قوه قضاییه
+دستگاه قضایی
+پلیس راهور
+تماس گرفته
+اختلال
+مالک محترم
+وزارت بهداشت
+نسخه الکترونیک
+نسخه:
+نسخه آزمایش
+مراجعه کننده محترم
+مراجعه کننده گرامی
+#! section purpose="operator usage and account notices (fixed forms)"
+از حجم بسته
+حجم بسته شما
+بسته{gap}برای شما فعال
+بنا به درخواست
+بنا درخواست
+اعتبار هدیه بابت
+مهلت استفاده از بسته
+به دلیل نداشتن اعتبار
+به حساب کاربری شما وارد
+وارد حساب کاربری شما
+احراز هویت شما
+سامانه جامع خدمات
+#! section purpose="opt-out confirmations and class notices"
+عضویت شما لغو
+لغو عضویت شما
+با موفقیت لغو
+کلاس{gap}شما
+جلسه{gap}کلاس
+#! section purpose="request registered / accepted"
+درخواست شما{gap}ثبت
+درخواست شما{gap}پذیرفته شد
+درخواست شما توسط
+درخواست شما با عنوان
+مشاهده صورت حساب
+درخواست شما با موفقیت
+درخواست شما{gap}بررسی
+#! section purpose="v2.1: appointment reminders, document pick-up and course notices (fixed forms)"
+یادآوری نوبت
+یادآور می شود
+مدارک شما
+متقاضی محترم
+جلسه{gap}دوره
+#! section head=40 purpose="v2.1: workplace notices: a colleague salutation at the start of the message"
+همکاران گرامی
+همکار گرامی
+#! section purpose="v2.1: operator usage-control and account/wallet notices (fixed forms)"
+طرح کنترل مصرف
+قادر به استفاده از
+اعمال نشده
+منفی بودن
+#! section needs=brand-sender:operator,bank,fintech purpose="usage words that are notices only from a registered operator, bank or fintech sender"
+رو به اتمام
+معتبر است

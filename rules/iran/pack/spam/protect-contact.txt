@@ -1,0 +1,5 @@
+#! kind=protect level=hard requires=contact match=always purpose="messages from a sender in the phone's contact list"
+# Jubudu Persian (Iran) rules pack: protect class: a message from a contact (structural; no phrases).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: header keys only (requires=contact match=always).
