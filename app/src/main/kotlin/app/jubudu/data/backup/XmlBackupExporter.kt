@@ -229,11 +229,9 @@ class XmlBackupExporter
             var attachmentBytes = 0L
             var missing = 0
             var skippedScheduled = 0
-            var xmlWriter: SmsBackupXmlWriter? = null
-            var extrasWriter: JubuduExtrasWriter? = null
             try {
-                xmlWriter = SmsBackupXmlWriter(xmlOut, backupSet = base, backupDate = options.nowMs, count = total)
-                extrasWriter = JubuduExtrasWriter(extrasOut, backupSet = base)
+                val xmlWriter = SmsBackupXmlWriter(xmlOut, backupSet = base, backupDate = options.nowMs, count = total)
+                val extrasWriter = JubuduExtrasWriter(extrasOut, backupSet = base)
                 var after = 0L
                 var done = 0
                 while (true) {
