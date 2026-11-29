@@ -166,7 +166,8 @@ class IranPackMergeTest {
         assertThat(f.phrases.map { it.id }).contains(p.id)
         assertThat(f.phrases.count { it.userAdded }).isEqualTo(1)
         assertThat(pack.family("code")!!.enabled).isTrue()
-        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
+        val reasons = pack.overlayReport.dropped.map { it.reason }
+        assertThat(reasons).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
         assertThat(pack.overlayReport.ignoredSwitches).containsExactly("bank", "code")
         // Not deletable: the report stays on every load.
         assertThat(pack.overlayReport.deletable).isEmpty()

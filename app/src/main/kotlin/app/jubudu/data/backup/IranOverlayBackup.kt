@@ -38,7 +38,10 @@ data class IranOverlayBackup(
         val outcomeOverride: String? = null,
     )
 
-    /** Rows and switches as the repository takes them; unknown actions are kept (a newer app wrote them), the rest is validated by [IranOverlayBackupStore.restore]. */
+    /**
+     * Rows and switches as the repository takes them; unknown actions are kept (a newer app wrote them).
+     * [IranOverlayBackupStore.restore] validates the rest.
+     */
     fun toOverlay(): IranOverlay =
         IranOverlay(
             rows = rows.map { OverlayRow(it.family, it.phraseId, it.text, it.action, it.createdAt, it.outcome) },

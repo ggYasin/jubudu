@@ -31,7 +31,10 @@ class IranPackUnavailableException : IllegalStateException("The Iranian rule pac
 
 /** What later work orders inject: the effective Iranian pack, suspending until it is loaded. */
 interface IranPackProvider {
-    /** The pack, or null when the asset is missing or broken (remembered for the process: no re-parse). Callers fall back to the generic rules. */
+    /**
+     * The pack, or null when the asset is missing or broken (remembered for the process: no re-parse).
+     * Callers fall back to the generic rules.
+     */
     suspend fun getOrNull(): IranPack?
 
     suspend fun get(): IranPack = getOrNull() ?: throw IranPackUnavailableException()
