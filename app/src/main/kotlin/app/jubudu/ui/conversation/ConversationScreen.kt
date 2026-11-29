@@ -1489,12 +1489,13 @@ private fun MessageBubble(
                             DeliveryStatus.SCHEDULED -> {
                                 val is24Hour = rememberIs24Hour()
                                 val locale = rememberDisplayLocale()
+                                val calendar = LocalCalendarStyle.current
                                 val at = item.message?.scheduledAt ?: item.timestamp
                                 Text(
                                     text =
                                         stringResource(
                                             R.string.conversation_scheduled_for,
-                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = LocalCalendarStyle.current),
+                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = calendar),
                                         ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,

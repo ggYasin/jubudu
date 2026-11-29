@@ -86,7 +86,8 @@ object MessageMetadata {
         calendar: CalendarStyle = CalendarStyle(),
     ): String {
         val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
-        return "${AppCalendar.dayMonthYear(then.toLocalDate(), calendar, locale)}, ${ClockFormat.clock(then, is24Hour, locale, withSeconds = true)}"
+        val clock = ClockFormat.clock(then, is24Hour, locale, withSeconds = true)
+        return "${AppCalendar.dayMonthYear(then.toLocalDate(), calendar, locale)}, $clock"
     }
 
     /**
