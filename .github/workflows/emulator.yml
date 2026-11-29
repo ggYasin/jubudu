@@ -11,6 +11,9 @@ on:
       - 'app/src/androidTest/**'
       - '.github/workflows/emulator.yml'
       - 'scripts/ci/emulator_test.sh'
+      - 'scripts/ci/emulator_sms_test.sh'
+      - 'app/src/debug/**'
+      - 'app/src/main/kotlin/app/jubudu/data/backup/**'
       - 'gradle/libs.versions.toml'
       - 'app/build.gradle.kts'
   schedule:

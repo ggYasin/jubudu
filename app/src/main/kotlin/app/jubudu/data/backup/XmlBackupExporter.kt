@@ -16,6 +16,7 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.Category
 import app.jubudu.mms.AttachmentStore
 import app.jubudu.work.BackupDocumentStore
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,8 @@ data class BackupOptions(
     val includeAttachments: Boolean = true,
     val includeBin: Boolean = true,
     val nowMs: Long = System.currentTimeMillis(),
+    /** When set, OTP messages older than this are left out (the retention policy of the scheduled backup). */
+    val otpCutoffMs: Long? = null,
 )
 
 /** A finished, verified backup. */
@@ -213,7 +216,7 @@ class XmlBackupExporter
             val messageDao = database.messageDao()
             val attachmentDao = database.attachmentDao()
             val maxId = messageDao.maxId()
-            val total = messageDao.countCarriedByBackup(maxId, options.includeBin)
+            val total = messageDao.countCarriedByBackup(maxId, options.includeBin, options.otpCutoffMs)
             val xmlOut =
                 store.openForWrite(tmpXml, MIME_BINARY)
                     ?: throw BackupExportException(BackupFailure.FOLDER_UNAVAILABLE, "xml document")
@@ -238,7 +241,10 @@ class XmlBackupExporter
                     val page = messageDao.pageAfter(after, PAGE_SIZE)
                     if (page.isEmpty()) break
                     after = page.last().id
-                    val rows = page.filter { it.id <= maxId && (options.includeBin || it.deletedAt == null) }
+                    val rows =
+                        page.filter {
+                            it.id <= maxId && (options.includeBin || it.deletedAt == null) && !isStaleOtp(it, options.otpCutoffMs)
+                        }
                     val attachments = attachmentDao.forMessages(rows.map { it.id }).groupBy { it.messageId }
                     for (m in rows) {
                         val metas = attachments[m.id].orEmpty()
@@ -306,6 +312,11 @@ class XmlBackupExporter
                 quietly { extrasOut.close() }
             }
         }
+
+        private fun isStaleOtp(
+            m: MessageEntity,
+            cutoffMs: Long?,
+        ): Boolean = cutoffMs != null && m.category == Category.OTP && m.timestamp < cutoffMs
 
         private fun attachmentInput(
             meta: AttachmentEntity,

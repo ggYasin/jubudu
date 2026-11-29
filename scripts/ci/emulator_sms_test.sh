@@ -91,3 +91,47 @@ if adb shell 'command -v sqlite3' | tr -d '\r' | grep -q sqlite3; then
 else
   echo "NOTE: sqlite3 not available on this image; Room row check skipped (log lines asserted instead)"
 fi
+
+# 5. Backup export: one manual XML backup into the app-private files directory through the
+# debug-only trigger, pulled with adb and checked with python3 (root element and record count).
+adb logcat -c
+adb shell am broadcast -n "$package/app.jubudu.debug.BackupNowReceiver" -a app.jubudu.debug.BACKUP_NOW
+deadline=$((SECONDS + 120))
+backup_ok=0
+while [ "$SECONDS" -lt "$deadline" ]; do
+  if adb logcat -d -s BackupNow:I | tr -d '\r' | grep -E 'backup-now done' > /dev/null; then backup_ok=1; break; fi
+  if adb logcat -d -s BackupNow:E | tr -d '\r' | grep -E 'backup-now failed' > /dev/null; then break; fi
+  sleep 2
+done
+if [ "$backup_ok" != 1 ]; then
+  echo "FAIL: the debug backup did not finish" >&2
+  adb logcat -d -s BackupNow:V >&2 || true
+  exit 1
+fi
+files=$(adb shell "run-as $package ls files/debug-backup" | tr -d '\r')
+echo "Backup folder: $files"
+xml_name=$(grep -E '^jubudu-sms-[0-9]{14}\.xml$' <<< "$files" | head -n 1)
+extras_name=$(grep -E '^jubudu-sms-[0-9]{14}\.jubudu-extras\.jsonl$' <<< "$files" | head -n 1)
+if [ -z "$xml_name" ] || [ -z "$extras_name" ] || grep -q '\.tmp$' <<< "$files"; then
+  echo "FAIL: expected one finished xml and extras file and no temporary file" >&2
+  exit 1
+fi
+mkdir -p build/emulator
+adb exec-out "run-as $package cat files/debug-backup/$xml_name" > build/emulator/backup.xml
+adb exec-out "run-as $package cat files/debug-backup/$extras_name" > build/emulator/backup.jsonl
+python3 - build/emulator/backup.xml build/emulator/backup.jsonl <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+assert root.tag == "smses", "root element is " + root.tag
+records = [e for e in root if e.tag in ("sms", "mms")]
+declared = int(root.get("count"))
+assert declared == len(records), "count %d but %d records" % (declared, len(records))
+assert declared >= 2, "expected at least the two test messages, got %d" % declared
+with open(sys.argv[2], encoding="utf-8") as f:
+    header = f.readline()
+assert "jubudu-extras" in header, "extras header missing"
+print("backup parsed: count=%d" % declared)
+PY
+echo "OK: manual backup parsed"

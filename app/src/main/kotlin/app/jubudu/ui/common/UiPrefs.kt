@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -19,6 +20,18 @@ enum class BackupFrequency {
     DAILY,
     WEEKLY,
 }
+
+/**
+ * What the last message backup did. [error] is a [app.jubudu.data.backup.BackupFailure] name,
+ * null when it succeeded; [messages] and [sizeBytes] are then the finished backup's.
+ */
+data class LastBackupStatus(
+    val atMs: Long,
+    val messages: Int,
+    val sizeBytes: Long,
+    val verified: Boolean,
+    val error: String? = null,
+)
 
 /**
  * UI-owned preferences that sit outside the core settings contract:
@@ -105,6 +118,32 @@ class UiPrefs
         }
 
         /**
+         * Outcome of the last message backup (manual or scheduled), shown in Settings > Backup.
+         * Null until one ran. Device state: sits outside the settings backup.
+         */
+        val lastBackupStatus: Flow<LastBackupStatus?> =
+            dataStore.data.map { prefs ->
+                val at = prefs[KEY_STATUS_AT] ?: return@map null
+                LastBackupStatus(
+                    atMs = at,
+                    messages = prefs[KEY_STATUS_MESSAGES] ?: 0,
+                    sizeBytes = prefs[KEY_STATUS_SIZE] ?: 0L,
+                    verified = prefs[KEY_STATUS_VERIFIED] ?: false,
+                    error = prefs[KEY_STATUS_ERROR],
+                )
+            }
+
+        suspend fun setLastBackupStatus(value: LastBackupStatus) {
+            dataStore.edit {
+                it[KEY_STATUS_AT] = value.atMs
+                it[KEY_STATUS_MESSAGES] = value.messages
+                it[KEY_STATUS_SIZE] = value.sizeBytes
+                it[KEY_STATUS_VERIFIED] = value.verified
+                if (value.error == null) it.remove(KEY_STATUS_ERROR) else it[KEY_STATUS_ERROR] = value.error
+            }
+        }
+
+        /**
          * Rules the user disabled, stored as "source|definitionJson" entries. A
          * disabled rule is removed from the database (so the engine skips it)
          * and parked here until re-enabled.
@@ -131,6 +170,11 @@ class UiPrefs
             val KEY_BACKUP_DIRECTORY_URI = stringPreferencesKey("backup_directory_uri")
             val KEY_BACKUP_DIRECTORY_ERROR = booleanPreferencesKey("backup_directory_error")
             val KEY_LAST_AUTO_BACKUP_MS = longPreferencesKey("last_auto_backup_ms")
+            val KEY_STATUS_AT = longPreferencesKey("backup_status_at")
+            val KEY_STATUS_MESSAGES = intPreferencesKey("backup_status_messages")
+            val KEY_STATUS_SIZE = longPreferencesKey("backup_status_size")
+            val KEY_STATUS_VERIFIED = booleanPreferencesKey("backup_status_verified")
+            val KEY_STATUS_ERROR = stringPreferencesKey("backup_status_error")
 
             // "blocked_senders" once lived here as the Settings dialog's
             // mirror; the blocklist moved to SettingsRepository (backed up,

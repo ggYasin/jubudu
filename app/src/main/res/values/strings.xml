@@ -316,7 +316,7 @@
     <string name="settings_mute_refused_blocked">That sender is blocked - blocked senders are already silent, so there is nothing to mute.</string>
     <string name="settings_section_backup">Backup &amp; restore</string>
     <string name="settings_backup_now">Back up messages</string>
-    <string name="settings_backup_now_summary">Save all data to a local file you control</string>
+    <string name="settings_backup_now_summary">Save your messages to the backup folder, in the SMS Backup &amp; Restore file format</string>
     <string name="settings_restore">Restore messages</string>
     <string name="settings_restore_summary">Replace current data from a backup file</string>
     <string name="settings_backup_frequency">Backup frequency</string>
@@ -326,8 +326,6 @@
     <string name="settings_backup_location_not_set">No folder chosen</string>
     <string name="settings_backup_dir_declined">Automatic backups stay off - no folder was chosen</string>
     <string name="settings_backup_dir_error">Last automatic backup failed: the backup folder is missing or access was revoked. Choose the folder again.</string>
-    <string name="settings_backup_done">Backup saved</string>
-    <string name="settings_backup_failed">Backup failed</string>
     <string name="settings_restore_done_counts">Restored %1$d messages, %2$d transactions, %3$d accounts, %4$d rules, %5$d reminders.</string>
     <string name="settings_restore_done_issues">%1$d unknown values were defaulted and %2$d rows skipped.</string>
     <string name="settings_restore_failed">That file is not a valid backup</string>

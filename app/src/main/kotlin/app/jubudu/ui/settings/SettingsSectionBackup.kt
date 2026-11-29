@@ -1,14 +1,23 @@
 package app.jubudu.ui.settings
 
+import android.text.format.Formatter
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.data.backup.BackupFailure
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.ui.common.BackupFrequency
+import app.jubudu.ui.common.LastBackupStatus
+import app.jubudu.ui.common.rememberIs24Hour
+import app.jubudu.ui.conversation.MessageMetadata
+import java.util.Locale
 
 /** Rows of the Backup section (see [SettingsContext.settingsRowEntries]). */
 @Composable
@@ -80,6 +89,38 @@ internal fun SettingsContext.backupRow(
             )
         }
 
+        SettingsItem.BACKUP_KEEP -> {
+            val keepLabel = backupKeepLabel(state.backupKeep)
+            row(section, title, stringResource(R.string.settings_backup_keep_summary, keepLabel)) {
+                openDialog(SettingsDialog.BACKUP_KEEP)
+            }
+        }
+
+        SettingsItem.BACKUP_INCLUDE_ATTACHMENTS -> {
+            toggle(
+                section = section,
+                title = title,
+                summary = stringResource(R.string.settings_backup_include_attachments_summary),
+                checked = state.backupIncludeAttachments,
+                onToggle = viewModel::setBackupIncludeAttachments,
+            )
+        }
+
+        SettingsItem.BACKUP_INCLUDE_BIN -> {
+            toggle(
+                section = section,
+                title = title,
+                summary = stringResource(R.string.settings_backup_include_bin_summary),
+                checked = state.backupIncludeBin,
+                onToggle = viewModel::setBackupIncludeBin,
+            )
+        }
+
+        SettingsItem.BACKUP_STATUS -> {
+            val statusSummary = backupStatusSummary(state.lastBackupStatus)
+            row(section, title, statusSummary) { }
+        }
+
         else -> {
             error("Not a Backup row: $item")
         }
@@ -102,11 +143,59 @@ internal fun SettingsContext.backupDialogs(which: SettingsDialog) {
             )
         }
 
+        SettingsDialog.BACKUP_KEEP -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_backup_keep),
+                options = BackupKeep.entries.map { it to backupKeepLabel(it) },
+                selected = state.backupKeep,
+                onSelect = {
+                    viewModel.setBackupKeep(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
         else -> {
             Unit
         }
     }
 }
+
+@Composable
+private fun backupKeepLabel(keep: BackupKeep): String = keep.count?.toString() ?: stringResource(R.string.settings_backup_keep_all)
+
+/** One line for the "Last backup" row: when, how many, how big, verified; or the failure reason. */
+@Composable
+private fun backupStatusSummary(status: LastBackupStatus?): String {
+    if (status == null) return stringResource(R.string.settings_backup_status_none)
+    val context = LocalContext.current
+    val whenText = MessageMetadata.timestampLabel(status.atMs, rememberIs24Hour(), locale = Locale.getDefault())
+    val error = status.error
+    return if (error != null) {
+        stringResource(R.string.settings_backup_status_failed, whenText, stringResource(backupFailureText(error)))
+    } else {
+        stringResource(
+            R.string.settings_backup_status_ok,
+            whenText,
+            status.messages,
+            Formatter.formatShortFileSize(context, status.sizeBytes),
+            stringResource(if (status.verified) R.string.settings_backup_yes else R.string.settings_backup_no),
+        )
+    }
+}
+
+/** The user-facing sentence for a stored [BackupFailure] name; unknown names read as a write failure. */
+@StringRes
+internal fun backupFailureText(failureName: String): Int =
+    when (runCatching { BackupFailure.valueOf(failureName) }.getOrNull()) {
+        BackupFailure.FOLDER_UNAVAILABLE -> R.string.backup_failure_folder
+        BackupFailure.INCOMPLETE -> R.string.backup_failure_incomplete
+        BackupFailure.VERIFY_FAILED -> R.string.backup_failure_verify
+        BackupFailure.RENAME_FAILED -> R.string.backup_failure_rename
+        BackupFailure.CHANGED_DURING_BACKUP -> R.string.backup_failure_changed
+        BackupFailure.WRITE_FAILED, null -> R.string.backup_failure_write
+    }
 
 @Composable
 private fun backupFrequencyLabel(frequency: BackupFrequency): String =

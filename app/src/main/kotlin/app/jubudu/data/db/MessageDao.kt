@@ -448,11 +448,13 @@ interface MessageDao {
      */
     @Query(
         "SELECT COUNT(*) FROM messages WHERE id <= :maxId AND (deliveryStatus IS NULL OR deliveryStatus != 'SCHEDULED') " +
-            "AND (:includeBinned = 1 OR deletedAt IS NULL)",
+            "AND (:includeBinned = 1 OR deletedAt IS NULL) " +
+            "AND (:otpCutoffMs IS NULL OR category != 'OTP' OR timestamp >= :otpCutoffMs)",
     )
     suspend fun countCarriedByBackup(
         maxId: Long,
         includeBinned: Boolean,
+        otpCutoffMs: Long?,
     ): Int
 
     /** Total row count (denominator for re-categorization progress). */
