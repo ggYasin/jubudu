@@ -27,9 +27,9 @@ import app.jubudu.data.rules.RuleImporter
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.OtpAutoDeletePolicy
-import app.jubudu.ui.common.BackupFrequency
 import app.jubudu.mms.AttachmentStore
 import app.jubudu.testing.MemoryBackupDocumentStore
+import app.jubudu.ui.common.BackupFrequency
 import app.jubudu.ui.common.UiPrefs
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first

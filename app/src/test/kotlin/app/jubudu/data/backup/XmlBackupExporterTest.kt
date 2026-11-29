@@ -93,7 +93,8 @@ class XmlBackupExporterTest {
             db.messageDao().insert(
                 sms(900, body = "caption of the picture").copy(mmsStatus = app.jubudu.data.db.MmsStatus.DOWNLOADED),
             )
-        db.attachmentDao().insertAll(listOf(AttachmentEntity(messageId = id, mimeType = "image/jpeg", fileName = fileName, sizeBytes = size.toLong())))
+        val row = AttachmentEntity(messageId = id, mimeType = "image/jpeg", fileName = fileName, sizeBytes = size.toLong())
+        db.attachmentDao().insertAll(listOf(row))
         if (writeFile) {
             val dir = File(File(context.filesDir, "mms"), id.toString()).apply { mkdirs() }
             File(dir, fileName).writeBytes(ByteArray(size) { (it * 7).toByte() })
@@ -102,12 +103,15 @@ class XmlBackupExporterTest {
     }
 
     private fun readBack(name: String): Pair<List<Any>, Int?> {
-        val reader = SmsBackupXmlReader(store.documents.getValue(name).toByteArray().inputStream(), dataSink = { _ -> object : OutputStream() {
-            override fun write(b: Int) = Unit
-        } })
+        val bytes = store.documents.getValue(name).toByteArray()
+        val reader = SmsBackupXmlReader(bytes.inputStream(), dataSink = { _ -> DiscardingStream })
         val records = reader.records().toList()
         assertThat(reader.error).isNull()
         return records to reader.header?.count
+    }
+
+    private object DiscardingStream : OutputStream() {
+        override fun write(b: Int) = Unit
     }
 
     private fun extras(name: String): List<MessageExtras> {
@@ -282,7 +286,11 @@ class XmlBackupExporterTest {
             db.messageDao().insertAll((1..5).map { sms(it, body = "invented text $it") })
             // One body of the written file reads back changed: same size, different content.
             store.readTransform = { name, bytes ->
-                if (name.endsWith(".xml.tmp")) String(bytes, Charsets.UTF_8).replace("invented text 3", "invented text 4").toByteArray() else bytes
+                if (name.endsWith(".xml.tmp")) {
+                    String(bytes, Charsets.UTF_8).replace("invented text 3", "invented text 4").toByteArray()
+                } else {
+                    bytes
+                }
             }
 
             val e = assertThrows(BackupExportException::class.java) { runBlocking { exporter.export(store, BackupOptions(nowMs = now)) } }
