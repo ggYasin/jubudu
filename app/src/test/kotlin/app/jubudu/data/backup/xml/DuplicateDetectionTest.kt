@@ -53,11 +53,13 @@ class DuplicateDetectionTest {
     fun indexCatchesDuplicatesInsideTheBackupToo() {
         val idx = SmsDuplicateIndex()
         idx.add(1767200000000L, "سلام", "+989000000001")
-        assertThat(idx.checkAndAdd(1767200000999L, "سلام", "09000000001")).isFalse() // different ms, not same
-        assertThat(idx.checkAndAdd(1767200000999L, "سلام", "09000000001")).isTrue() // second time
-        assertThat(idx.checkAndAdd(1767200000000L, "سلام", "09000000001")).isTrue() // truncated date of the 999 one
+        // incoming ms date truncates to the stored whole-second date: duplicate
+        assertThat(idx.checkAndAdd(1767200000999L, "\u0633\u0644\u0627\u0645", "09000000001")).isTrue()
+        assertThat(idx.checkAndAdd(1767200005999L, "\u0633\u0644\u0627\u0645", "09000000001")).isFalse()
+        assertThat(idx.checkAndAdd(1767200005999L, "\u0633\u0644\u0627\u0645", "09000000001")).isTrue() // inside the file
+        assertThat(idx.checkAndAdd(1767200005000L, "\u0633\u0644\u0627\u0645", "09000000001")).isFalse() // stored 5999 is not 5000
         assertThat(idx.checkAndAdd(1767200000000L, "other", "09000000001")).isFalse()
-        assertThat(idx.size).isEqualTo(3)
+        assertThat(idx.size).isEqualTo(4)
     }
 
     @Test
