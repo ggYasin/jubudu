@@ -100,22 +100,6 @@ class AutomaticDeleteKeepProviderTest {
         systemSmsId = systemSmsId,
     )
 
-    private fun message(
-        id: Long,
-        systemSmsId: Long?,
-        category: Category = Category.PERSONAL,
-    ) = MessageEntity(
-        id = id,
-        threadId = 1L,
-        sender = "sender-1",
-        normalizedSender = "sender-1",
-        body = "body $id",
-        timestamp = id,
-        isRead = true,
-        category = category,
-        systemSmsId = systemSmsId,
-    )
-
     private val providerDeletes get() = RecordingSmsProvider.deleted
 
     private suspend fun seed(
@@ -246,5 +230,79 @@ class AutomaticDeleteKeepProviderTest {
             assertThat(row.isRead).isFalse()
             assertThat(row.userCategory).isEqualTo(Category.SPAM)
             assertThat(row.userCategoryAt).isEqualTo(5_000L)
+        }
+
+    @Test
+    fun `guard off - an automatic delete leaves nothing staged, so a restart cannot finish it through the guard path`() =
+        runBlocking<Unit> {
+            keep = false
+            seed(1L, Category.OTP)
+            seed(2L, Category.OTP)
+
+            repository.autoDeleteMessages(listOf(1L), toBin = true)
+            repository.autoDeleteMessages(listOf(2L), toBin = false)
+
+            // Nothing is owed to the provider: the app-start recovery finds nothing.
+            assertThat(db.messageDao().pendingCommitIds()).isEmpty()
+            repository.commitAllPendingDeletes(toBin = true)
+            repository.commitAllPendingDeletes(toBin = false)
+
+            assertThat(providerDeletes).isEmpty()
+            assertThat(db.messageDao().getById(1L)!!.deletedAt).isNotNull()
+            assertThat(db.messageDao().getById(1L)!!.providerDeletePending).isFalse()
+            assertThat(db.messageDao().getById(2L)).isNull()
+        }
+
+    @Test
+    fun `only live rows in the window are picked - a restored code outside it stays live`() =
+        runBlocking<Unit> {
+            db.messageDao().insertAll(
+                listOf(
+                    message(1L, 101L, Category.OTP, timestamp = 100L),
+                    message(2L, 102L, Category.OTP, timestamp = 600L),
+                    message(3L, 103L, Category.OTP, timestamp = 2_000L),
+                ),
+            )
+            // Window [500, 1000): only row 2.
+            assertThat(db.messageDao().idsOlderThanSince(Category.OTP, 500L, 1_000L)).containsExactly(2L)
+            // First run starts at 0.
+            assertThat(db.messageDao().idsOlderThanSince(Category.OTP, 0L, 1_000L)).containsExactly(1L, 2L)
+        }
+
+    @Test
+    fun `guard off - a blocked sender's live message is never deleted from the phone, bin on or off`() =
+        runBlocking<Unit> {
+            keep = false
+            blockedSenders = setOf("SPAMCO")
+            for (bin in listOf(true, false)) {
+                binEnabled = bin
+                repository.ingestIncoming("BX-SPAMCO", "hello $bin", 1_000L, systemSmsId = if (bin) 71L else 72L)
+            }
+            assertThat(providerDeletes).isEmpty()
+            assertThat(db.providerTombstoneDao().count()).isAtLeast(1)
+        }
+
+    @Test
+    fun `guard off - a blocked sender's imported history is never deleted from the phone, bin on or off`() =
+        runBlocking<Unit> {
+            keep = false
+            blockedSenders = setOf("SPAMCO")
+            for (bin in listOf(true, false)) {
+                binEnabled = bin
+                val id = if (bin) 81L else 82L
+                repository.persistImportedPage(
+                    listOf(
+                        ImportedSmsRow(
+                            systemSmsId = id,
+                            sender = "BX-SPAMCO",
+                            body = "hello $bin",
+                            timestampMs = 1_000L,
+                            isRead = false,
+                            enriched = repository.classify(repository.rulesSnapshot(), "BX-SPAMCO", "hello $bin", 1_000L),
+                        ),
+                    ),
+                )
+            }
+            assertThat(providerDeletes).isEmpty()
         }
 }

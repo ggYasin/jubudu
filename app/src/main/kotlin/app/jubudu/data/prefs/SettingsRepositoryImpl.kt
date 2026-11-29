@@ -424,6 +424,13 @@ class SettingsRepositoryImpl(
     }
 
     // region Otp
+    override val otpAutoDeleteLastCutoff: Flow<Long> =
+        dataStore.data.map { it[KEY_OTP_AUTO_DELETE_LAST_CUTOFF] ?: 0L }
+
+    override suspend fun setOtpAutoDeleteLastCutoff(value: Long) {
+        dataStore.edit { it[KEY_OTP_AUTO_DELETE_LAST_CUTOFF] = value }
+    }
+
     override val handledOtpMessageId: Flow<Long> =
         dataStore.data.map { it[KEY_HANDLED_OTP_MESSAGE_ID] ?: 0L }
 
@@ -696,6 +703,7 @@ class SettingsRepositoryImpl(
 
         // region Otp
         val KEY_HANDLED_OTP_MESSAGE_ID = longPreferencesKey("handled_otp_message_id")
+        val KEY_OTP_AUTO_DELETE_LAST_CUTOFF = longPreferencesKey("otp_auto_delete_last_cutoff")
         // endregion
 
         val KEY_SCHEDULE_SEND_TIP_SHOWN = booleanPreferencesKey("schedule_send_tip_shown")

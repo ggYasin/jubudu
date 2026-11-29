@@ -271,6 +271,7 @@ internal object SettingsBackupCatalog {
             "last_sorted_version_code",
             "direct_call",
             "keep_provider_messages",
+            "otp_auto_delete_last_cutoff",
         )
 }
 

@@ -424,6 +424,16 @@ interface MessageDao {
         cutoffMs: Long,
     ): List<MessageEntity>
 
+    /** Live codes of [category] with [fromMs] <= timestamp < [cutoffMs] (the auto clean-up window). */
+    @Query(
+        "SELECT id FROM messages WHERE category = :category AND timestamp >= :fromMs AND timestamp < :cutoffMs AND deletedAt IS NULL",
+    )
+    suspend fun idsOlderThanSince(
+        category: Category,
+        fromMs: Long,
+        cutoffMs: Long,
+    ): List<Long>
+
     /** Count for the confirm-before-delete step of the manual OTP cleanup. */
     @Query("SELECT COUNT(*) FROM messages WHERE category = :category AND timestamp < :cutoffMs AND deletedAt IS NULL")
     suspend fun countOlderThan(
@@ -1013,6 +1023,13 @@ interface MessageDao {
         "UPDATE messages SET deletedAt = :deletedAt, providerDeletePending = 1 WHERE id IN (:ids) AND deletedAt IS NULL",
     )
     suspend fun stageDelete(
+        ids: List<Long>,
+        deletedAt: Long,
+    )
+
+    /** Moves live rows straight into the bin with NO pending provider delete (automatic paths). */
+    @Query("UPDATE messages SET deletedAt = :deletedAt, providerDeletePending = 0 WHERE id IN (:ids) AND deletedAt IS NULL")
+    suspend fun binRows(
         ids: List<Long>,
         deletedAt: Long,
     )

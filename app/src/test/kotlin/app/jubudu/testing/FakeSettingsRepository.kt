@@ -358,6 +358,12 @@ open class FakeSettingsRepository : SettingsRepository {
     // endregion
 
     // region Otp
+    override val otpAutoDeleteLastCutoff = MutableStateFlow(0L)
+
+    override suspend fun setOtpAutoDeleteLastCutoff(value: Long) {
+        otpAutoDeleteLastCutoff.value = value
+    }
+
     override val handledOtpMessageId = MutableStateFlow(0L)
 
     override suspend fun setHandledOtpMessageId(value: Long) {

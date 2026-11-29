@@ -396,6 +396,16 @@ interface SettingsRepository {
 
     suspend fun setHandledOtpMessageId(value: Long)
 
+    /**
+     * Watermark of the old-code auto clean-up: the cutoff of its last run (0
+     * before the first). A run only looks at codes from this point on, so a
+     * code the user restored from the bin is never binned again. Device state:
+     * not part of the settings backup.
+     */
+    val otpAutoDeleteLastCutoff: Flow<Long>
+
+    suspend fun setOtpAutoDeleteLastCutoff(value: Long)
+
     // endregion
 
     // region Inbox
