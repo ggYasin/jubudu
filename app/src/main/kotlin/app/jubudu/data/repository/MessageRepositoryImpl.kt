@@ -3,6 +3,7 @@ package app.jubudu.data.repository
 import androidx.paging.PagingSource
 import androidx.room.InvalidationTracker
 import androidx.room.withTransaction
+import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.CategoryUnreadCount
@@ -16,7 +17,6 @@ import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.ThreadAnchor
 import app.jubudu.data.db.ThreadPinEntity
-import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
 import app.jubudu.data.db.searchBodyFor
@@ -47,7 +47,6 @@ import app.jubudu.domain.model.merchant
 import app.jubudu.domain.model.sentTimestampOrNull
 import app.jubudu.domain.model.transactionType
 import app.jubudu.domain.parser.BalanceStatement
-import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.parser.DeliveryParser
 import app.jubudu.domain.parser.OtpParser
 import app.jubudu.domain.parser.ReminderParser
@@ -55,6 +54,7 @@ import app.jubudu.domain.parser.ReminderTypeClassifier
 import app.jubudu.domain.parser.SenderNameResolver
 import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

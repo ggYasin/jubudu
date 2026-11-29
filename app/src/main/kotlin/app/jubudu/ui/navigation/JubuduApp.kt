@@ -74,7 +74,6 @@ import app.jubudu.ui.inbox.InboxScreen
 import app.jubudu.ui.onboarding.OnboardingScreen
 import app.jubudu.ui.rules.RuleWizardScreen
 import app.jubudu.ui.rules.RulesScreen
-import app.jubudu.ui.spam.VerdictInventoryScreen
 import app.jubudu.ui.search.SearchScreen
 import app.jubudu.ui.settings.LicensesScreen
 import app.jubudu.ui.settings.PermissionsInfoScreen
@@ -84,6 +83,7 @@ import app.jubudu.ui.settings.SettingsNavigation
 import app.jubudu.ui.settings.SettingsScreen
 import app.jubudu.ui.settings.SettingsSection
 import app.jubudu.ui.settings.SettingsSectionScreen
+import app.jubudu.ui.spam.VerdictInventoryScreen
 import app.jubudu.ui.theme.JubuduTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow

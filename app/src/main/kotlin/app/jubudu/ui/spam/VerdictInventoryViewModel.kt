@@ -61,8 +61,8 @@ class VerdictInventoryViewModel
 
         val uiState: StateFlow<VerdictInventoryUiState> =
             combine(messageRepository.observeVerdictInventory(), tab, selected, options) { inventory, tab, selected, options ->
-                val live = (inventory.markedSpamNoRule + inventory.markedNotSpamRuleMatched).map { it.message.id }.toSet()
-                VerdictInventoryUiState(inventory, tab, selected.filter { it in live }.toSet(), options)
+                val live = (inventory.markedSpamNoRule + inventory.markedNotSpamRuleMatched).map { it.message.id }
+                VerdictInventoryUiState(inventory, tab, selected.intersect(live.toSet()), options)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VerdictInventoryUiState())
 
         fun selectTab(kind: VerdictKind) {

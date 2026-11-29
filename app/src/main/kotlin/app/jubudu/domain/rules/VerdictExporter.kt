@@ -54,6 +54,31 @@ object VerdictExporter {
     ): String {
         val m = { s: String -> if (options.maskDigits) mask(s) else s }
         val sb = StringBuilder()
+        sb.append("${kind.title} (${entries.size})\n")
+        entries.forEachIndexed { i, e ->
+            sb.append("\n[${i + 1}] ${dateLabel(e.message.timestamp)} | ${m(e.message.sender)}\n")
+            e.rule?.let { sb.append("Rule: ${it.name ?: it.id} (${it.id})\n") }
+            sb.append("${m(e.message.body)}\n")
+        }
+        if (options.includeRules) {
+            val (users, builtins) = rulesFor(entries, userRules)
+            sb.append("\nMy current rules (JSON):\n")
+            sb.append(PRETTY.encodeToString(JsonElement.serializer(), JsonArray(users.map(::ruleJson))))
+            sb.append("\n\nBuilt-in rules that matched (id: name):\n")
+            builtins.forEach { (id, name) -> sb.append("$id: ${name.orEmpty()}\n") }
+        }
+        return sb.toString()
+    }
+
+    fun toText(
+        kind: VerdictKind,
+        entries: List<VerdictEntry>,
+        options: VerdictExportOptions,
+        userRules: List<RuleDefinition>,
+        dateLabel: (Long) -> String,
+    ): String {
+        val m = { s: String -> if (options.maskDigits) mask(s) else s }
+        val sb = StringBuilder()
         sb.append(kind.title).append(" (").append(entries.size).append(")\n")
         entries.forEachIndexed { i, e ->
             sb.append("\n[").append(i + 1).append("] ")
