@@ -235,6 +235,12 @@ class SettingsCatalogTest {
                 // Directly under the frequency it gates: the user-chosen SAF
                 // directory both automatic exports land in.
                 "Backup location",
+                // Export side of F2: the message-backup options and the
+                // last-run status, at the end of the section.
+                "Backups to keep",
+                "Include attachments",
+                "Include messages in the bin",
+                "Last backup",
             ).inOrder()
         assertThat(bySection["Rules"]).containsExactly("Manage rules")
         assertThat(bySection["Signature"]).containsExactly("SMS signature")
@@ -311,6 +317,11 @@ class SettingsCatalogTest {
                 "Source code",
                 "Back up settings",
                 "Restore settings",
+                // Backup & restore (F2 export side): options and last status.
+                "Backups to keep",
+                "Include attachments",
+                "Include messages in the bin",
+                "Last backup",
                 // Messages section, right after Archived: the recycle bin
                 // toggle + entry point (30-day retention, default OFF).
                 "Recycle bin",

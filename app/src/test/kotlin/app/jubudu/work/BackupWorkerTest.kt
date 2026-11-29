@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -19,12 +20,16 @@ import app.jubudu.data.backup.BackupFileNames
 import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
 import app.jubudu.data.backup.SettingsBackupManager
+import app.jubudu.data.backup.XmlBackupExporter
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepositoryImpl
 import app.jubudu.data.rules.RuleImporter
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.OtpAutoDeletePolicy
+import app.jubudu.mms.AttachmentStore
+import app.jubudu.testing.MemoryBackupDocumentStore
 import app.jubudu.ui.common.BackupFrequency
 import app.jubudu.ui.common.UiPrefs
 import com.google.common.truth.Truth.assertThat
@@ -39,7 +44,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
@@ -49,27 +53,7 @@ class BackupWorkerTest {
     private lateinit var uiPrefs: UiPrefs
     private lateinit var settings: SettingsRepositoryImpl
     private lateinit var settingsDataStore: DataStore<Preferences>
-    private lateinit var fakeStore: FakeBackupDocumentStore
-
-    /**
-     * In-memory [BackupDocumentStore]: captures each written document by
-     * name; [available] = false simulates a deleted directory / revoked
-     * permission (openForWrite returns null, as the SAF impl does).
-     */
-    private class FakeBackupDocumentStore : BackupDocumentStore {
-        var available = true
-        val documents = mutableMapOf<String, ByteArrayOutputStream>()
-
-        override fun openForWrite(fileName: String): OutputStream? {
-            if (!available) return null
-            // A fresh buffer per open mirrors the "wt" truncate semantics.
-            return ByteArrayOutputStream().also { documents[fileName] = it }
-        }
-
-        override fun listFileNames(): List<String> = documents.keys.toList()
-
-        override fun delete(fileName: String): Boolean = documents.remove(fileName) != null
-    }
+    private lateinit var fakeStore: MemoryBackupDocumentStore
 
     private val storeFactory =
         object : BackupDocumentStore.Factory {
@@ -96,7 +80,7 @@ class BackupWorkerTest {
                 File.createTempFile("settings", ".preferences_pb")
             }
         settings = SettingsRepositoryImpl(settingsDataStore)
-        fakeStore = FakeBackupDocumentStore()
+        fakeStore = MemoryBackupDocumentStore()
         runBlocking {
             uiPrefs.setBackupDirectoryUri("content://com.android.externalstorage.documents/tree/primary%3ABackups")
             uiPrefs.setBackupDirectoryError(false)
@@ -118,16 +102,17 @@ class BackupWorkerTest {
         db.close()
     }
 
-    private fun buildWorker(): BackupWorker {
+    private fun buildWorker(manual: Boolean = false): BackupWorker {
         val json =
             Json {
                 ignoreUnknownKeys = true
                 encodeDefaults = true
             }
-        val manager = BackupManager(db, json)
+        val exporter = XmlBackupExporter(db, AttachmentStore(context))
         val settingsManager =
             SettingsBackupManager(settingsDataStore, json, "test", RoomUserRuleStore(db), RuleImporter(json))
         return TestListenableWorkerBuilder<BackupWorker>(context)
+            .setInputData(Data.Builder().putBoolean(BackupWorker.INPUT_MANUAL, manual).build())
             .setWorkerFactory(
                 object : WorkerFactory() {
                     override fun createWorker(
@@ -135,7 +120,16 @@ class BackupWorkerTest {
                         workerClassName: String,
                         workerParameters: WorkerParameters,
                     ): ListenableWorker =
-                        BackupWorker(appContext, workerParameters, manager, settingsManager, uiPrefs, settings, storeFactory)
+                        BackupWorker(
+                            appContext,
+                            workerParameters,
+                            exporter,
+                            BackupManager(db, json),
+                            settingsManager,
+                            uiPrefs,
+                            settings,
+                            storeFactory,
+                        )
                 },
             ).build()
     }
@@ -160,19 +154,31 @@ class BackupWorkerTest {
         return fakeStore.documents.getValue(names.single()).toString(Charsets.UTF_8.name())
     }
 
+    private fun xmlBackups() = fakeStore.documents.keys.filter { BackupFileNames.xmlBaseOf(it) != null }
+
+    private fun soleXml(): String {
+        assertThat(xmlBackups()).hasSize(1)
+        return fakeStore.text(xmlBackups().single())
+    }
+
     @Test
-    fun `writes BOTH the messages and the settings backup into the chosen directory`() =
+    fun `scheduled run writes the XML backup, its extras and the settings backup into the chosen directory`() =
         runBlocking {
             uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
 
             val result = buildWorker().doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
-            assertThat(fakeStore.documents).hasSize(2)
-            // Each document is the right export under a timestamped name: the
-            // DB backup carries the schema marker, the settings backup its own
-            // document marker.
-            assertThat(soleDocument(BackupFileNames.AUTO_MESSAGES_PREFIX)).contains("\"messages\"")
+            // XML + extras + the transitional old-format JSON + the settings JSON.
+            assertThat(fakeStore.documents).hasSize(4)
+            assertThat(soleXml()).contains("<smses")
+            assertThat(fakeStore.documents.keys.count { it.endsWith(".jubudu-extras.jsonl") }).isEqualTo(1)
+            // Transitional: Restore in the app still reads this file, and it carries what the XML cannot.
+            val legacy = soleDocument(BackupFileNames.AUTO_MESSAGES_PREFIX)
+            assertThat(legacy).contains("\"accounts\"")
+            assertThat(legacy).contains("\"reminders\"")
+            assertThat(legacy).contains("invented hello")
             val settingsDocument = soleDocument(BackupFileNames.AUTO_SETTINGS_PREFIX)
             assertThat(settingsDocument).contains("\"settings\"")
             // The automatic settings backup carries the user's rules too, so
@@ -181,30 +187,33 @@ class BackupWorkerTest {
         }
 
     @Test
-    fun `prunes each kind down to the newest three after a successful run`() =
+    fun `prunes message backups to the chosen count and settings backups to three`() =
         runBlocking {
             uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
+            settings.setBackupKeep(BackupKeep.KEEP_2)
             // Pre-existing older backups, oldest first; unrelated files survive.
             for (stamp in listOf("202601010101", "202602020202", "202603030303")) {
-                fakeStore.documents["jubudu-backup-messages-$stamp.json"] = ByteArrayOutputStream()
                 fakeStore.documents["jubudu-backup-settings-$stamp.json"] = ByteArrayOutputStream()
+                fakeStore.documents["jubudu-sms-${stamp}00.xml"] = ByteArrayOutputStream()
+                fakeStore.documents["jubudu-sms-${stamp}00.jubudu-extras.jsonl"] = ByteArrayOutputStream()
+                fakeStore.documents["jubudu-backup-messages-$stamp.json"] = ByteArrayOutputStream()
             }
             fakeStore.documents["unrelated.json"] = ByteArrayOutputStream()
 
             assertThat(buildWorker().doWork()).isEqualTo(ListenableWorker.Result.success())
 
-            val messages =
-                fakeStore.documents.keys
-                    .filter { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }
             val settings =
                 fakeStore.documents.keys
                     .filter { BackupFileNames.matches(BackupFileNames.AUTO_SETTINGS_PREFIX, it) }
-            assertThat(messages).hasSize(BackupWorker.KEEP_PER_KIND)
+            assertThat(xmlBackups()).hasSize(2)
             assertThat(settings).hasSize(BackupWorker.KEEP_PER_KIND)
-            // The oldest of each kind is what got pruned; the new run's file remains.
-            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-backup-messages-202601010101.json")
+            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-sms-20260101010100.xml")
+            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-sms-20260101010100.jubudu-extras.jsonl")
             assertThat(fakeStore.documents.keys).doesNotContain("jubudu-backup-settings-202601010101.json")
             assertThat(fakeStore.documents.keys).contains("unrelated.json")
+            // The old-format JSON belongs to the set: pruned to the same count (the new one + one older).
+            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }).isEqualTo(2)
+            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-backup-messages-202601010101.json")
         }
 
     @Test
@@ -289,6 +298,104 @@ class BackupWorkerTest {
         }
 
     @Test
+    fun `a manual run backs up even with the frequency off and writes no settings backup`() =
+        runBlocking {
+            uiPrefs.setBackupFrequency(BackupFrequency.OFF)
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+
+            val result = buildWorker(manual = true).doWork()
+
+            assertThat(result).isEqualTo(ListenableWorker.Result.success())
+            assertThat(xmlBackups()).hasSize(1)
+            // The settings backup is scheduled-only; the old-format JSON is written by every run.
+            assertThat(fakeStore.documents.keys.none { BackupFileNames.matches(BackupFileNames.AUTO_SETTINGS_PREFIX, it) }).isTrue()
+            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }).isEqualTo(1)
+            val status = uiPrefs.lastBackupStatus.first()!!
+            assertThat(status.error).isNull()
+            assertThat(status.verified).isTrue()
+            assertThat(status.messages).isEqualTo(1)
+            assertThat(status.sizeBytes).isGreaterThan(0L)
+            assertThat(status.legacyJsonWritten).isTrue()
+            assertThat(status.lastSuccessAtMs).isEqualTo(status.atMs)
+            // A manual run does not count as the scheduled one (WEEKLY throttle).
+            assertThat(uiPrefs.lastAutoBackupMs.first()).isEqualTo(0L)
+        }
+
+    @Test
+    fun `the backup settings drive what is written`() =
+        runBlocking {
+            uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
+            settings.setBackupIncludeBin(false)
+            val now = System.currentTimeMillis()
+            db.messageDao().insertAll(
+                listOf(
+                    otpMessage(1, now, "KEPT-TEXT"),
+                    otpMessage(2, now, "BINNED-TEXT").copy(deletedAt = now),
+                ),
+            )
+
+            buildWorker().doWork()
+
+            val text = soleXml()
+            assertThat(text).contains("KEPT-TEXT")
+            assertThat(text).doesNotContain("BINNED-TEXT")
+        }
+
+    @Test
+    fun `a failed verification fails a manual run, records the reason and leaves nothing`() =
+        runBlocking {
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+            fakeStore.readTransform = { name, bytes -> if (name.endsWith(".xml.tmp")) bytes.copyOf(bytes.size - 50) else bytes }
+
+            val result = buildWorker(manual = true).doWork()
+
+            assertThat(result).isEqualTo(ListenableWorker.Result.failure())
+            assertThat(fakeStore.documents).isEmpty()
+            val status = uiPrefs.lastBackupStatus.first()!!
+            assertThat(status.error).isEqualTo("VERIFY_FAILED")
+            assertThat(status.verified).isFalse()
+        }
+
+    @Test
+    fun `a failed verification of a scheduled run is retried`() =
+        runBlocking {
+            uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+            fakeStore.readTransform = { name, bytes -> if (name.endsWith(".xml.tmp")) bytes.copyOf(bytes.size - 50) else bytes }
+
+            val result = buildWorker().doWork()
+
+            assertThat(result).isEqualTo(ListenableWorker.Result.retry())
+            assertThat(fakeStore.documents).isEmpty()
+            assertThat(uiPrefs.lastAutoBackupMs.first()).isEqualTo(0L)
+        }
+
+    @Test
+    fun `scheduled work waits for a phone with enough battery and storage`() {
+        val constraints = BackupWorker.scheduledConstraints()
+        assertThat(constraints.requiresBatteryNotLow()).isTrue()
+        assertThat(constraints.requiresStorageNotLow()).isTrue()
+
+        BackupWorker.applyFrequency(context, BackupFrequency.DAILY)
+        shadowOf(Looper.getMainLooper()).idle()
+        val info =
+            WorkManager
+                .getInstance(context)
+                .getWorkInfosForUniqueWork(BackupWorker.WORK_NAME)
+                .get()
+                .single()
+        assertThat(info.constraints.requiresBatteryNotLow()).isTrue()
+        assertThat(info.constraints.requiresStorageNotLow()).isTrue()
+    }
+
+    @Test
+    fun `the manual request is expedited and carries the manual flag`() {
+        val request = BackupWorker.manualRequest()
+        assertThat(request.workSpec.expedited).isTrue()
+        assertThat(request.workSpec.input.getBoolean(BackupWorker.INPUT_MANUAL, false)).isTrue()
+    }
+
+    @Test
     fun `applyFrequency OFF schedules nothing and cancels existing work`() {
         BackupWorker.applyFrequency(context, BackupFrequency.OFF)
         shadowOf(Looper.getMainLooper()).idle()
@@ -322,8 +429,74 @@ class BackupWorkerTest {
 
             buildWorker().doWork()
 
-            val text = soleDocument(BackupFileNames.AUTO_MESSAGES_PREFIX)
+            val text = soleXml()
             assertThat(text).contains("FRESH-OTP-222222")
             assertThat(text).doesNotContain("STALE-OTP-111111")
         }
+
+    @Test
+    fun `a failing old-format file keeps the verified XML and is reported as failed with detail`() =
+        runBlocking {
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+            fakeStore.failWriteAfterBytes = 0
+            fakeStore.failWriteOf = { it.startsWith(BackupFileNames.AUTO_MESSAGES_PREFIX) }
+
+            val result = buildWorker(manual = true).doWork()
+
+            assertThat(result).isEqualTo(ListenableWorker.Result.success())
+            assertThat(xmlBackups()).hasSize(1)
+            assertThat(fakeStore.documents.keys.none { it.startsWith(BackupFileNames.AUTO_MESSAGES_PREFIX) }).isTrue()
+            val status = uiPrefs.lastBackupStatus.first()!!
+            assertThat(status.error).isEqualTo("LEGACY_JSON_FAILED")
+            assertThat(status.verified).isTrue()
+            assertThat(status.legacyJsonWritten).isFalse()
+            assertThat(status.lastSuccessAtMs).isEqualTo(status.atMs)
+        }
+
+    @Test
+    fun `a failed run keeps the time of the last success`() =
+        runBlocking {
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+            buildWorker(manual = true).doWork()
+            val good = uiPrefs.lastBackupStatus.first()!!
+            fakeStore.readTransform = { name, bytes -> if (name.endsWith(".xml.tmp")) bytes.copyOf(bytes.size - 50) else bytes }
+
+            buildWorker(manual = true).doWork()
+
+            val failed = uiPrefs.lastBackupStatus.first()!!
+            assertThat(failed.error).isEqualTo("VERIFY_FAILED")
+            assertThat(failed.lastSuccessAtMs).isEqualTo(good.atMs)
+            assertThat(failed.lastSuccessMessages).isEqualTo(1)
+        }
+
+    @Test
+    fun `after three system stops the scheduled run waits for the next schedule, and a recent stop backs off`() =
+        runBlocking {
+            uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
+            db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
+
+            uiPrefs.setBackupInterrupts(3, System.currentTimeMillis())
+            assertThat(buildWorker().doWork()).isEqualTo(ListenableWorker.Result.success())
+            assertThat(fakeStore.documents).isEmpty()
+            assertThat(uiPrefs.backupInterruptStreak()).isEqualTo(0)
+
+            uiPrefs.setBackupInterrupts(1, System.currentTimeMillis())
+            assertThat(buildWorker().doWork()).isEqualTo(ListenableWorker.Result.retry())
+            assertThat(fakeStore.documents).isEmpty()
+
+            // Once the wait is over the run goes ahead and a success clears the count.
+            uiPrefs.setBackupInterrupts(1, System.currentTimeMillis() - TimeUnit.HOURS.toMillis(2))
+            assertThat(buildWorker().doWork()).isEqualTo(ListenableWorker.Result.success())
+            assertThat(uiPrefs.backupInterruptStreak()).isEqualTo(0)
+        }
+
+    @Test
+    fun `the foreground service carries the dataSync type in the manifest and the worker`() {
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertThat(manifest).contains("android.permission.FOREGROUND_SERVICE_DATA_SYNC")
+        assertThat(manifest).contains("androidx.work.impl.foreground.SystemForegroundService")
+        assertThat(manifest).contains("android:foregroundServiceType=\"dataSync\"")
+        val info = runBlocking { buildWorker(manual = true).getForegroundInfo() }
+        assertThat(info.foregroundServiceType).isEqualTo(android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+    }
 }
