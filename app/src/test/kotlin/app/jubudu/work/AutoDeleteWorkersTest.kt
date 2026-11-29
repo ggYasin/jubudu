@@ -98,27 +98,30 @@ class AutoDeleteWorkersTest {
         systemSmsId = 100L + id,
     )
 
-    private fun <W : ListenableWorker> run(
-        clazz: Class<W>,
-        create: (Context, WorkerParameters) -> W,
-    ): ListenableWorker.Result =
+    private fun factory(create: (Context, WorkerParameters) -> ListenableWorker) =
+        object : WorkerFactory() {
+            override fun createWorker(
+                appContext: Context,
+                workerClassName: String,
+                workerParameters: WorkerParameters,
+            ): ListenableWorker = create(appContext, workerParameters)
+        }
+
+    private fun runOtp(): ListenableWorker.Result =
         runBlocking {
-            TestListenableWorkerBuilder<W>(context)
-                .setWorkerFactory(
-                    object : WorkerFactory() {
-                        override fun createWorker(
-                            appContext: Context,
-                            workerClassName: String,
-                            workerParameters: WorkerParameters,
-                        ): ListenableWorker = create(appContext, workerParameters)
-                    },
-                ).build()
+            TestListenableWorkerBuilder<OtpAutoDeleteWorker>(context)
+                .setWorkerFactory(factory { c, p -> OtpAutoDeleteWorker(c, p, db.messageDao(), repository, settings) })
+                .build()
                 .doWork()
         }
 
-    private fun runOtp() = run(OtpAutoDeleteWorker::class.java) { c, p -> OtpAutoDeleteWorker(c, p, db.messageDao(), repository, settings) }
-
-    private fun runPurge() = run(BinPurgeWorker::class.java) { c, p -> BinPurgeWorker(c, p, repository, settings) }
+    private fun runPurge(): ListenableWorker.Result =
+        runBlocking {
+            TestListenableWorkerBuilder<BinPurgeWorker>(context)
+                .setWorkerFactory(factory { c, p -> BinPurgeWorker(c, p, repository, settings) })
+                .build()
+                .doWork()
+        }
 
     @Test
     fun `a code restored from the bin is not binned again by the next run`() =
