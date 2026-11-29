@@ -40,6 +40,7 @@ class ThreadRekeyerEquivalenceTest {
     private fun populate(db: SupportSQLiteDatabase) {
         var thread = 1L
         var time = 1L
+
         fun insert(
             threadId: Long,
             sender: String,
