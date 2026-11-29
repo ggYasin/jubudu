@@ -21,6 +21,7 @@ import app.jubudu.domain.model.MerchantCategory
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.StartDestination
@@ -325,6 +326,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override suspend fun setMessageSortOrder(value: MessageSortOrder) = Unit
 
     override val recycleBinEnabled = MutableStateFlow(false)
+
+    override val binRetention = MutableStateFlow(BinRetention.DEFAULT)
+
+    override suspend fun setBinRetention(value: BinRetention) = Unit
 
     override val keepProviderMessages = MutableStateFlow(true)
 

@@ -126,6 +126,7 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("show_transaction_details"),
             SettingsBackupEntry.StringEntry("message_sort_order"),
             SettingsBackupEntry.BooleanEntry("recycle_bin_enabled"),
+            SettingsBackupEntry.StringEntry("bin_retention"),
             SettingsBackupEntry.BooleanEntry("mms_sending_enabled"),
             SettingsBackupEntry.BooleanEntry("delayed_send_enabled"),
             SettingsBackupEntry.StringEntry("delayed_send_delay"),

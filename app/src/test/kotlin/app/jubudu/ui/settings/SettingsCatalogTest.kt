@@ -168,6 +168,8 @@ class SettingsCatalogTest {
                 // block the way "Clear older OTPs" closes OTP - a maintenance
                 // ACTION after every preference, not a setting among them.
                 "Sort messages again",
+                // F4: recycle-bin retention, added at the end of the section.
+                "Keep deleted messages for",
             ).inOrder()
         assertThat(bySection["Appearance"])
             .containsExactly(

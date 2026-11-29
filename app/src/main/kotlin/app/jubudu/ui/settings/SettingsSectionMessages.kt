@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.prefs.BlockedKeywords
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.ui.components.SenderAvatar
@@ -187,6 +188,12 @@ internal fun SettingsContext.messagesRow(
             )
         }
 
+        SettingsItem.BIN_RETENTION -> {
+            row(section, title, binRetentionLabel(state.binRetention)) {
+                openDialog(SettingsDialog.BIN_RETENTION)
+            }
+        }
+
         SettingsItem.SORT_AGAIN -> {
             val sortSummary = stringResource(R.string.settings_sort_again_summary)
             SettingsRowEntry(section, title, sortSummary) {
@@ -301,6 +308,19 @@ internal fun SettingsContext.messagesDialogs(which: SettingsDialog) {
                 },
                 onDismiss = { dialog = null },
                 hint = stringResource(R.string.selection_action_order_drag_hint),
+            )
+        }
+
+        SettingsDialog.BIN_RETENTION -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_bin_retention),
+                options = BinRetention.entries.map { it to binRetentionLabel(it) },
+                selected = state.binRetention,
+                onSelect = {
+                    viewModel.setBinRetention(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
             )
         }
 
@@ -718,3 +738,12 @@ private fun selectionActionOrderSummary(ordered: List<MessageSelectionAction>): 
 
 @Composable
 private fun delayedSendDelayLabel(delay: DelayedSendDelay): String = stringResource(R.string.settings_delayed_send_seconds, delay.seconds)
+
+@Composable
+private fun binRetentionLabel(retention: BinRetention): String =
+    when (retention) {
+        BinRetention.DAYS_7 -> stringResource(R.string.settings_bin_retention_7)
+        BinRetention.DAYS_30 -> stringResource(R.string.settings_bin_retention_30)
+        BinRetention.DAYS_90 -> stringResource(R.string.settings_bin_retention_90)
+        BinRetention.FOREVER -> stringResource(R.string.settings_bin_retention_forever)
+    }

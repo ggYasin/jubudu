@@ -67,6 +67,7 @@ internal enum class SettingsDialog {
     FINANCE_CURRENCY,
     OTP_DELETE,
     DELAYED_SEND_DELAY,
+    BIN_RETENTION,
     MESSAGE_SORT_ORDER,
     SELECTION_ACTION_ORDER,
     OTP_SIZE,
@@ -632,7 +633,15 @@ private fun SettingsRowsHost(
     pendingOtpClear?.let { pending ->
         DeleteConfirmationDialog(
             title = stringResource(R.string.settings_clear_otp_confirm_title),
-            text = stringResource(R.string.settings_clear_otp_confirm_text, pending.count),
+            text =
+                stringResource(
+                    if (state.recycleBinEnabled) {
+                        R.string.settings_clear_otp_confirm_text_bin
+                    } else {
+                        R.string.settings_clear_otp_confirm_text
+                    },
+                    pending.count,
+                ),
             onConfirm = viewModel::confirmClearOtp,
             onDismiss = viewModel::dismissClearOtp,
         )

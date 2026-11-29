@@ -152,6 +152,10 @@ enum class SettingsItem(
     // tune, and the only Messages row with a confirmation dialog and a
     // progress banner.
     SORT_AGAIN(SettingsSection.MESSAGES, R.string.settings_sort_again),
+
+    // F4: how long the recycle bin keeps an entry. Added at the end of the
+    // block (house rule); it is the retention the Recycle bin row above names.
+    BIN_RETENTION(SettingsSection.MESSAGES, R.string.settings_bin_retention),
     // endregion
 
     // region Appearance

@@ -1,6 +1,7 @@
 package app.jubudu.work
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -17,6 +18,13 @@ object WorkScheduler {
             OtpAutoDeleteWorker.WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<OtpAutoDeleteWorker>(6, TimeUnit.HOURS).build(),
+        )
+        workManager.enqueueUniquePeriodicWork(
+            BinPurgeWorker.WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<BinPurgeWorker>(24, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+                .build(),
         )
         workManager.enqueueUniquePeriodicWork(
             BackupWorker.WORK_NAME,

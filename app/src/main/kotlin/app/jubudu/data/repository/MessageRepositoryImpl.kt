@@ -285,7 +285,14 @@ class MessageRepositoryImpl(
 
     override suspend fun delete(messageId: Long) = deleteMessages(listOf(messageId))
 
-    override suspend fun deleteMessages(ids: List<Long>) {
+    override suspend fun deleteMessages(ids: List<Long>) = deleteMessagesCore(ids, touchProvider = true)
+
+    override suspend fun deleteMessagesKeepingProvider(ids: List<Long>) = deleteMessagesCore(ids, touchProvider = false)
+
+    private suspend fun deleteMessagesCore(
+        ids: List<Long>,
+        touchProvider: Boolean,
+    ) {
         if (ids.isEmpty()) return
         val chunks = SqliteChunker.chunk(ids)
         // Collect provider ids and delete our rows atomically; the provider
@@ -304,7 +311,9 @@ class MessageRepositoryImpl(
                 chunks.forEach { messageDao.deleteByIds(it) }
                 collectedSystem to collectedThreads
             }
-        releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
+        // The keep-provider variant leaves the phone's copy alone, so the
+        // tombstones written above stay for good.
+        if (touchProvider) releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
         deleteAttachmentFiles(ids)
         // A deleted message is no longer "new": its OTP / transaction / scam
         // notifications go with it (this is what makes the OTP auto-delete
@@ -439,6 +448,31 @@ class MessageRepositoryImpl(
     override suspend fun commitStagedDelete(
         ids: List<Long>,
         toBin: Boolean,
+    ) = commitStagedDeleteCore(ids, toBin, touchProvider = true)
+
+    override suspend fun autoDeleteMessages(
+        ids: List<Long>,
+        toBin: Boolean,
+    ): Int {
+        val staged = stageDeleteMessages(ids)
+        commitStagedDeleteCore(staged, toBin, touchProvider = false)
+        return staged.size
+    }
+
+    override suspend fun clearOtpOlderThan(
+        cutoffMs: Long,
+        toBin: Boolean,
+    ): Int {
+        if (!toBin) return deleteOtpOlderThan(cutoffMs)
+        val staged = stageDeleteMessages(messageDao.idsOlderThan(Category.OTP, cutoffMs))
+        commitStagedDeleteCore(staged, toBin = true, touchProvider = true)
+        return staged.size
+    }
+
+    private suspend fun commitStagedDeleteCore(
+        ids: List<Long>,
+        toBin: Boolean,
+        touchProvider: Boolean,
     ) {
         if (ids.isEmpty()) return
         val chunks = SqliteChunker.chunk(ids)
@@ -451,7 +485,7 @@ class MessageRepositoryImpl(
         // read of the guard (the setting could flip between two reads).
         // Nothing pending with a claim (e.g. a repeated commit of an already
         // binned row) means there is no claim to release either.
-        val releaseClaims = systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
+        val releaseClaims = touchProvider && systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
         database.withTransaction {
             if (toBin && !releaseClaims) {
                 // The provider copy STAYS (delete guard on, not the default
@@ -515,7 +549,7 @@ class MessageRepositoryImpl(
 
     override suspend fun purgeExpiredBin(cutoffMs: Long): Int {
         val expired = messageDao.expiredBinIds(cutoffMs)
-        deleteMessages(expired)
+        deleteMessagesKeepingProvider(expired)
         return expired.size
     }
 

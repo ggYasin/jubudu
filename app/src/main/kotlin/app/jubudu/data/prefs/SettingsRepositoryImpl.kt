@@ -14,6 +14,7 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CurrencyCatalog
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -99,6 +100,13 @@ class SettingsRepositoryImpl(
 
     override suspend fun setRecycleBinEnabled(value: Boolean) {
         dataStore.edit { it[KEY_RECYCLE_BIN_ENABLED] = value }
+    }
+
+    override val binRetention: Flow<BinRetention> =
+        dataStore.data.map { it[KEY_BIN_RETENTION].toEnum(BinRetention.DEFAULT) }
+
+    override suspend fun setBinRetention(value: BinRetention) {
+        dataStore.edit { it[KEY_BIN_RETENTION] = value.name }
     }
 
     override val keepProviderMessages: Flow<Boolean> =
@@ -606,6 +614,7 @@ class SettingsRepositoryImpl(
         val KEY_SHOW_TRANSACTION_DETAILS = booleanPreferencesKey("show_transaction_details")
         val KEY_MESSAGE_SORT_ORDER = stringPreferencesKey("message_sort_order")
         val KEY_RECYCLE_BIN_ENABLED = booleanPreferencesKey("recycle_bin_enabled")
+        val KEY_BIN_RETENTION = stringPreferencesKey("bin_retention")
         val KEY_KEEP_PROVIDER_MESSAGES = booleanPreferencesKey("keep_provider_messages")
         val KEY_DELAYED_SEND_ENABLED = booleanPreferencesKey("delayed_send_enabled")
         val KEY_DELAYED_SEND_DELAY = stringPreferencesKey("delayed_send_delay")

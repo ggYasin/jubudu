@@ -746,12 +746,12 @@
     </plurals>
 
     <string name="settings_recycle_bin">Recycle bin</string>
-    <string name="settings_recycle_bin_summary_on">Deleted messages are kept here for 30 days. Tap to open.</string>
+    <string name="settings_recycle_bin_summary_on">Deleted messages are kept here for the period set below. Tap to open.</string>
     <string name="settings_recycle_bin_summary_off">Off - deleted messages are removed permanently. Tap to open.</string>
 
     <string name="bin_title">Recycle bin</string>
     <string name="bin_empty_title">Recycle bin is empty</string>
-    <string name="bin_empty_subtitle">Deleted messages rest here for 30 days before being removed forever</string>
+    <string name="bin_empty_subtitle">Deleted messages rest here until the retention period set in Settings ends</string>
     <string name="bin_restore">Restore</string>
     <string name="bin_delete_forever">Delete forever</string>
     <string name="bin_empty_bin">Empty bin</string>
@@ -782,17 +782,17 @@
 
     <!-- Bulk delete confirmations. Which body shows is decided in ONE place,
          ui/common/DeleteConfirmationText, from the recycle-bin setting:
-         with the bin on (the default) the rows rest in the bin for 30 days
+         with the bin on (the default) the rows rest in the bin for the chosen retention
          and can be restored, so the "permanent" wording would be false;
          with the bin off they are deleted outright, including from the
-         system SMS store. The "30 days" here must match
-         UndoManager.BIN_RETENTION_MS (DeleteConfirmationTextTest). -->
+         system SMS store. The wording is retention-neutral because the
+         retention is a setting (BinRetention). -->
     <string name="selection_delete_threads_title">Delete conversations?</string>
     <string name="selection_delete_threads_message">%1$d conversation(s) will be permanently deleted, including from the system SMS store. This can\'t be undone.</string>
-    <string name="selection_delete_threads_to_bin_message">%1$d conversation(s) will move to the recycle bin. You can restore them for 30 days; until then they are also gone from the phone\'s SMS store.</string>
+    <string name="selection_delete_threads_to_bin_message">%1$d conversation(s) will move to the recycle bin. You can restore them until the retention period set in Settings > Messages ends; until then they are also gone from the phone\'s SMS store.</string>
     <string name="selection_delete_messages_title">Delete messages?</string>
     <string name="selection_delete_messages_message">%1$d message(s) will be permanently deleted, including from the system SMS store. This can\'t be undone.</string>
-    <string name="selection_delete_messages_to_bin_message">%1$d message(s) will move to the recycle bin. You can restore them for 30 days; until then they are also gone from the phone\'s SMS store.</string>
+    <string name="selection_delete_messages_to_bin_message">%1$d message(s) will move to the recycle bin. You can restore them until the retention period set in Settings > Messages ends; until then they are also gone from the phone\'s SMS store.</string>
 
     <!-- Reply availability (RepliabilityText, GitHub #75). Each line says only
          what the app can know: a short code's acceptance is a guess ("may

@@ -23,6 +23,7 @@ import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -82,6 +83,8 @@ data class SettingsUiState(
     /** Recycle bin for deleted messages (30-day retention); default ON. */
     val recycleBinEnabled: Boolean = true,
     val keepProviderMessages: Boolean = true,
+    /** How long the recycle bin keeps entries (F4). */
+    val binRetention: BinRetention = BinRetention.DEFAULT,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -393,6 +396,8 @@ class SettingsViewModel
             val dateTapSwitchesCalendar: Boolean = true,
             /** Filled by the ninth combine stage (delete guard). */
             val keepProviderMessages: Boolean = true,
+            /** Filled by the tenth combine stage (F4). */
+            val binRetention: BinRetention = BinRetention.DEFAULT,
         )
 
         // region Notifications
@@ -453,6 +458,8 @@ class SettingsViewModel
                 appearance.copy(dateTapSwitchesCalendar = tapSwitches)
             }.combine(settings.keepProviderMessages) { appearance, keep ->
                 appearance.copy(keepProviderMessages = keep)
+            }.combine(settings.binRetention) { appearance, retention ->
+                appearance.copy(binRetention = retention)
             }
 
         // region Notifications
@@ -568,6 +575,7 @@ class SettingsViewModel
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
                     keepProviderMessages = appearanceState.keepProviderMessages,
+                    binRetention = appearanceState.binRetention,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -625,6 +633,8 @@ class SettingsViewModel
         fun setMessageSortOrder(value: MessageSortOrder) = launchIo { settings.setMessageSortOrder(value) }
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
+
+        fun setBinRetention(value: BinRetention) = launchIo { settings.setBinRetention(value) }
 
         fun setKeepProviderMessages(value: Boolean) = launchIo { settings.setKeepProviderMessages(value) }
 
@@ -1170,7 +1180,7 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val deleted = messageRepository.deleteOtpOlderThan(pending.cutoffMs)
+                    val deleted = messageRepository.clearOtpOlderThan(pending.cutoffMs, toBin = settings.recycleBinEnabled.first())
                     events.emit(SettingsEvent.OtpCleared(deleted))
                 } finally {
                     busy.value = false

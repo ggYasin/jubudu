@@ -14,6 +14,7 @@ import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.StartDestination
@@ -68,6 +69,12 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setRecycleBinEnabled(value: Boolean) {
         recycleBinEnabled.value = value
+    }
+
+    override val binRetention = MutableStateFlow(BinRetention.DEFAULT)
+
+    override suspend fun setBinRetention(value: BinRetention) {
+        binRetention.value = value
     }
 
     override val keepProviderMessages = MutableStateFlow(true)

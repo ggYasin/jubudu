@@ -11,7 +11,7 @@ import app.jubudu.R
  * Every delete those screens offer is staged through
  * [app.jubudu.data.repository.UndoManager] and committed with
  * `toBin = recycleBinEnabled()`. With the bin ON (the default) the rows rest
- * in the bin for [app.jubudu.data.repository.UndoManager.BIN_RETENTION_MS]
+ * in the bin for the chosen [app.jubudu.domain.model.BinRetention]
  * and can be restored, so telling the user the delete "can't be undone" is
  * false; the provider copy IS removed at commit (a restore writes a fresh
  * one), so the bin wording still says the message leaves the phone's SMS
@@ -20,8 +20,8 @@ import app.jubudu.R
  *
  * Deliberately NOT routed through here: the bin's own Delete forever / Empty
  * bin dialogs (they act on the bin, so they really are permanent), the
- * Settings OTP clear (`MessageRepository.deleteOtpOlderThan` hard-deletes,
- * bypassing the bin) and the Alerts "Clear older" (reminder rows, deleted
+ * Settings OTP clear (it has its own bin-aware wording,
+ * `settings_clear_otp_confirm_text_bin`) and the Alerts "Clear older" (reminder rows, deleted
  * outright). Each of those keeps its permanent wording on purpose.
  */
 object DeleteConfirmationText {

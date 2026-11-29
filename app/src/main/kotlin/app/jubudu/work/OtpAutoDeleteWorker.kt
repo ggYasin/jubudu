@@ -33,10 +33,12 @@ class OtpAutoDeleteWorker
             val cutoff = cutoffFor(policy, System.currentTimeMillis()) ?: return Result.success()
             val stale = messageDao.messagesOlderThan(Category.OTP, cutoff)
             if (stale.isNotEmpty()) {
-                // Through the repository: its hard delete also tombstones the
-                // provider rows the delete guard keeps, so the catch-up import
-                // cannot bring an auto-deleted code back.
-                messageRepository.deleteMessages(stale.map { it.id })
+                // Automatic path: to the recycle bin when it is on (restorable
+                // until the retention ends), a hard delete otherwise - and in
+                // both cases the phone's own copy is left alone whatever the
+                // delete guard says. The repository tombstones the kept
+                // provider rows so the catch-up import cannot bring a code back.
+                messageRepository.autoDeleteMessages(stale.map { it.id }, toBin = settingsRepository.recycleBinEnabled.first())
             }
             return Result.success()
         }
