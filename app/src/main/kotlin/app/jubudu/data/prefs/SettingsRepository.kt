@@ -22,10 +22,14 @@ import kotlinx.coroutines.flow.Flow
 
 /** User settings backed by Preferences DataStore. */
 interface SettingsRepository {
+    // region Appearance
     val theme: Flow<ThemeMode>
 
     suspend fun setTheme(value: ThemeMode)
 
+    // endregion
+
+    // region Otp
     val otpAutoCopy: Flow<Boolean>
 
     suspend fun setOtpAutoCopy(value: Boolean)
@@ -37,6 +41,10 @@ interface SettingsRepository {
     val otpDisplaySize: Flow<OtpDisplaySize>
 
     suspend fun setOtpDisplaySize(value: OtpDisplaySize)
+
+    // endregion
+
+    // region Messages
 
     /** Show the parsed extraction card under tapped messages in a conversation. */
     val showTransactionDetails: Flow<Boolean>
@@ -62,6 +70,10 @@ interface SettingsRepository {
 
     suspend fun setRecycleBinEnabled(value: Boolean)
 
+    // endregion
+
+    // region Finance
+
     /**
      * Privacy gate for the Finance tab: when false, balances (account
      * balances, card outstanding, the month summary) are masked until the
@@ -74,6 +86,10 @@ interface SettingsRepository {
     val showBalance: Flow<Boolean>
 
     suspend fun setShowBalance(value: Boolean)
+
+    // endregion
+
+    // region Messages
 
     /**
      * Delayed sending (GitHub #40): when ON, a plain Send waits
@@ -112,9 +128,14 @@ interface SettingsRepository {
 
     suspend fun setMmsSendingEnabled(value: Boolean)
 
+    // endregion
+
+    // region Signature
     val signature: Flow<String>
 
     suspend fun setSignature(value: String)
+
+    // endregion
 
     val onboardingComplete: Flow<Boolean>
 
@@ -125,15 +146,30 @@ interface SettingsRepository {
 
     suspend fun setScheduleSendTipShown(value: Boolean)
 
+    // region Appearance
+
     /** Show contact photos and sender brand marks instead of plain icon/monogram avatars. */
     val showRichAvatars: Flow<Boolean>
 
     suspend fun setShowRichAvatars(value: Boolean)
 
+    // endregion
+
+    // region Notifications
+
     /** Action buttons attached to message notifications (Android shows at most 3). */
     val notificationActions: Flow<Set<NotificationAction>>
 
     suspend fun setNotificationActions(value: Set<NotificationAction>)
+
+    // endregion
+
+    // region Inbox
+
+    /** Master switch for row swipe actions; the per-side settings are kept while off. */
+    val swipeActionsEnabled: Flow<Boolean>
+
+    suspend fun setSwipeActionsEnabled(value: Boolean)
 
     /** Action for a left-to-right (start) swipe on an inbox row. */
     val swipeActionStart: Flow<SwipeAction>
@@ -150,10 +186,16 @@ interface SettingsRepository {
 
     suspend fun setSwipeDeadZone(value: SwipeDeadZone)
 
+    // endregion
+
+    // region Startup
+
     /** Bottom destination the app opens on. */
     val defaultDestination: Flow<StartDestination>
 
     suspend fun setDefaultDestination(value: StartDestination)
+
+    // endregion
 
     /**
      * Which top-level sections (bottom-navigation tabs) are shown. Read as
@@ -166,16 +208,31 @@ interface SettingsRepository {
      */
     val enabledSections: Flow<EnabledSections>
 
+    // region Inbox
     suspend fun setInboxSectionEnabled(value: Boolean)
 
+    // endregion
+
+    // region Finance
     suspend fun setFinanceSectionEnabled(value: Boolean)
 
+    // endregion
+
+    // region Alerts
     suspend fun setAlertsSectionEnabled(value: Boolean)
+
+    // endregion
+
+    // region Inbox
 
     /** Inbox category filter applied at startup; null means All. */
     val defaultInboxFilter: Flow<Category?>
 
     suspend fun setDefaultInboxFilter(value: Category?)
+
+    // endregion
+
+    // region Finance
 
     /**
      * Finance pill the Finance screen opens on (Settings → Finance →
@@ -201,10 +258,18 @@ interface SettingsRepository {
 
     suspend fun setFinanceCurrency(value: String?)
 
+    // endregion
+
+    // region Notifications
+
     /** Show a parsed amount in transaction notifications instead of the raw message. */
     val transactionNotifications: Flow<Boolean>
 
     suspend fun setTransactionNotifications(value: Boolean)
+
+    // endregion
+
+    // region Messages
 
     /**
      * Publish pinned and recent conversations as launcher shortcuts (long-
@@ -240,6 +305,10 @@ interface SettingsRepository {
 
     suspend fun setDirectCall(value: Boolean)
 
+    // endregion
+
+    // region Appearance
+
     /** Backing plate drawn behind bundled sender logos. */
     val logoBackground: Flow<LogoBackground>
 
@@ -263,6 +332,10 @@ interface SettingsRepository {
 
     suspend fun setTimeFormat(value: TimeFormat)
 
+    // endregion
+
+    // region Otp
+
     /**
      * Id of the newest OTP message the user has handled (copied or dismissed)
      * from the inbox banner; 0 when none. Message ids are monotonically
@@ -273,6 +346,10 @@ interface SettingsRepository {
     val handledOtpMessageId: Flow<Long>
 
     suspend fun setHandledOtpMessageId(value: Long)
+
+    // endregion
+
+    // region Inbox
 
     /**
      * User-chosen order of the Inbox pills. Always emits every [InboxPill]
@@ -309,6 +386,10 @@ interface SettingsRepository {
 
     suspend fun setInboxUnreadToggle(value: Boolean)
 
+    // endregion
+
+    // region Finance
+
     /** User-chosen order of the Finance pills; same guarantees as [inboxPillOrder]. */
     val financePillOrder: Flow<List<FinanceTab>>
 
@@ -323,6 +404,10 @@ interface SettingsRepository {
     val financeHiddenPills: Flow<Set<FinanceTab>>
 
     suspend fun setFinanceHiddenPills(value: Set<FinanceTab>)
+
+    // endregion
+
+    // region Messages
 
     /**
      * Keywords whose presence in an incoming message body (case-insensitive
@@ -365,6 +450,10 @@ interface SettingsRepository {
 
     suspend fun setMutedSenders(value: Set<String>)
 
+    // endregion
+
+    // region Alerts
+
     /**
      * User-chosen order of the Alerts filter pills; same guarantees as
      * [inboxPillOrder]. Persisted as enum names, so [AlertFilter] staying in
@@ -383,6 +472,10 @@ interface SettingsRepository {
     val alertsHiddenPills: Flow<Set<AlertFilter>>
 
     suspend fun setAlertsHiddenPills(value: Set<AlertFilter>)
+
+    // endregion
+
+    // region Messages
 
     /**
      * User-chosen order of the conversation selection-bar actions (issue
@@ -409,4 +502,11 @@ interface SettingsRepository {
     val lastSortedVersionCode: Flow<Int>
 
     suspend fun setLastSortedVersionCode(value: Int)
+    // endregion
+
+    // region Persian
+    // endregion
+
+    // region Codes
+    // endregion
 }

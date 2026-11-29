@@ -2,6 +2,7 @@ package app.jubudu.ui.navigation
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.jubudu.testing.SettingsScreenSources
 import app.jubudu.ui.settings.SettingsItem
 import app.jubudu.ui.settings.SettingsSection
 import app.jubudu.ui.settings.filterSettingsRows
@@ -174,7 +175,7 @@ class SettingsNestedSearchTest {
 
     @Test
     fun `the root screen sends a tapped nested hit to its sub-screen, and the shell routes it with the highlight`() {
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
         val shell = source("ui/navigation/JubuduApp.kt")
 
         // A nested search result is a navigation row that asks for its
@@ -197,7 +198,7 @@ class SettingsNestedSearchTest {
 
     @Test
     fun `the sub-screen flashes exactly the highlighted row - the same wash and timing as before`() {
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
         val subScreen = settings.substringAfter("fun SettingsSectionScreen(").substringBefore("fun searchSettingsRows(")
         assertWithMessage("the sub-screen must show its own section's rows only")
             .that(subScreen)

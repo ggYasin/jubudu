@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.R
 import app.jubudu.domain.model.EnabledSections
+import app.jubudu.testing.SettingsScreenSources
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
@@ -199,6 +200,8 @@ class SettingsCatalogTest {
                 "Visible pills",
                 "Unread switch",
                 "Default inbox filter",
+                // Master switch for the swipe rows below it (F18).
+                "Swipe actions",
                 "Swipe right action",
                 "Swipe left action",
                 // Directly under the two swipe-action rows it refines: the
@@ -360,10 +363,12 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // F18: master switch for the swipe rows.
+                "Swipe actions",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 30 additions = 62 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
@@ -464,10 +469,7 @@ class SettingsCatalogTest {
         // the summary names the consequence - placed immediately, no
         // confirmation - so nobody opts in by accident.
         val screen =
-            File(
-                listOf("src/main/kotlin/app/jubudu", "app/src/main/kotlin/app/jubudu").first { File(it).isDirectory },
-                "ui/settings/SettingsScreen.kt",
-            ).readText()
+            SettingsScreenSources.text()
         assertThat(screen).contains("DirectCallNestedSwitch(checked = directCall, onToggle = onDirectCall)")
         assertThat(screen).contains("onDirectCall = setDirectCall")
         val summary = context.getString(R.string.settings_direct_call_summary)
@@ -510,11 +512,8 @@ class SettingsCatalogTest {
         assertThat(summary).isNotEqualTo(title(SettingsItem.STAR_ON_GITHUB))
         // One URL, shared with About > Source code, so the two can never drift.
         val screen =
-            File(
-                listOf("src/main/kotlin/app/jubudu", "app/src/main/kotlin/app/jubudu").first { File(it).isDirectory },
-                "ui/settings/SettingsScreen.kt",
-            ).readText()
-        val starBranch = screen.substringAfter("SettingsItem.STAR_ON_GITHUB ->").substringBefore("SettingsItem.PERMISSIONS ->")
+            SettingsScreenSources.text()
+        val starBranch = SettingsScreenSources.between(screen, "SettingsItem.STAR_ON_GITHUB ->", "else -> {")
         assertThat(starBranch).contains("R.string.url_source_code")
         assertThat(starBranch).contains("onOpenLink(url)")
         assertThat(starBranch).doesNotContain("https://")
@@ -694,7 +693,7 @@ class SettingsCatalogTest {
 
     @Test
     fun `the screen takes every top-level icon from the catalog and renders it decoratively`() {
-        val screen = File(sourceRoot, "ui/settings/SettingsScreen.kt").readText()
+        val screen = SettingsScreenSources.text()
         val catalog = File(sourceRoot, "ui/settings/SettingsCatalog.kt").readText()
 
         // The screen never names a section icon itself: none of the glyphs

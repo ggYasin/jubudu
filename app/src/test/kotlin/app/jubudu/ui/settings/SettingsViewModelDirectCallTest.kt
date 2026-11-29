@@ -18,6 +18,7 @@ import app.jubudu.data.rules.RuleImporter
 import app.jubudu.testing.FakeMessageRepository
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.InMemoryPreferencesDataStore
+import app.jubudu.testing.SettingsScreenSources
 import app.jubudu.testing.ViewModelDatabaseFixture
 import app.jubudu.ui.common.UiPrefs
 import app.jubudu.ui.composemsg.ContactSuggestions
@@ -41,7 +42,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import java.io.File
 
 /**
  * The Direct call toggle's permission contract, on the REAL
@@ -224,10 +224,7 @@ class SettingsViewModelDirectCallTest {
     @Test
     fun `the permission-result callback asks for ON so the ViewModel's grant check decides and explains`() {
         val screen =
-            File(
-                listOf("src/main/kotlin/app/jubudu", "app/src/main/kotlin/app/jubudu").first { File(it).isDirectory },
-                "ui/settings/SettingsScreen.kt",
-            ).readText()
+            SettingsScreenSources.text()
         val launcher =
             screen
                 .substringAfter("rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())")

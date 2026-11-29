@@ -9,6 +9,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
+# Incoming-SMS check: real and injected message reach the pipeline.
+bash scripts/ci/emulator_sms_test.sh
+
 if [ -d app/src/androidTest ]; then
   mkdir -p build/emulator
   adb logcat -c

@@ -44,6 +44,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -165,6 +167,8 @@ data class InboxUiState(
     val latestOtp: LatestOtp? = null,
     val richAvatars: Boolean = true,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
+    /** Master switch: when false rows ignore horizontal drags entirely. */
+    val swipeActionsEnabled: Boolean = true,
     val swipeStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
@@ -197,6 +201,22 @@ data class InboxUiState(
     /** Whether [item]'s sender is muted (same normalization as the gate). */
     fun isMuted(item: InboxItem): Boolean = MutedSenderGate.matches(mutedSenders, item.message.sender)
 }
+
+/** The "Mark all as read" confirmation: which pill, and how many conversations it would change. */
+data class MarkAllReadPrompt(
+    val pill: InboxPill,
+    val conversations: Int,
+)
+
+/** A pill was just hidden from the chip row; the snackbar offers Undo. */
+data class PillHiddenEvent(
+    val pill: InboxPill,
+)
+
+/** One-shot outcome of a pill's "Mark all as read": how many conversations were marked (0 = nothing unread). */
+data class MarkAllReadResult(
+    val conversations: Int,
+)
 
 /** One-shot outcome of a mute toggle, surfaced as a snackbar so the change is never silent. */
 data class MuteUiEvent(
@@ -245,6 +265,19 @@ class InboxViewModel
         /** One-shot mute/unmute confirmations (the change must be visible, not just silent). */
         private val muteEvents = Channel<MuteUiEvent>(Channel.BUFFERED)
         val muteEventFlow: Flow<MuteUiEvent> = muteEvents.receiveAsFlow()
+
+        /** One-shot "Marked N conversations as read" snackbar requests. */
+        private val markAllReadEvents = Channel<MarkAllReadResult>(Channel.BUFFERED)
+        val markAllReadEventFlow: Flow<MarkAllReadResult> = markAllReadEvents.receiveAsFlow()
+
+        /** One-shot "Category hidden" snackbar requests (with Undo). */
+        private val pillHiddenEvents = Channel<PillHiddenEvent>(Channel.BUFFERED)
+        val pillHiddenEventFlow: Flow<PillHiddenEvent> = pillHiddenEvents.receiveAsFlow()
+
+        private val markAllReadPromptState = MutableStateFlow<MarkAllReadPrompt?>(null)
+
+        /** Non-null while the "Mark all as read" confirmation dialog is open. */
+        val markAllReadPrompt: StateFlow<MarkAllReadPrompt?> = markAllReadPromptState.asStateFlow()
 
         /**
          * The PagingSource the running pager is currently loading from, so a
@@ -404,6 +437,7 @@ class InboxViewModel
             /** Filled by the later combine stages (combine() maxes out at 5 flows). */
             val swipeDeadZone: SwipeDeadZone = SwipeDeadZone.DEFAULT,
             val showUnreadToggle: Boolean = true,
+            val swipeActionsEnabled: Boolean = true,
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
         )
@@ -418,6 +452,7 @@ class InboxViewModel
             ) { rich, otpSize, start, end, pills -> Chrome(rich, otpSize, start, end, pills) }
                 .combine(settings.swipeDeadZone) { chrome, zone -> chrome.copy(swipeDeadZone = zone) }
                 .combine(settings.inboxUnreadToggle) { chrome, shown -> chrome.copy(showUnreadToggle = shown) }
+                .combine(settings.swipeActionsEnabled) { chrome, on -> chrome.copy(swipeActionsEnabled = on) }
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
 
@@ -436,6 +471,7 @@ class InboxViewModel
                     latestOtp = otp,
                     richAvatars = chromeState.richAvatars,
                     otpDisplaySize = chromeState.otpDisplaySize,
+                    swipeActionsEnabled = chromeState.swipeActionsEnabled,
                     swipeStart = chromeState.swipeStart,
                     swipeEnd = chromeState.swipeEnd,
                     swipeDeadZone = chromeState.swipeDeadZone,
@@ -454,6 +490,62 @@ class InboxViewModel
             // The chips are gated on the loaded state, so this cannot run on
             // the null placeholder; the fallback only keeps the type honest.
             filter.update { (it ?: InboxFilterState()).selectPill(pill) }
+        }
+
+        /**
+         * First half of a pill's "Mark all as read" (long-press menu): counts
+         * the conversations it would change and opens the confirmation. With
+         * nothing unread there is nothing to confirm, so no prompt opens.
+         */
+        fun requestMarkAllRead(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                val count = messageRepository.unreadConversationCount(pill.category)
+                if (count > 0) {
+                    markAllReadPromptState.value = MarkAllReadPrompt(pill, count)
+                } else {
+                    // Never a silent no-op: a count of 0 is announced ("Nothing unread").
+                    markAllReadEvents.send(MarkAllReadResult(0))
+                }
+            }
+        }
+
+        /**
+         * How many conversations "Mark all as read" would change for [pill]:
+         * the SAME query the action runs (not the badge, which counts only
+         * conversations whose newest message is unread). Evaluated when the
+         * chip's menu opens to enable or disable the entry.
+         */
+        suspend fun markableConversations(pill: InboxPill): Int = messageRepository.unreadConversationCount(pill.category)
+
+        fun dismissMarkAllRead() {
+            markAllReadPromptState.value = null
+        }
+
+        /** Second half: marks the confirmed pill's conversations read and announces the count. */
+        fun confirmMarkAllRead() {
+            val prompt = markAllReadPromptState.value ?: return
+            markAllReadPromptState.value = null
+            viewModelScope.launch(ioDispatcher) {
+                // Not cancellable halfway: the Room update and the provider /
+                // notification follow-up are one logical operation.
+                val marked = withContext(NonCancellable) { messageRepository.markCategoryRead(prompt.pill.category) }
+                markAllReadEvents.send(MarkAllReadResult(marked))
+            }
+        }
+
+        /** "Hide this category": the same hidden-pills setting Settings edits. */
+        fun hidePill(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                settings.setInboxHiddenPills(settings.inboxHiddenPills.first() + pill)
+                pillHiddenEvents.send(PillHiddenEvent(pill))
+            }
+        }
+
+        /** Undo of [hidePill]: removes the pill from the hidden set again. */
+        fun unhidePill(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                settings.setInboxHiddenPills(settings.inboxHiddenPills.first() - pill)
+            }
         }
 
         /**
