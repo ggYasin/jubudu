@@ -130,7 +130,7 @@ object ExtrasBuilder {
         m: MessageEntity,
         attachments: List<AttachmentEntity> = emptyList(),
         isMms: Boolean = false,
-        userCategory: String? = null,
+        userCategory: String? = m.userCategory?.name,
     ): MessageExtras? {
         if (m.deliveryStatus == app.jubudu.data.db.DeliveryStatus.SCHEDULED) {
             val scheduledAt = m.scheduledAt ?: m.timestamp
