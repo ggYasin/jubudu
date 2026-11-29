@@ -51,6 +51,11 @@ class IncomingSmsPipelineConventionTest {
                 "incomingMessageRouter",
                 "telephonyWriter",
                 "reminderAlarmScheduler",
+                "TelephonyWriter",
+                "ReminderAlarmScheduler",
+                "IncomingMessageRouter",
+                "MessageDao",
+                "writeProvider",
             )
         for (name in forbidden) {
             assertWithMessage("SmsReceiver must not use $name").that(src).doesNotContain(name)
