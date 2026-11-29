@@ -74,9 +74,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
-// Pattern only - a user-facing due date, rendered in the display locale per
-// call (withLocale), so the month name follows the app language.
-
 /** Alerts: upcoming bill/payment reminder cards plus a collapsible past section. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -130,7 +130,7 @@ class ClockFormatContractTest {
             // Either the view model resolved Strings against the preference,
             // or the composable reads them from LocalTimeFormat.
             val resolved =
-                Regex("""RelativeTime\.Strings\.from\(\w+, \w+(\.value)?(, \w+(\.value)?)?\)""").containsMatchIn(text) ||
+                Regex("""RelativeTime\.Strings\.from\(\w+, \w+(\.value)?, \w+(\.value)?\)""").containsMatchIn(text) ||
                     text.contains("rememberRelativeTimeStrings()")
             assertThat(resolved).isTrue()
             // Never a Strings built without the preference.
@@ -156,8 +156,10 @@ class ClockFormatContractTest {
         // Scheduled-for line and the revealed metadata line.
         assertThat(Regex("""val is24Hour = rememberIs24Hour\(\)""").findAll(conversation).count()).isEqualTo(2)
         // The remembered label is keyed on the flag, so a change repaints it.
-        assertThat(conversation).contains("remember(item.id, locale, is24Hour, calendar) {")
-        assertThat(conversation).contains("MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale, calendar = calendar)")
+        assertThat(
+            Regex("""remember\(item\.id, locale, is24Hour, calendar\) \{\s*MessageMetadata\.timestampLabel\(item\.timestamp, is24Hour, locale = locale, calendar = calendar\)""")
+                .containsMatchIn(conversation),
+        ).isTrue()
         assertThat(source("ui/conversation/MessageDetailsDialog.kt")).contains("val is24Hour = rememberIs24Hour()")
         assertThat(source("ui/components/ScheduleTimePicker.kt")).contains("rememberTimePickerState(is24Hour = rememberIs24Hour())")
         // MessageMetadata keeps its pure is24Hour parameter and delegates the clock.

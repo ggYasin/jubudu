@@ -60,9 +60,6 @@ import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.theme.LocalSemanticAmountColors
 import kotlinx.coroutines.launch
 
-// Pattern only - a user-facing month header, rendered in the display locale
-// per call (withLocale), so the month name follows the app language.
-
 /** Account detail: chart, direction filter, monthly groups and expandable rows. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

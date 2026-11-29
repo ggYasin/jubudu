@@ -32,6 +32,24 @@ object AppCalendar {
     private val monthYearFormat = DateTimeFormatter.ofPattern("MMMM yyyy")
     private val monthFormat = DateTimeFormatter.ofPattern("MMM")
 
+    /** U+2068 FIRST STRONG ISOLATE: the text inside takes the direction of its first strong letter. */
+    const val FSI = '\u2068'
+
+    /** U+2069 POP DIRECTIONAL ISOLATE: closes [FSI]. */
+    const val PDI = '\u2069'
+
+    /**
+     * Wraps a Shamsi date that contains Persian letters in a first-strong isolate. Without it the bidi algorithm
+     * reorders the date inside English text ("Due 8 Azar" with Persian script comes out as day, year, month) and
+     * pulls a following clock time into the date's run. The isolate's direction comes from the month name (the
+     * first strong letter, digits are neutral), so the date reads right to left as a Persian reader expects, as one
+     * unit, and the surrounding English keeps its own order. Latin month names need no mark.
+     */
+    internal fun isolate(
+        text: String,
+        style: CalendarStyle,
+    ): String = if (style.isShamsi && style.shamsiOptions.persianNames) "$FSI$text$PDI" else text
+
     /** Weekday name ("Tue"); calendar-neutral, so no style. */
     fun weekday(
         date: TemporalAccessor,
@@ -43,7 +61,12 @@ object AppCalendar {
         date: LocalDate,
         style: CalendarStyle,
         locale: Locale,
-    ): String = if (style.isShamsi) ShamsiText.dayMonth(date, style.shamsiOptions) else dayMonthFormat.withLocale(locale).format(date)
+    ): String =
+        if (style.isShamsi) {
+            isolate(ShamsiText.dayMonth(date, style.shamsiOptions), style)
+        } else {
+            dayMonthFormat.withLocale(locale).format(date)
+        }
 
     /** "12 Mar 2026" / "10 Aban 1405". */
     fun dayMonthYear(
@@ -52,7 +75,7 @@ object AppCalendar {
         locale: Locale,
     ): String =
         if (style.isShamsi) {
-            ShamsiText.dayMonthYear(date, style.shamsiOptions)
+            isolate(ShamsiText.dayMonthYear(date, style.shamsiOptions), style)
         } else {
             dayMonthYearFormat.withLocale(locale).format(date)
         }
@@ -64,7 +87,7 @@ object AppCalendar {
         locale: Locale,
     ): String =
         if (style.isShamsi) {
-            ShamsiText.dayMonthYear(date, style.shamsiOptions)
+            isolate(ShamsiText.dayMonthYear(date, style.shamsiOptions), style)
         } else {
             fullDateFormat.withLocale(locale).format(date)
         }
@@ -78,7 +101,7 @@ object AppCalendar {
         if (style.isShamsi) {
             val o = style.shamsiOptions
             val year = month.year.toString().let { if (o.persianDigits) ShamsiText.toPersianDigits(it) else it }
-            "${ShamsiText.monthName(month.monthValue, o.persianNames)} $year"
+            isolate("${ShamsiText.monthName(month.monthValue, o.persianNames)} $year", style)
         } else {
             monthYearFormat.withLocale(locale).format(month.atDay(1))
         }
@@ -90,7 +113,7 @@ object AppCalendar {
         locale: Locale,
     ): String =
         if (style.isShamsi) {
-            ShamsiText.monthName(month.monthValue, style.shamsiOptions.persianNames)
+            isolate(ShamsiText.monthName(month.monthValue, style.shamsiOptions.persianNames), style)
         } else {
             monthFormat.withLocale(locale).format(month.atDay(1))
         }
