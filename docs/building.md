@@ -1,6 +1,6 @@
 # Building Jubudu
 
-Requirements: JDK 17+ and the Android SDK (compileSdk 35). The Android Gradle
+Requirements: JDK 17 and the Android SDK (compileSdk 35). The Android Gradle
 plugin (9.x, with its built-in Kotlin support) also needs SDK build-tools
 36.0.0; Gradle installs it on first build if the SDK manager's licences are
 accepted.
