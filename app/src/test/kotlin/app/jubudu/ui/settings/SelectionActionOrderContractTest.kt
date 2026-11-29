@@ -101,10 +101,16 @@ class SelectionActionOrderContractTest {
         val messagesRows = SettingsItem.entries.filter { it.section == SettingsSection.MESSAGES }
         assertThat(messagesRows.indexOf(SettingsItem.SELECTION_ACTION_ORDER))
             .isEqualTo(messagesRows.indexOf(SettingsItem.MESSAGE_SORT_ORDER) + 1)
-        // Only the Direct call toggle (what the Call button does) and then
-        // the Sort messages again action, which closes the section, follow it.
-        assertThat(messagesRows.takeLast(3))
-            .containsExactly(SettingsItem.SELECTION_ACTION_ORDER, SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
+        // Only the Direct call toggle (what the Call button does), the Sort
+        // messages again action and then the delete-guard toggle (appended at
+        // the end of the section per the settings house rule) follow it.
+        assertThat(messagesRows.takeLast(4))
+            .containsExactly(
+                SettingsItem.SELECTION_ACTION_ORDER,
+                SettingsItem.DIRECT_CALL,
+                SettingsItem.SORT_AGAIN,
+                SettingsItem.KEEP_PROVIDER_MESSAGES,
+            )
             .inOrder()
         // Searchability (needs resources) is pinned in SettingsCatalogTest.
         // The row opens the dialog and summarises the inline trio.
