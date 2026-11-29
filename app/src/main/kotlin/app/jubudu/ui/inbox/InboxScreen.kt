@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,8 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -73,12 +76,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -112,6 +119,7 @@ import app.jubudu.ui.components.SwipeableMessageItem
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.awaitingFirstPage
 import app.jubudu.ui.components.defaultLabel
+import app.jubudu.ui.components.labelRes
 import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions
 import app.jubudu.ui.rules.SenderRuleDialog
@@ -192,6 +200,38 @@ fun InboxScreen(
                 message = if (event.muted) mutedMessage else unmutedMessage,
                 duration = SnackbarDuration.Short,
             )
+        }
+    }
+
+    // Long-press menu "Mark all as read": the count snackbar, then the dialog below.
+    val markAllReadPrompt by viewModel.markAllReadPrompt.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        viewModel.markAllReadEventFlow.collect { result ->
+            snackbarHostState.showSnackbar(
+                message =
+                    if (result.conversations == 0) {
+                        resources.getString(R.string.category_menu_nothing_unread)
+                    } else {
+                        resources.getQuantityString(
+                            R.plurals.category_menu_marked_read,
+                            result.conversations,
+                            result.conversations,
+                        )
+                    },
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
+    val categoryHiddenMessage = stringResource(R.string.category_menu_hidden)
+    LaunchedEffect(Unit) {
+        viewModel.pillHiddenEventFlow.collect { event ->
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = categoryHiddenMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.unhidePill(event.pill)
         }
     }
 
@@ -470,6 +510,9 @@ fun InboxScreen(
                                 unreadCounts = state.unreadCounts,
                                 pills = state.pills,
                                 onSelectPill = viewModel::selectPill,
+                                onMarkAllRead = viewModel::requestMarkAllRead,
+                                markableConversations = viewModel::markableConversations,
+                                onHidePill = viewModel::hidePill,
                             )
                         }
                     }
@@ -548,6 +591,31 @@ fun InboxScreen(
                 }
             }
         }
+    }
+
+    markAllReadPrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissMarkAllRead,
+            title = { Text(stringResource(R.string.category_menu_mark_all_read_title)) },
+            text = {
+                Text(
+                    resources.getQuantityString(
+                        R.plurals.category_menu_mark_all_read_body,
+                        prompt.conversations,
+                        stringResource(prompt.pill.labelRes()),
+                        prompt.conversations,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmMarkAllRead) {
+                    Text(stringResource(R.string.category_menu_mark_all_read_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissMarkAllRead) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     if (confirmDelete) {
@@ -892,24 +960,83 @@ private fun FilterChipRow(
     unreadCounts: Map<Category, Int>,
     pills: InboxPillConfig,
     onSelectPill: (InboxPill) -> Unit,
+    onMarkAllRead: (InboxPill) -> Unit,
+    markableConversations: suspend (InboxPill) -> Int,
+    onHidePill: (InboxPill) -> Unit,
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(pills.visible, key = { it.name }) { pill ->
-            val count = pill.category?.let { unreadCounts[it] } ?: 0
-            FilterChip(
-                selected = filter.pill == pill,
-                onClick = { onSelectPill(pill) },
-                label = { Text(pill.defaultLabel()) },
-                trailingIcon =
-                    if (count > 0) {
-                        { Badge { Text(count.toString()) } }
-                    } else {
-                        null
-                    },
-            )
+            val count = unreadCounts[pill.category] ?: 0
+            var menuOpen by remember { mutableStateOf(false) }
+            // Menu entry enablement comes from the SAME query the action runs,
+            // evaluated when the menu opens - not from the badge, which only
+            // counts conversations whose newest message is unread.
+            var markable by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(menuOpen) { if (menuOpen) markable = markableConversations(pill) }
+            // Long-press opens the category menu; a plain tap still selects
+            // the pill. FilterChip swallows its own press events, so a
+            // transparent overlay owns tap AND long-press for pointer input
+            // (sharing the chip's interaction source, no indication of its
+            // own: the chip's rounded ripple shows). For accessibility the
+            // overlay is invisible and unfocusable; the chip itself is the
+            // one node and carries the long-click as a labelled action.
+            val interaction = remember { MutableInteractionSource() }
+            val optionsLabel = stringResource(R.string.category_menu_actions_label)
+            Box {
+                FilterChip(
+                    selected = filter.pill == pill,
+                    onClick = { onSelectPill(pill) },
+                    interactionSource = interaction,
+                    modifier =
+                        Modifier.semantics {
+                            onLongClick(label = optionsLabel) {
+                                menuOpen = true
+                                true
+                            }
+                        },
+                    label = { Text(pill.defaultLabel()) },
+                    trailingIcon =
+                        if (count > 0) {
+                            { Badge { Text(count.toString()) } }
+                        } else {
+                            null
+                        },
+                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .clearAndSetSemantics { }
+                        .focusProperties { canFocus = false }
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = { onSelectPill(pill) },
+                            onLongClick = { menuOpen = true },
+                        ),
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_mark_all_read)) },
+                        enabled = (markable ?: 0) > 0,
+                        leadingIcon = { Icon(Icons.Outlined.MarkEmailRead, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onMarkAllRead(pill)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_hide)) },
+                        leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onHidePill(pill)
+                        },
+                    )
+                }
+            }
         }
     }
 }
