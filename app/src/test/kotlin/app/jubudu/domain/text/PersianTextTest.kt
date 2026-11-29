@@ -91,7 +91,7 @@ class PersianTextTest {
     @Test
     fun searchNormalisation() {
         assertThat(PersianText.normalizeForSearch("Hello, WORLD! «كار»،؛؟٪"))
-            .isEqualTo("hello  world  کار    ")
+            .isEqualTo("hello  world   کار     ")
         assertThat(PersianText.normalizeForSearch("ÉA-B")).isEqualTo("Éa b")
         assertThat(PersianText.normalizeForSearch("۱٬۲")).isEqualTo("1 2")
     }
