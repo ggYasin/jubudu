@@ -1,1 +1,1 @@
-Privacy-first SMS app with smart inbox, finance dashboard and bill reminders
+Offline SMS app with rule-based sorting, code handling and a finance view

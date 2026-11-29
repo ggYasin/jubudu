@@ -206,7 +206,7 @@ an issue - it is a code change, not a rule change.
 
 ---
 
-# Rule reference
+## Rule reference
 
 ### Rule format
 
