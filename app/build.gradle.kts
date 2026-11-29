@@ -217,6 +217,13 @@ android {
         }
         getByName("test") {
             kotlin.srcDir("src/test/kotlin")
+            // Files compiled into BOTH the JVM tests and the instrumented tests (one fixture runner, same verdicts everywhere).
+            kotlin.srcDir("src/sharedTest/kotlin")
+        }
+        getByName("androidTest") {
+            kotlin.srcDir("src/sharedTest/kotlin")
+            // The invented spam fixtures of testdata/persian/spam as instrumented-test assets.
+            assets.srcDir("$rootDir/testdata/persian/spam")
         }
     }
 }
