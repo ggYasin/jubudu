@@ -84,6 +84,7 @@ import app.jubudu.ui.settings.SettingsNavigation
 import app.jubudu.ui.settings.SettingsScreen
 import app.jubudu.ui.settings.SettingsSection
 import app.jubudu.ui.settings.SettingsSectionScreen
+import app.jubudu.ui.spam.VerdictInventoryScreen
 import app.jubudu.ui.theme.JubuduTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -467,6 +468,7 @@ private fun MainScaffold(
                         onSearch = { navController.navigate(Routes.SEARCH) },
                         onSettings = { navController.navigate(Routes.SETTINGS) },
                         onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
+                        onOpenSpamChoices = { navController.navigate(Routes.SPAM_CHOICES) },
                     )
                 }
             }
@@ -627,8 +629,10 @@ private fun MainScaffold(
                     onCreateRule = { navController.navigate(Routes.ruleWizard()) },
                     onEditRule = { ruleId -> navController.navigate(Routes.ruleWizardEdit(ruleId)) },
                     onDuplicateRule = { ruleId -> navController.navigate(Routes.ruleWizardDuplicate(ruleId)) },
+                    onOpenSpamChoices = { navController.navigate(Routes.SPAM_CHOICES) },
                 )
             }
+            composable(Routes.SPAM_CHOICES) { VerdictInventoryScreen(onBack = { navController.popBackStack() }) }
             composable(
                 route = Routes.RULE_WIZARD,
                 arguments =

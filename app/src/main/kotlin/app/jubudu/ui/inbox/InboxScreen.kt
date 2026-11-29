@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Delete
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -103,6 +106,7 @@ import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.VerdictAction
 import app.jubudu.ui.components.AvatarDefaults
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
@@ -139,6 +143,7 @@ fun InboxScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
+    onOpenSpamChoices: () -> Unit = {},
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -185,6 +190,42 @@ fun InboxScreen(
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
+        }
+    }
+
+    // Manual Spam / Not spam: say what happened (and what it does not cover) with an Undo.
+    LaunchedEffect(Unit) {
+        viewModel.verdictEventFlow.collect { event ->
+            val base =
+                when (event.action) {
+                    VerdictAction.SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.NOT_SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_not_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.CLEAR -> {
+                        resources.getQuantityString(R.plurals.verdict_cleared, event.count, event.count)
+                    }
+                }
+            val note =
+                if (event.action == VerdictAction.CLEAR) {
+                    ""
+                } else {
+                    buildString {
+                        if (event.action == VerdictAction.NOT_SPAM) append(" " + resources.getString(R.string.verdict_snack_not_spam_note))
+                        if (event.conversationLevel) append(" " + resources.getString(R.string.verdict_snack_conversation_note))
+                    }
+                }
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = base + note,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoVerdict(event)
         }
     }
 
@@ -321,6 +362,9 @@ fun InboxScreen(
                     onToggleRead = viewModel::toggleReadSelected,
                     onTogglePin = viewModel::togglePinSelected,
                     onSelectAll = viewModel::selectAll,
+                    onMarkSpam = viewModel::markSelectedSpam,
+                    onNotSpam = viewModel::markSelectedNotSpam,
+                    onClearChoice = viewModel::clearSelectedChoice,
                     singleItemMuted =
                         selection.count == 1 &&
                             items.itemSnapshotList.items
@@ -513,6 +557,7 @@ fun InboxScreen(
                                 onMarkAllRead = viewModel::requestMarkAllRead,
                                 markableConversations = viewModel::markableConversations,
                                 onHidePill = viewModel::hidePill,
+                                onOpenSpamChoices = onOpenSpamChoices,
                             )
                         }
                     }
@@ -655,6 +700,9 @@ private fun InboxSelectionBar(
     onToggleRead: () -> Unit,
     onTogglePin: () -> Unit,
     onSelectAll: () -> Unit,
+    onMarkSpam: () -> Unit,
+    onNotSpam: () -> Unit,
+    onClearChoice: () -> Unit,
     onBlock: (sender: String) -> Unit,
     onToggleMute: (sender: String) -> Unit,
     onAlwaysSortAs: (sender: String, body: String) -> Unit,
@@ -790,6 +838,31 @@ private fun InboxSelectionBar(
                         }
                     }
                 }
+                // Manual verdicts apply to every message of the selected conversations.
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_mark_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMarkSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_not_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onNotSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_clear_choice)) },
+                    leadingIcon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onClearChoice()
+                    },
+                )
             }
         },
     )
@@ -964,6 +1037,7 @@ private fun FilterChipRow(
     onMarkAllRead: (InboxPill) -> Unit,
     markableConversations: suspend (InboxPill) -> Int,
     onHidePill: (InboxPill) -> Unit,
+    onOpenSpamChoices: () -> Unit,
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -1028,6 +1102,16 @@ private fun FilterChipRow(
                             onMarkAllRead(pill)
                         },
                     )
+                    if (pill.category == Category.SPAM) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.verdict_open_inventory)) },
+                            leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onOpenSpamChoices()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.category_menu_hide)) },
                         leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },

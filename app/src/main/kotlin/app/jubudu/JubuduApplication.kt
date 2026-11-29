@@ -39,6 +39,9 @@ class JubuduApplication :
     lateinit var autoResortScheduler: AutoResortScheduler
 
     @Inject
+    lateinit var iranPackLoader: app.jubudu.data.iranrules.IranPackLoader
+
+    @Inject
     lateinit var senderBlocker: SenderBlocker
 
     @Inject
@@ -61,6 +64,8 @@ class JubuduApplication :
         // with the updated rules automatically (Settings → Messages → Sort messages again
         // without the user having to remember it).
         autoResortScheduler.onAppStart()
+        // Loads and compiles the Iranian rule pack on a background dispatcher: start-up and the first message never wait for it.
+        iranPackLoader.warmInBackground()
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()

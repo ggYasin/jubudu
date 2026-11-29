@@ -529,6 +529,16 @@ private fun SettingsRowsHost(
                                     ),
                                 )
                             }
+                            if (event.result.verdictsInFile > 0) {
+                                append(' ')
+                                append(
+                                    resources.getString(
+                                        R.string.verdict_restore_result,
+                                        event.result.verdicts,
+                                        event.result.verdictsInFile,
+                                    ),
+                                )
+                            }
                             if (event.result.skipped > 0) {
                                 append(' ')
                                 append(
