@@ -175,7 +175,11 @@ class ManualVerdictSafetyTest {
             val bytes = ByteArrayOutputStream().also { BackupManager(db, json).exportTo(it) }.toByteArray()
 
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val target = Room.inMemoryDatabaseBuilder(context, JubuduDatabase::class.java).allowMainThreadQueries().build()
+            val target =
+                Room
+                    .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
+                    .allowMainThreadQueries()
+                    .build()
             try {
                 BackupManager(target, json).importFrom(ByteArrayInputStream(bytes))
                 val restored = target.messageDao().getAll().single()
@@ -183,11 +187,13 @@ class ManualVerdictSafetyTest {
                 assertThat(restored.userCategoryAt).isEqualTo(at)
 
                 // An old file (no choice fields) imports with no choice.
-                val old =
-                    String(bytes)
-                        .replace(Regex("\"userCategory\":\"SPAM\",?"), "")
-                        .replace(Regex("\"userCategoryAt\":\\d+,?"), "")
-                val target2 = Room.inMemoryDatabaseBuilder(context, JubuduDatabase::class.java).allowMainThreadQueries().build()
+                val stripped = String(bytes).replace(Regex("\"userCategory\":\"SPAM\",?"), "")
+                val old = stripped.replace(Regex("\"userCategoryAt\":\\d+,?"), "")
+                val target2 =
+                    Room
+                        .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
+                        .allowMainThreadQueries()
+                        .build()
                 try {
                     BackupManager(target2, json).importFrom(ByteArrayInputStream(old.toByteArray()))
                     assertThat(target2.messageDao().getAll().single().userCategory).isNull()

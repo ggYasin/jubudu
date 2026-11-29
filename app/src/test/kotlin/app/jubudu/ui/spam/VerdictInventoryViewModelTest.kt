@@ -41,6 +41,8 @@ class VerdictInventoryViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun ids(entries: List<VerdictEntry>) = entries.map { it.message.id }
+
     private fun message(id: Long) =
         MessageEntity(
             id = id,
@@ -74,16 +76,16 @@ class VerdictInventoryViewModelTest {
             assertThat(vm.uiState.value.selected).containsExactly(1L, 2L, 3L)
             vm.selectTab(VerdictKind.MARKED_NOT_SPAM_RULE_MATCHED)
             assertThat(vm.uiState.value.selected).isEmpty()
-            assertThat(vm.uiState.value.entries.map { it.message.id }).containsExactly(9L)
+            assertThat(ids(vm.uiState.value.entries)).containsExactly(9L)
         }
 
     @Test
     fun `the target is every row of the tab when nothing is selected, else the selection`() =
         runTest(dispatcher) {
             val vm = viewModel()
-            assertThat(vm.uiState.value.target.map { it.message.id }).containsExactly(1L, 2L, 3L)
+            assertThat(ids(vm.uiState.value.target)).containsExactly(1L, 2L, 3L)
             vm.toggle(3)
-            assertThat(vm.uiState.value.target.map { it.message.id }).containsExactly(3L)
+            assertThat(ids(vm.uiState.value.target)).containsExactly(3L)
         }
 
     @Test
