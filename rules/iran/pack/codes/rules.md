@@ -19,7 +19,7 @@ audit set 304 messages; private lab reports).
    auto-copied, never a code notification.
 5. **Weak keyword needs context.** The bare word for code (header `weak=`) counts only when the message holds a context
    word (`context.txt`: confirm, login, confidential, one-time, activation, do-not-share wording, `@`, Latin code words ...),
-   or when the message is a label form: the keyword starts the message, at most two words follow, then a colon
+   or when the message is a label form: the keyword starts the message, at most three words and 25 characters (no digit, same line) follow, then a colon
    (e.g. "<brand> code: NNNNN"). This rule removed most false codes (order numbers, referral ids, loyalty and voucher
    numbers, article ids in chats) [truth fp 102 -> 9 together with rule 9].
 6. **Filler between keyword and code.** Words in `skip.txt` are free; other words (brand names) are tolerated up to

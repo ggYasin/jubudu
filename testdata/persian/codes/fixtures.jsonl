@@ -1,0 +1,197 @@
+{"id": "r01-override-01", "sender": "TestBrand", "body": "رمز پویا: 905817", "expect": {"none": "OVERRIDE"}, "rules": ["R1"], "note": "conversation marked never retrieve codes", "flags": {"neverRetrieveCodes": true}}
+{"id": "r01-override-02", "sender": "TestBrand", "body": "رمز پویا: 905817", "expect": {"code": "905817", "kind": "code"}, "rules": ["R1"], "note": "same text without the flag is a code"}
+{"id": "r02-webotp-01", "sender": "TestBrand", "body": "Your code is 482913\n@example.com #482913", "expect": {"code": "482913", "kind": "code"}, "rules": ["R2"], "note": "web-OTP form: domain and hash removed"}
+{"id": "r02-webotp-02", "sender": "TestBrand", "body": "<#> کد تایید شما: 55731 Ab3dEfGh1jK", "expect": {"code": "55731", "kind": "code"}, "rules": ["R2"], "note": "<#> prefix and app hash removed"}
+{"id": "r02-link-01", "sender": "TestBrand", "body": "کد تایید: https://example.com/verify/123456", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2"], "note": "digits inside a link are never a code"}
+{"id": "r02-link-02", "sender": "TestBrand", "body": "رمز یکبار مصرف شما www.example.com/c/884412", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2"], "note": "www link removed"}
+{"id": "r02-google-01", "sender": "TestBrand", "body": "G-482913 is your Google verification code", "expect": {"code": "482913", "kind": "code", "step": "CODE_BEFORE_KEYWORD"}, "rules": ["R2", "R8"], "note": "Google G- prefix removed, code before keyword"}
+{"id": "r02-hash-01", "sender": "TestBrand", "body": "کد تایید شما abcdefghijk", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2", "R11"], "note": "trailing 11-char app hash removed: nothing left"}
+{"id": "r02-hash-02", "sender": "TestBrand", "body": "کد تایید شما abcdefghijkl", "expect": {"code": "abcdefghijkl", "kind": "code"}, "rules": ["R2", "R11"], "note": "12 letters at the end are not an app hash: letters-only last token"}
+{"id": "r02-hash-03", "sender": "TestBrand", "body": "کد تایید: 09000000001", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2", "R7"], "note": "an 11-character run at the very end is removed as an app hash (spec 2.3 cleanup), even a number"}
+{"id": "r03-kw-01", "sender": "TestBrand", "body": "کد تایید شما: 123456", "expect": {"code": "123456", "kind": "code"}, "rules": ["R3"], "note": "basic keyword"}
+{"id": "r03-kw-02", "sender": "TestBrand", "body": "رمز ورود شما ۷۳۵۰۴۶", "expect": {"code": "735046", "kind": "code"}, "rules": ["R3", "R14"], "note": "Persian digits"}
+{"id": "r03-kw-03", "sender": "TestBrand", "body": "رمز یکبار مصرف: ٣٤٥٦٧٨", "expect": {"code": "345678", "kind": "code"}, "rules": ["R3", "R14"], "note": "Arabic-Indic digits"}
+{"id": "r03-kw-04", "sender": "TestBrand", "body": "کد‌تایید شما 7788", "expect": {"code": "7788", "kind": "code"}, "rules": ["R3", "R14"], "note": "half-space inside the keyword"}
+{"id": "r03-kw-05", "sender": "TestBrand", "body": "‏کد ورود: ‫53821‬", "expect": {"code": "53821", "kind": "code"}, "rules": ["R3", "R14"], "note": "direction marks around the code"}
+{"id": "r03-kw-06", "sender": "TestBrand", "body": "برای ورود به پنل رمز یکبار مصرف شما 90812", "expect": {"code": "90812", "kind": "code"}, "rules": ["R3", "R6"], "note": "code at the end"}
+{"id": "r03-kw-07", "sender": "TestBrand", "body": "کد تایید:12345کاربر گرامی", "expect": {"code": "12345", "kind": "code"}, "rules": ["R3", "R7"], "note": "code glued to a Persian word after it"}
+{"id": "r03-kw-08", "sender": "TestBrand", "body": "رمز123456را وارد کنید", "expect": {"code": "123456", "kind": "code"}, "rules": ["R3", "R7"], "note": "code glued to Persian words on both sides"}
+{"id": "r03-kw-09", "sender": "TestBrand", "body": "کد تأیید: 4455", "expect": {"code": "4455", "kind": "code"}, "rules": ["R14"], "note": "hamza on alef is folded"}
+{"id": "r03-kw-10", "sender": "TestBrand", "body": "كد تأييد: 5566", "expect": {"code": "5566", "kind": "code"}, "rules": ["R14"], "note": "Arabic kaf and yeh normalised"}
+{"id": "r03-kw-11", "sender": "TestBrand", "body": "کد فعال سازی شما 9034 است", "expect": {"code": "9034", "kind": "code"}, "rules": ["R3"], "note": "split activation keyword"}
+{"id": "r03-kw-12", "sender": "TestBrand", "body": "رمز یکبار مصرف پویا 8812 تا 2 دقیقه معتبر است", "expect": {"code": "8812", "kind": "code"}, "rules": ["R3"], "note": "one-time dynamic password"}
+{"id": "r03-kw-13", "sender": "TestBrand", "body": "کلمه عبور موقت شما 55442211", "expect": {"code": "55442211", "kind": "code"}, "rules": ["R3"], "note": "keyword: temporary password, 8 digits"}
+{"id": "r03-kw-14", "sender": "TestBrand", "body": "شناسه تایید: 774411", "expect": {"code": "774411", "kind": "code"}, "rules": ["R3"], "note": "keyword: confirmation id"}
+{"id": "r03-kw-15", "sender": "TestBrand", "body": "عدد محرمانه 6672", "expect": {"code": "6672", "kind": "code"}, "rules": ["R3"], "note": "keyword: confidential number"}
+{"id": "r03-kw-16", "sender": "TestBrand", "body": "رمزیکبار 5531 را وارد کنید", "expect": {"code": "5531", "kind": "code"}, "rules": ["R3"], "note": "keyword written joined"}
+{"id": "r03-kw-17", "sender": "TestBrand", "body": "PIN: 3392", "expect": {"code": "3392", "kind": "code"}, "rules": ["R3"], "note": "English PIN"}
+{"id": "r03-kw-18", "sender": "TestBrand", "body": "Your PIN is 3392", "expect": {"code": "3392", "kind": "code"}, "rules": ["R3"], "note": "English PIN with filler words"}
+{"id": "r03-kw-19", "sender": "TestBrand", "body": "Passcode: 5511", "expect": {"code": "5511", "kind": "code"}, "rules": ["R3"], "note": "English passcode"}
+{"id": "r03-kw-20", "sender": "TestBrand", "body": "رمز دوم پویا: 66123", "expect": {"code": "66123", "kind": "code"}, "rules": ["R3"], "note": "second password dynamic"}
+{"id": "r03-kw-21", "sender": "TestBrand", "body": "کد ورود:\n847362\nبانک", "expect": {"code": "847362", "kind": "code"}, "rules": ["R3"], "note": "code on the next line after a colon"}
+{"id": "r03-kw-22", "sender": "TestBrand", "body": "کد تایید:\r\n123456", "expect": {"code": "123456", "kind": "code"}, "rules": ["R3", "R14"], "note": "CRLF is folded to LF"}
+{"id": "r03-kw-23", "sender": "TestBrand", "body": "Your OTP is 774412. Do not share it.", "expect": {"code": "774412", "kind": "code"}, "rules": ["R3"], "note": "English OTP sentence"}
+{"id": "r03-kw-24", "sender": "TestBrand", "body": "Your login code is 664432 کد ورود", "expect": {"code": "664432", "kind": "code"}, "rules": ["R3"], "note": "English keyword first in a mixed message"}
+{"id": "r03-kw-25", "sender": "TestBrand", "body": "Your Snapp code: 4471 کد ورود شما", "expect": {"code": "4471", "kind": "code"}, "rules": ["R3"], "note": "mixed English and Persian: first keyword wins"}
+{"id": "r03-kw-26", "sender": "TestBrand", "body": "کد ورود دیجیکالا: 3341", "expect": {"code": "3341", "kind": "code"}, "rules": ["R3", "R6"], "note": "brand name in the gap"}
+{"id": "r03-boundary-01", "sender": "TestBrand", "body": "اشکد تایید: 123456 ثبت", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "keyword inside a longer word is not matched"}
+{"id": "r03-boundary-02", "sender": "TestBrand", "body": "بانکدهی 123456 تایید", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "keyword letters inside a longer word never match"}
+{"id": "r03-boundary-03", "sender": "TestBrand", "body": "مکد 5566 را وارد کنید", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "word ending in the keyword does not match"}
+{"id": "r04-skip-01", "sender": "TestBrand", "body": "مرسوله شما با کد رهگیری 2400123456 ارسال شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "tracking code"}
+{"id": "r04-skip-02", "sender": "TestBrand", "body": "کد ملی شما 0012345678 ثبت شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "national id"}
+{"id": "r04-skip-03", "sender": "TestBrand", "body": "کد سفارش شما 7788123 ثبت شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "order code"}
+{"id": "r04-skip-04", "sender": "TestBrand", "body": "رمز به 3000 پیامک شود", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "USSD target: to <number>"}
+{"id": "r04-skip-05", "sender": "TestBrand", "body": "رمز اول کارت 123456 فعال شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "first PIN of a card"}
+{"id": "r04-skip-06", "sender": "TestBrand", "body": "کد تخفیف شما 55AB12", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "discount code keyword followed by qualifier"}
+{"id": "r04-skip-07", "sender": "TestBrand", "body": "کد شعبه 4412 تایید شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "branch code"}
+{"id": "r04-skip-08", "sender": "TestBrand", "body": "کد پیگیری 8829301 ثبت شد. کد تایید: 445566", "expect": {"code": "445566", "kind": "code"}, "rules": ["R4"], "note": "qualifier skips the first keyword; the next one is tried"}
+{"id": "r04-skip-09", "sender": "TestBrand", "body": "رمز عبور خود را وارد کنید و کد ملی 0012345678", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4", "R6"], "note": "scan from an earlier keyword stops at the later keyword"}
+{"id": "r04-handover-01", "sender": "TestBrand", "body": "کد تحویل مرسوله 5521 را به پیک بدهید", "expect": {"code": "5521", "kind": "handover", "step": "HANDOVER_QUALIFIER"}, "rules": ["R4"], "note": "delivery hand-over code"}
+{"id": "r04-handover-02", "sender": "TestBrand", "body": "کد تحویل: 6612", "expect": {"code": "6612", "kind": "handover", "step": "HANDOVER_QUALIFIER"}, "rules": ["R4"], "note": "hand-over with a colon"}
+{"id": "r04-handover-03", "sender": "TestBrand", "body": "کد تحویل مرسوله شما آماده است", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R4"], "note": "hand-over wording without a number"}
+{"id": "r05-weak-01", "sender": "TestBrand", "body": "شماره کد 4521 در فهرست قرار دارد", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "weak keyword, no context, not a label form"}
+{"id": "r05-weak-02", "sender": "TestBrand", "body": "کد 4521 را محرمانه نگه دارید", "expect": {"code": "4521", "kind": "code"}, "rules": ["R5"], "note": "weak keyword with a context word"}
+{"id": "r05-weak-03", "sender": "TestBrand", "body": "کد دیجیکالا: 553312", "expect": {"code": "553312", "kind": "code", "step": "LABEL_FORM"}, "rules": ["R5"], "note": "label form: keyword first, one word, colon"}
+{"id": "r05-weak-04", "sender": "TestBrand", "body": "کد این است که فردا بیایید: 4521", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "label form fails: 5 words before the colon"}
+{"id": "r05-weak-05", "sender": "TestBrand", "body": "*کد: 8832", "expect": {"code": "8832", "kind": "code", "step": "LABEL_FORM"}, "rules": ["R5"], "note": "label form after an asterisk"}
+{"id": "r05-weak-06", "sender": "TestBrand", "body": "مشتری کد: 8832", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "a word before the weak keyword: not a label form"}
+{"id": "r05-weak-07", "sender": "TestBrand", "body": "کد 20 را به 3000 ارسال کنید", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "advertising short-code instruction"}
+{"id": "r05-weak-08", "sender": "TestBrand", "body": "<#> کد: 7788", "expect": {"code": "7788", "kind": "code", "step": "LABEL_FORM"}, "rules": ["R5", "R2"], "note": "label form after the removed <#> prefix"}
+{"id": "r05-weak-09", "sender": "TestBrand", "body": "کد فعالسازی برند: 6643", "expect": {"code": "6643", "kind": "code"}, "rules": ["R5"], "note": "strong keyword needs no context"}
+{"id": "r06-gap-01", "sender": "TestBrand", "body": "کد تایید برای ورود به حساب کاربری شما در سامانه 4321", "expect": {"code": "4321", "kind": "code"}, "rules": ["R6"], "note": "all filler words from skip.txt"}
+{"id": "r06-gap-02", "sender": "TestBrand", "body": "کد تایید فروشگاه اینترنتی دیجیکالا 4321", "expect": {"code": "4321", "kind": "code"}, "rules": ["R6"], "note": "three unknown words: allowed"}
+{"id": "r06-gap-03", "sender": "TestBrand", "body": "رمز فروشگاه اینترنتی بزرگ دیجیکالا 4321", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R6"], "note": "four unknown words without context or colon: too many"}
+{"id": "r06-gap-04", "sender": "TestBrand", "body": "رمز فروشگاه اینترنتی بزرگ دیجیکالا ورود 4321", "expect": {"code": "4321", "kind": "code"}, "rules": ["R6"], "note": "a context word in the gap raises the limit to 6"}
+{"id": "r06-gap-05", "sender": "TestBrand", "body": "رمز فروشگاه اینترنتی بزرگ شهر رضا نو دیجیکالا ورود 4321", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R6"], "note": "seven unknown words with context: over 6"}
+{"id": "r06-gap-06", "sender": "TestBrand", "body": "کد تایید فروشگاه اینترنتی بزرگ شهر رضا دیجیکالا اکنون: 4321", "expect": {"code": "4321", "kind": "code"}, "rules": ["R6"], "note": "seven unknown words ending with a colon: limit 8"}
+{"id": "r06-gap-07", "sender": "TestBrand", "body": "کد تایید فروشگاه اینترنتی بزرگ شهر رضا دیجیکالا اکنون اینجا امروز فردا: 4321", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R6"], "note": "eleven unknown words before a colon: over 8"}
+{"id": "r06-gap-08", "sender": "TestBrand", "body": "کد تایید شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما شما 4321", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R6"], "note": "the first candidate starts beyond the 70-char window"}
+{"id": "r06-gap-09", "sender": "TestBrand", "body": "کد تایید در سایت. رمز: 5566", "expect": {"code": "5566", "kind": "code"}, "rules": ["R6"], "note": "another keyword in the gap: the later keyword takes over"}
+{"id": "r06-gap-10", "sender": "TestBrand", "body": "کد بازیابی برای بلیت شما: 90123", "expect": {"code": "90123", "kind": "code"}, "rules": ["R6", "R12"], "note": "inactive conditional keyword never stops the scan"}
+{"id": "r07-phone-01", "sender": "TestBrand", "body": "کد تایید: 09000000001 است", "expect": {"none": "PHONE_LIKE"}, "rules": ["R7"], "note": "mobile number (fake range) in keyword position"}
+{"id": "r07-phone-02", "sender": "TestBrand", "body": "کد تایید: 989000000001", "expect": {"none": "PHONE_LIKE"}, "rules": ["R7"], "note": "mobile number with the country prefix"}
+{"id": "r07-phone-03", "sender": "TestBrand", "body": "رمز 02100000001 تایید", "expect": {"none": "PHONE_LIKE"}, "rules": ["R7"], "note": "Tehran landline"}
+{"id": "r07-phone-04", "sender": "TestBrand", "body": "کد تایید 9000000001 به شما", "expect": {"none": "PHONE_LIKE"}, "rules": ["R7"], "note": "mobile number without leading zero"}
+{"id": "r07-date-01", "sender": "TestBrand", "body": "کد تایید: 1403/05/12", "expect": {"none": "DATE_OR_TIME"}, "rules": ["R7"], "note": "date with slashes"}
+{"id": "r07-date-02", "sender": "TestBrand", "body": "رمز 1234:56 تایید", "expect": {"none": "DATE_OR_TIME"}, "rules": ["R7"], "note": "time-like colon after the candidate"}
+{"id": "r07-date-03", "sender": "TestBrand", "body": "کد تایید: 2024-05-12", "expect": {"none": "DATE_OR_TIME"}, "rules": ["R7"], "note": "hyphen date (stricter reading of the spec)"}
+{"id": "r07-amount-01", "sender": "TestBrand", "body": "کد تایید: 12,345", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "thousands separator"}
+{"id": "r07-amount-02", "sender": "TestBrand", "body": "کد تایید: 50000 ریال", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "currency word after"}
+{"id": "r07-amount-03", "sender": "TestBrand", "body": "رمز 120000 تومان", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "toman after"}
+{"id": "r07-amount-04", "sender": "TestBrand", "body": "رمز: 4500 هزار", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "thousand after"}
+{"id": "r07-amount-05", "sender": "TestBrand", "body": "رمز 5000 درصد", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "percent word after"}
+{"id": "r07-amount-06", "sender": "TestBrand", "body": "رمز 1500%", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "percent sign after"}
+{"id": "r07-amount-07", "sender": "TestBrand", "body": "رمز 1500٪", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7", "R14"], "note": "Arabic percent sign is folded to %"}
+{"id": "r07-amount-08", "sender": "TestBrand", "body": "کد تایید 2000 مگابایت", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "data size after"}
+{"id": "r07-amount-09", "sender": "TestBrand", "body": "کد تایید 4521.50", "expect": {"none": "AMOUNT_LIKE"}, "rules": ["R7"], "note": "decimal part after"}
+{"id": "r07-amount-10", "sender": "TestBrand", "body": "کد تایید شما 4521.", "expect": {"code": "4521", "kind": "code"}, "rules": ["R7"], "note": "a full stop at the end of the sentence is not a decimal part"}
+{"id": "r07-card-01", "sender": "TestBrand", "body": "رمز دوم کارت 1234 فعال شد", "expect": {"none": "CARD_FRAGMENT"}, "rules": ["R7", "R13"], "note": "card suffix after the card word"}
+{"id": "r07-card-02", "sender": "TestBrand", "body": "رمز دوم کارت (4481) فعال شد", "expect": {"none": "CARD_FRAGMENT"}, "rules": ["R13"], "note": "card suffix in brackets"}
+{"id": "r07-card-03", "sender": "TestBrand", "body": "رمز دوم پویا کارت (4481) فعال شد. رمز: 593821", "expect": {"code": "593821", "kind": "code"}, "rules": ["R13"], "note": "card suffix rejected, the real code later is found"}
+{"id": "r07-card-04", "sender": "TestBrand", "body": "کد تایید: 6037-****-1234", "expect": {"none": "CARD_FRAGMENT"}, "rules": ["R7"], "note": "masked card"}
+{"id": "r07-star-01", "sender": "TestBrand", "body": "برای فعالسازی کد *780*12345# را شماره گیری کنید", "expect": {"none": "STAR_OR_HASH"}, "rules": ["R7"], "note": "USSD string"}
+{"id": "r07-star-02", "sender": "TestBrand", "body": "کد تایید #482913", "expect": {"none": "STAR_OR_HASH"}, "rules": ["R7"], "note": "hash before the candidate"}
+{"id": "r07-star-03", "sender": "TestBrand", "body": "کد تایید: 4521*", "expect": {"none": "STAR_OR_HASH"}, "rules": ["R7"], "note": "asterisk after"}
+{"id": "r07-glue-01", "sender": "TestBrand", "body": "کد تایید: site.1234", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "dot inside a word"}
+{"id": "r07-glue-02", "sender": "TestBrand", "body": "کد تایید: user@1234", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "glued to @"}
+{"id": "r07-glue-03", "sender": "TestBrand", "body": "کد تایید: 4521.com", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "followed by a dot and a word"}
+{"id": "r07-shape-01", "sender": "TestBrand", "body": "کد تایید: 123", "expect": {"none": "BAD_SHAPE"}, "rules": ["R7"], "note": "three digits are too short"}
+{"id": "r07-shape-02", "sender": "TestBrand", "body": "کد تایید: 12345678901 ثبت شد", "expect": {"none": "LONG_DIGIT_RUN"}, "rules": ["R7"], "note": "eleven digits (not a phone number)"}
+{"id": "r07-shape-03", "sender": "TestBrand", "body": "کد تایید: 1234567890", "expect": {"code": "1234567890", "kind": "code"}, "rules": ["R7"], "note": "ten digits are allowed"}
+{"id": "r07-shape-04", "sender": "TestBrand", "body": "کد تایید: ab12cd34ef56gh78ij90kl12", "expect": {"code": "ab12cd34ef56gh78ij90kl12", "kind": "code"}, "rules": ["R7"], "note": "24 characters with digits, strict (colon)"}
+{"id": "r07-shape-05", "sender": "TestBrand", "body": "کد تایید: ab12cd34ef56gh78ij90kl123", "expect": {"none": "BAD_SHAPE"}, "rules": ["R7"], "note": "25 characters: too long"}
+{"id": "r07-shape-06", "sender": "TestBrand", "body": "کد تایید: A1B2C3", "expect": {"code": "A1B2C3", "kind": "code"}, "rules": ["R7"], "note": "letters and digits, strict"}
+{"id": "r07-shape-07", "sender": "TestBrand", "body": "کد تایید دیجیتال AB12CD", "expect": {"none": "BAD_SHAPE"}, "rules": ["R7"], "note": "letters and digits after an unknown word: not strict"}
+{"id": "r07-shape-08", "sender": "TestBrand", "body": "کد تایید: AB1CD", "expect": {"none": "BAD_SHAPE"}, "rules": ["R7"], "note": "only one digit in a mixed code"}
+{"id": "r07-hyphen-01", "sender": "TestBrand", "body": "Your verification code is 123-456", "expect": {"code": "123456", "kind": "code"}, "rules": ["R7"], "note": "hyphens are removed from the value"}
+{"id": "r07-hyphen-02", "sender": "TestBrand", "body": "Verification code: 55-11-22", "expect": {"code": "551122", "kind": "code"}, "rules": ["R7"], "note": "hyphenated code that is not a date"}
+{"id": "r08-before-01", "sender": "TestBrand", "body": "123456 is your verification code", "expect": {"code": "123456", "kind": "code", "step": "CODE_BEFORE_KEYWORD"}, "rules": ["R8"], "note": "English code-before form"}
+{"id": "r08-before-02", "sender": "TestBrand", "body": "482913 کد تایید شما در سایت است", "expect": {"code": "482913", "kind": "code", "step": "CODE_BEFORE_KEYWORD"}, "rules": ["R8"], "note": "Persian code-before form"}
+{"id": "r08-before-03", "sender": "TestBrand", "body": "5521 کد ورود شما به سامانه است", "expect": {"code": "5521", "kind": "code", "step": "CODE_BEFORE_KEYWORD"}, "rules": ["R8"], "note": "code before the keyword, context word login"}
+{"id": "r08-before-04", "sender": "TestBrand", "body": "4521 کد ما است", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R8", "R5"], "note": "no context word: no code-before form"}
+{"id": "r08-before-05", "sender": "TestBrand", "body": "5521 کد رهگیری تایید", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R8", "R4"], "note": "qualifier after the keyword of the code-before form"}
+{"id": "r08-before-06", "sender": "TestBrand", "body": "5521 and 33 verification code", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R8"], "note": "a digit between code and keyword"}
+{"id": "r08-before-07", "sender": "TestBrand", "body": "5521: verification code", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R8"], "note": "a colon between code and keyword"}
+{"id": "r08-before-08", "sender": "TestBrand", "body": "5521 thank you for visiting our fine store today verification code", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R8"], "note": "keyword more than 30 chars after the code"}
+{"id": "r08-english-01", "sender": "TestBrand", "body": "Use 482 913 to verify your login", "expect": {"code": "482913", "kind": "code", "step": "ENGLISH_SPLIT_VERIFY"}, "rules": ["R8"], "note": "English split form joined"}
+{"id": "r08-english-02", "sender": "TestBrand", "body": "Use 482 913 to buy your login", "expect": {"none": "NO_KEYWORD"}, "rules": ["R8"], "note": "split digits without the verify wording"}
+{"id": "r09-bare-01", "sender": "TestBrand", "body": "*بانک ملی*\n39482", "expect": {"code": "39482", "kind": "code", "step": "BARE_BANK_FORM"}, "rules": ["R9"], "note": "bank header and a bare number"}
+{"id": "r09-bare-02", "sender": "TestBrand", "body": "*بانک ملی* 3948215", "expect": {"code": "3948215", "kind": "code", "step": "BARE_BANK_FORM"}, "rules": ["R9"], "note": "seven digits"}
+{"id": "r09-bare-03", "sender": "TestBrand", "body": "716204", "expect": {"none": "NO_KEYWORD"}, "rules": ["R9"], "note": "bare number without the header"}
+{"id": "r09-bare-04", "sender": "TestBrand", "body": "*بانک* 123456789", "expect": {"none": "NO_KEYWORD"}, "rules": ["R9"], "note": "nine digits are too many"}
+{"id": "r09-bare-05", "sender": "TestBrand", "body": "*بانک ملی* 3948215 مبلغ", "expect": {"none": "NO_KEYWORD"}, "rules": ["R9"], "note": "anything else in the message: not the bare form"}
+{"id": "r09-bare-06", "sender": "TestBrand", "body": "*بانک ملی* 123", "expect": {"none": "NO_KEYWORD"}, "rules": ["R9"], "note": "three digits too short"}
+{"id": "r10-veto-01", "sender": "TestBrand", "body": "کد تایید: 5521 با تخفیف ویژه", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "discount word within 30 chars after the code"}
+{"id": "r10-veto-02", "sender": "TestBrand", "body": "کد تایید: 5521 برای ورود به سامانه فروشگاه ما استفاده می شود و ما تخفیف ویژه داریم", "expect": {"code": "5521", "kind": "code"}, "rules": ["R10"], "note": "login code followed by an advertisement far after: survives"}
+{"id": "r10-veto-03", "sender": "TestBrand", "body": "تخفیف ویژه! کد تایید: 5521", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "discount word before the code"}
+{"id": "r10-veto-04", "sender": "TestBrand", "body": "کوپن شما: رمز 4455", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "voucher word before the code"}
+{"id": "r10-veto-05", "sender": "TestBrand", "body": "رمز 4455 حداقل خرید 100000 ریال", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "minimum purchase wording after the code"}
+{"id": "r10-veto-06", "sender": "TestBrand", "body": "کد تایید 5566 برای ورود به سامانه فروشگاه شما استفاده می شود. رمز شما تغییر کرد", "expect": {"none": "VETO", "veto": "veto-wrongcode"}, "rules": ["R10"], "note": "changed-password notice far after: reach is any"}
+{"id": "r10-veto-07", "sender": "TestBrand", "body": "رمز اشتباه وارد شده است. رمز دوم: 4455", "expect": {"none": "VETO", "veto": "veto-wrongcode"}, "rules": ["R10"], "note": "wrong-code notice before the code"}
+{"id": "r10-veto-08", "sender": "TestBrand", "body": "Use discount code SAVE20 at checkout", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "English discount word before"}
+{"id": "r10-veto-09", "sender": "TestBrand", "body": "کد هدیه شما 6655 است. رمز: 4321", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "gift-code wording"}
+{"id": "r11-letters-01", "sender": "TestBrand", "body": "کد تایید: ABCDEFGH", "expect": {"code": "ABCDEFGH", "kind": "code"}, "rules": ["R11"], "note": "letters-only after a colon"}
+{"id": "r11-letters-02", "sender": "TestBrand", "body": "کد تایید: AbCdEfGh", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "mixed case letters-only is not a code"}
+{"id": "r11-letters-03", "sender": "TestBrand", "body": "برای ورود کد تایید شما abcdefgh", "expect": {"code": "abcdefgh", "kind": "code"}, "rules": ["R11"], "note": "letters-only as the last token"}
+{"id": "r11-letters-04", "sender": "TestBrand", "body": "کد تایید شما abcdefgh را وارد کنید", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "letters-only, no colon, not the last token (stricter reading)"}
+{"id": "r11-letters-05", "sender": "TestBrand", "body": "your code=abcdefgh", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "letters-only right after ="}
+{"id": "r11-letters-06", "sender": "TestBrand", "body": "کد تایید: ABCDE", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "five letters are too few"}
+{"id": "r11-letters-07", "sender": "TestBrand", "body": "کد تایید: ABCDEFGHIJKLMNOPQ", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "17 letters are too many"}
+{"id": "r11-letters-08", "sender": "TestBrand", "body": "Your code: ABCDEF", "expect": {"code": "ABCDEF", "kind": "code"}, "rules": ["R11"], "note": "English label form"}
+{"id": "r12-cond-01", "sender": "TestBrand", "body": "اعلان امنیتی: بلیت امنیتی شما صادر شد. بلیت: 884512", "expect": {"code": "884512", "kind": "code"}, "rules": ["R12"], "note": "ticket word active in a security-ticket notice"}
+{"id": "r12-cond-02", "sender": "TestBrand", "body": "بلیت قطار شما 1402055 رزرو شد", "expect": {"none": "NO_KEYWORD"}, "rules": ["R12"], "note": "ticket word in a train-ticket message: not a keyword"}
+{"id": "r14-norm-01", "sender": "TestBrand", "body": "کد‌تایید‌شما:‌۱۲۳۴۵۶", "expect": {"code": "123456", "kind": "code"}, "rules": ["R14"], "note": "half-spaces and Persian digits together"}
+{"id": "r14-norm-02", "sender": "TestBrand", "body": "‫کد ورود‬: ۹۸۷۶۵", "expect": {"code": "98765", "kind": "code"}, "rules": ["R14"], "note": "embedding marks around the keyword"}
+{"id": "r14-norm-03", "sender": "TestBrand", "body": "رمــز یکبار مصرف: 5544", "expect": {"code": "5544", "kind": "code"}, "rules": ["R14"], "note": "tatweel inside the keyword"}
+{"id": "neg-01", "sender": "TestBrand", "body": "خرید به مبلغ 250,000 ریال از فروشگاه انجام شد. موجودی 1,200,000 ریال", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "purchase notice with amounts"}
+{"id": "neg-02", "sender": "TestBrand", "body": "خرید شما به مبلغ 450000 ریال با کارت 6037 انجام شد", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "purchase notice, card suffix, no keyword"}
+{"id": "neg-03", "sender": "TestBrand", "body": "Your tracking number is 1234567890123", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "English tracking number"}
+{"id": "neg-04", "sender": "TestBrand", "body": "Order 4481 has shipped", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "English order notice"}
+{"id": "neg-05", "sender": "TestBrand", "body": "جهت لغو عضویت ارسال 11", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "opt-out instruction"}
+{"id": "neg-06", "sender": "TestBrand", "body": "تماس با شماره 09000000001 برقرار شد", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "phone number without keyword"}
+{"id": "neg-07", "sender": "TestBrand", "body": "‌‏", "expect": {"none": "EMPTY_TEXT"}, "rules": ["R3"], "note": "empty body (only invisible marks / whitespace)"}
+{"id": "neg-08", "sender": "TestBrand", "body": "\n\t\n ‎", "expect": {"none": "EMPTY_TEXT"}, "rules": ["R3"], "note": "blank body (only invisible marks / whitespace)"}
+{"id": "neg-09", "sender": "TestBrand", "body": "سلام امروز جلسه ساعت 1730 است", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "personal message with a time"}
+{"id": "neg-10", "sender": "TestBrand", "body": "کد تخفیف دیجی 55AB12 برای شما فعال شد", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4", "R10"], "note": "discount code"}
+{"id": "neg-11", "sender": "TestBrand", "body": "با کد هدیه 4455 از ما خرید کنید", "expect": {"none": "NON_SECRET_QUALIFIER"}, "rules": ["R4"], "note": "gift code advertisement"}
+{"id": "neg-12", "sender": "TestBrand", "body": "شماره پیگیری 884412 ثبت شد", "expect": {"none": "NO_KEYWORD"}, "rules": ["R3"], "note": "reference number, no keyword"}
+{"id": "pos-01", "sender": "TestBrand", "body": "رمز پویا: 548372 مبلغ: 250,000 ریال", "expect": {"code": "548372", "kind": "code"}, "rules": ["R3", "R7"], "note": "bank dynamic password with an amount after it"}
+{"id": "pos-02", "sender": "TestBrand", "body": "رمز دوم پویا 8821 برای خرید 450,000 ریال از فروشگاه", "expect": {"code": "8821", "kind": "code"}, "rules": ["R3", "R7"], "note": "dynamic password, purchase amount later"}
+{"id": "pos-03", "sender": "TestBrand", "body": "کد تایید 4521 خرید 450000 ریال", "expect": {"code": "4521", "kind": "code"}, "rules": ["R3", "R7"], "note": "code followed by an amount (not directly)"}
+{"id": "pos-04", "sender": "TestBrand", "body": "Verification code: 774412. Valid for 5 minutes. Do not share.", "expect": {"code": "774412", "kind": "code"}, "rules": ["R3"], "note": "English OTP with validity"}
+{"id": "pos-05", "sender": "TestBrand", "body": "کد: 9923 اعتبار 2 دقیقه", "expect": {"code": "9923", "kind": "code", "step": "LABEL_FORM"}, "rules": ["R5"], "note": "label form with trailing validity"}
+{"id": "pos-06", "sender": "TestBrand", "body": "سلام\nکد ورود شما به اپ: 443322\nلغو 11", "expect": {"code": "443322", "kind": "code"}, "rules": ["R3"], "note": "multi-line with opt-out footer"}
+{"id": "pos-07", "sender": "TestBrand", "body": "کد تایید شما در تپسی: 112233 - لطفا آن را به کسی ندهید", "expect": {"code": "112233", "kind": "code"}, "rules": ["R3"], "note": "brand and do-not-share wording"}
+{"id": "pos-08", "sender": "TestBrand", "body": "رمز یکبار مصرف شما 654321 می باشد. این رمز را در اختیار دیگران قرار ندهید", "expect": {"code": "654321", "kind": "code"}, "rules": ["R3"], "note": "typical bank text"}
+{"id": "pos-09", "sender": "TestBrand", "body": "کد فعالسازی: 7788\nبرای ثبت نام در برنامه", "expect": {"code": "7788", "kind": "code"}, "rules": ["R3"], "note": "activation code"}
+{"id": "pos-10", "sender": "TestBrand", "body": "Your Telegram login code: 55123. Do not give this code to anyone", "expect": {"code": "55123", "kind": "code"}, "rules": ["R3"], "note": "English login code"}
+{"id": "pos-11", "sender": "TestBrand", "body": "شما درخواست خرید دارید. رمز پویا: 4412", "expect": {"code": "4412", "kind": "code"}, "rules": ["R3"], "note": "keyword after other text"}
+{"id": "pos-12", "sender": "TestBrand", "body": "درخواست پایا ثبت شد. رمز پویا شما 887711 است", "expect": {"code": "887711", "kind": "code"}, "rules": ["R3"], "note": "context word of the transfer notice"}
+{"id": "h1-eng-01", "sender": "TestBrand", "body": "G-482913 is your Example verification code. Don't share your code with anyone.", "expect": {"code": "482913", "kind": "code"}, "rules": ["R8", "R11"], "note": "English template: the last word is never the code"}
+{"id": "h1-eng-02", "sender": "TestBrand", "body": "482913 This Example Account verification code is valid for 5 minutes.", "expect": {"code": "482913", "kind": "code"}, "rules": ["R8", "R11"], "note": "words after the code: last word is not a code"}
+{"id": "h1-eng-03", "sender": "TestBrand", "body": "482913 This Example Account verification code is valid for 1 day.", "expect": {"code": "482913", "kind": "code"}, "rules": ["R8"], "note": "keyword starts at 22 chars after the code, ends after 30"}
+{"id": "h1-eng-04", "sender": "TestBrand", "body": "Your verification code is valid for ten minutes", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "no digit anywhere: the last word is not a code"}
+{"id": "h1-eng-05", "sender": "TestBrand", "body": "Enter this code to deactivate it: abcdef", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "first digit-less token decides: a word is not skipped to reach a later one"}
+{"id": "h1-eng-06", "sender": "TestBrand", "body": "code: Hello ABCDEFGH", "expect": {"none": "BAD_SHAPE"}, "rules": ["R11"], "note": "first digit-less token is not letters-only: search ends"}
+{"id": "h1-eng-07", "sender": "TestBrand", "body": "code: ABCDEFG 482913", "expect": {"code": "482913", "kind": "code"}, "rules": ["R11"], "note": "digit code found by the first pass before any letters-only token"}
+{"id": "h1-eng-08", "sender": "TestBrand", "body": "Your Example login code is 573920. Never forward this message to anybody.", "expect": {"code": "573920", "kind": "code"}, "rules": ["R3", "R11"], "note": "digit code, words follow"}
+{"id": "h1-eng-09", "sender": "TestBrand", "body": "Example login code: abcdefgh", "expect": {"code": "abcdefgh", "kind": "code"}, "rules": ["R11"], "note": "letters-only after a colon is still a code"}
+{"id": "h2-before-28", "sender": "TestBrand", "body": "482913 xxxxxxxxxxxxxxxxxxxxxxxxxx code", "expect": {"code": "482913", "kind": "code"}, "rules": ["R8"], "note": "keyword starts 28 chars after the code (reach 30)"}
+{"id": "h2-before-30", "sender": "TestBrand", "body": "482913 xxxxxxxxxxxxxxxxxxxxxxxxxxxx code", "expect": {"code": "482913", "kind": "code"}, "rules": ["R8"], "note": "keyword starts 30 chars after the code (reach 30)"}
+{"id": "h2-before-31", "sender": "TestBrand", "body": "482913 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx code", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R8"], "note": "keyword starts 31 chars after the code (reach 30)"}
+{"id": "m1-dot-01", "sender": "TestBrand", "body": "کد ورود: QX-5821.فروشگاه نمونه", "expect": {"code": "QX5821", "kind": "code"}, "rules": ["R7"], "note": "dot followed by a Persian word is not an address"}
+{"id": "m1-dot-02", "sender": "TestBrand", "body": "کد ورود: 5821.net", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "dot followed by an ASCII letter is an address"}
+{"id": "m1-dot-03", "sender": "TestBrand", "body": "کد ورود: 5821.Example", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "dot and upper-case ASCII letter"}
+{"id": "m2-label-01", "sender": "TestBrand", "body": "کد 2 نمونه: 4821", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "digit in the label: not a label form"}
+{"id": "m2-label-02", "sender": "TestBrand", "body": "کد\nنمونه: 4821", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "newline in the label: not a label form"}
+{"id": "m2-label-03", "sender": "TestBrand", "body": "کد یک دو سه چهار: 4821", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "four words in the label"}
+{"id": "m2-label-04", "sender": "TestBrand", "body": "کد xxxxxxxxxxxxxxxxxxxxxxxxxx: 4821", "expect": {"none": "WEAK_KEYWORD_WITHOUT_CONTEXT"}, "rules": ["R5"], "note": "label longer than 25 characters"}
+{"id": "m2-label-05", "sender": "TestBrand", "body": "کد فروشگاه نمونه: 4821", "expect": {"code": "4821", "kind": "code"}, "rules": ["R5"], "note": "two words, short, no digit: label form"}
+{"id": "m2-label-06", "sender": "TestBrand", "body": "کد فروشگاه نمونه من: 4821", "expect": {"code": "4821", "kind": "code"}, "rules": ["R5"], "note": "three words: label form"}
+{"id": "m3-case-01", "sender": "TestBrand", "body": "g-482913 is your code", "expect": {"code": "482913", "kind": "code"}, "rules": ["R2"], "note": "lower-case g- prefix removed"}
+{"id": "m3-case-02", "sender": "TestBrand", "body": "کد ورود HTTPS://ex.com/12345", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2"], "note": "upper-case link removed"}
+{"id": "m3-case-03", "sender": "TestBrand", "body": "رمز یکبار مصرف شما WWW.example.com/c/884412", "expect": {"none": "NO_CANDIDATE"}, "rules": ["R2"], "note": "upper-case www link removed"}
+{"id": "m3-case-04", "sender": "TestBrand", "body": "کد ورود: Http://ex.com/99221 را باز کنید 551177", "expect": {"code": "551177", "kind": "code"}, "rules": ["R2"], "note": "mixed-case link removed, later code kept"}
+{"id": "l2-veto-29", "sender": "TestBrand", "body": "رمز 4455 xxxxxxxxxxxxxxxxxxxxxxxxxxx کوپن", "expect": {"none": "VETO", "veto": "veto-discount"}, "rules": ["R10"], "note": "veto starts 29 after the code: cancels"}
+{"id": "l2-veto-30", "sender": "TestBrand", "body": "رمز 4455 xxxxxxxxxxxxxxxxxxxxxxxxxxxx کوپن", "expect": {"code": "4455", "kind": "code"}, "rules": ["R10"], "note": "veto starts exactly at reach: survives"}
+{"id": "l4-at-01", "sender": "TestBrand", "body": "کلمه عبور: 12345678Ab@", "expect": {"none": "GLUED_TO_ADDRESS"}, "rules": ["R7"], "note": "candidate followed by @ is rejected (stricter reading, listed in the PR)"}
