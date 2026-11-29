@@ -1,5 +1,7 @@
 package app.jubudu.data.repository
 
+import app.jubudu.domain.text.PersianText
+
 /**
  * Region-aware reduction of a phone number to the digits that identify the
  * subscriber - the **national significant number** (NSN): country code and
@@ -74,6 +76,7 @@ object PhoneNumberKey {
             put("ZA", Region("27", "0", 9, 9))
             put("NG", Region("234", "0", 10, 10))
             put("KE", Region("254", "0", 9, 9))
+            put("IR", Region("98", "0", 10, 10))
             put("PK", Region("92", "0", 10, 10))
             put("BD", Region("880", "0", 10, 10))
             put("LK", Region("94", "0", 9, 9))
@@ -132,7 +135,9 @@ object PhoneNumberKey {
         raw: String,
         region: String?,
     ): String {
-        val trimmed = raw.trim()
+        // Persian/Arabic-Indic digits and direction marks are folded away first,
+        // so "\u06F0\u06F9\u06F1\u06F2" and "0912" are one key.
+        val trimmed = PersianText.normalizeText(raw).trim()
         val digits = trimmed.filter(Char::isDigit)
         if (digits.isEmpty()) return digits
         val international =
@@ -171,7 +176,7 @@ object PhoneNumberKey {
      * under it - blocked/muted numbers, remembered SIM choices, pins in old
      * backups - keep matching after the change. Never used for new keys.
      */
-    fun legacyKey(raw: String): String = raw.filter(Char::isDigit).takeLast(LEGACY_KEY_DIGITS)
+    fun legacyKey(raw: String): String = PersianText.normalizeText(raw).filter(Char::isDigit).takeLast(LEGACY_KEY_DIGITS)
 
     /**
      * Platform-style loose equality of two phone keys: equal, or one is the
