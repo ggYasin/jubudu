@@ -201,9 +201,9 @@ class CodeDeliveryRoutingTest {
     @Test
     fun `without the contacts permission the checker says unknown`() {
         val checker = ProviderContactStatusChecker(context, ContactsSource(context))
-        assertThat(runBlocking { checker.check("+989120000001") }).isEqualTo(ContactStatus.UNKNOWN)
+        assertThat(runBlocking { checker.check("+989000000001") }).isEqualTo(ContactStatus.UNKNOWN)
         shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.READ_CONTACTS)
-        assertThat(runBlocking { checker.check("+989120000001") }).isEqualTo(ContactStatus.NO)
+        assertThat(runBlocking { checker.check("+989000000001") }).isEqualTo(ContactStatus.NO)
     }
 
     @Test
