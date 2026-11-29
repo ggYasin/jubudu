@@ -43,8 +43,17 @@ class IncomingSmsPipelineConventionTest {
     @Test
     fun `the receiver reaches repository, dao, router and provider only through the pipeline`() {
         val src = source("receiver/SmsReceiver.kt")
-        for (forbidden in listOf("messageRepository", "MessageRepository", "messageDao", "incomingMessageRouter", "telephonyWriter", "reminderAlarmScheduler")) {
-            assertWithMessage("SmsReceiver must not use $forbidden").that(src).doesNotContain(forbidden)
+        val forbidden =
+            listOf(
+                "messageRepository",
+                "MessageRepository",
+                "messageDao",
+                "incomingMessageRouter",
+                "telephonyWriter",
+                "reminderAlarmScheduler",
+            )
+        for (name in forbidden) {
+            assertWithMessage("SmsReceiver must not use $name").that(src).doesNotContain(name)
         }
         assertThat(src).contains("incomingSmsPipeline.deliver(")
     }
