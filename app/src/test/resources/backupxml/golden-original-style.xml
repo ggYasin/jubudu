@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!--File Created By Example Writer v1.0 on 01/02/2026 10:00:00-->
+
+<!--To view this file in a more readable format, visit https://example.com/view-->
+
+<?xml-stylesheet type="text/xsl" href="sms.xsl"?>
+<smses count="5" backup_set="set-0001" backup_date="1767261600000" type="full" future_attr="x">
+  <sms protocol="0" address="+989000000001" date="1767200000000" type="1" subject="null" body="line one&#10;line two &#128512; &amp; &lt;tag&gt; &quot;q&quot;" toa="null" sc_toa="null" service_center="null" read="1" status="-1" locked="0" date_sent="1767199998000" sub_id="1" readable_date="x" contact_name="(Unknown)" />
+  <sms body="&#1587;&#1604;&#1575;&#1605; &#x1F600; &#55357;&#56832;" address="Bank Example" date="1767200001000" type="2" read="1" status="0" locked="1" date_sent="0" sub_id="-1" protocol="null" subject="null" toa="null" sc_toa="null" service_center="+989000000099" some_new_attr="1"/>
+  <unknown_element foo="bar"><nested a="b"/></unknown_element>
+  <sms protocol="0" address="+989000000002" date="1767200002000" type="3" subject="null" body="null" toa="null" sc_toa="null" service_center="null" read="1" status="-1" locked="0" date_sent="0" sub_id="1" />
+  <mms date="1767200100000" msg_box="1" read="1" m_type="132" ct_t="application/vnd.wap.multipart.related" text_only="0" sub="null" sub_id="1" address="+989000000001" contact_name="(Unknown)" date_sent="1767200099" tr_id="proto:abc" m_id="null">
+    <parts>
+      <part seq="0" ct="text/plain" chset="106" text="hello" />
+      <part seq="0" ct="image/jpeg" cl="a.jpg" text="null" data="aGVsbG8=" />
+      <part seq="1" ct="application/x-empty" cl="e.bin" data="" />
+    </parts>
+    <addrs>
+      <addr address="+989000000001" type="137" charset="106" />
+      <addr address="+989000000002" type="151" charset="106" />
+    </addrs>
+  </mms>
+  <sms protocol="0" address="+989000000003" date="1767200200000" type="1" subject="null" body="tab&#9;here" toa="null" sc_toa="null" service_center="null" read="0" status="-1" locked="0" date_sent="1767200199000" sub_id="2" />
+</smses>
