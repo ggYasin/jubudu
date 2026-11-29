@@ -28,7 +28,7 @@ class TelephonyWriter
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
-        private val deleteGuard: ProviderDeleteGuard,
+        private val deleteGuard: ProviderDeleteGuard = ProviderDeleteGuard.ALWAYS_KEEP,
     ) : SystemSmsDeleter,
         SystemSmsReadWriter,
         SystemSmsReinserter {
