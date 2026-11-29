@@ -155,9 +155,18 @@ class MutedSenderRoutingTest {
             message(8, "AX-TESTCD", Category.IMPORTANT, SubCategory.BILL, extracted = billJson),
         )
 
+    // Changed on purpose (owner decision "codes ignore mute", work order m3-01): a muted sender's
+    // verification code still gets the code notification; the ordinary message notification stays dropped.
     @Test
-    fun `DECISION - the OTP notification is suppressed for a muted sender`() =
-        assertMuteSilences(message(9, "AX-TESTBK", Category.OTP, otp = "123456"))
+    fun `DECISION - a muted sender still gets the code notification`() =
+        runBlocking {
+            settings.setMutedSenders(setOf("TESTBK"))
+            val entity = message(9, "AX-TESTBK", Category.OTP, otp = "123456")
+            router.route(entity)
+            assertThat(shade().size()).isEqualTo(1)
+            assertThat(shade().getNotification(NotificationIds.otp(entity.id))).isNotNull()
+            assertThat(shade().getNotification(NotificationIds.messageThread(entity.threadId))).isNull()
+        }
 
     @Test
     fun `a muted transaction never falls through to the plain message notification`() =

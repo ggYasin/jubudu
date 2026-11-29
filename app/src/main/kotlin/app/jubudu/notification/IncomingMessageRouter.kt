@@ -91,7 +91,9 @@ class IncomingMessageRouter
             // below, so a muted sender still gets the code actions; only its
             // ordinary message notification is dropped (the decision says so).
             val code = entity.extractedOtp
-            if (entity.category == Category.OTP && code != null) {
+            // Exception: a scam-flagged code message from a muted sender keeps the
+            // old behaviour (the scam warning only; no code is copied from it).
+            if (entity.category == Category.OTP && code != null && !(muted && entity.subCategory == SubCategory.SCAM)) {
                 deliverCode(entity, code, muted)
                 return
             }
