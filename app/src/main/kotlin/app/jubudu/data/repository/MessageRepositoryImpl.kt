@@ -1400,8 +1400,7 @@ class MessageRepositoryImpl(
         markedAt: Long?,
     ) = applyVerdicts(messageIds, category, notSpam = false, markedAt = markedAt)
 
-    override suspend fun markNotSpam(messageIds: List<Long>) =
-        applyVerdicts(messageIds, Category.PERSONAL, notSpam = true, markedAt = null)
+    override suspend fun markNotSpam(messageIds: List<Long>) = applyVerdicts(messageIds, Category.PERSONAL, notSpam = true, markedAt = null)
 
     /** Test hook: runs between a page's classification and its write transaction (simulates a concurrent edit). */
     @androidx.annotation.VisibleForTesting

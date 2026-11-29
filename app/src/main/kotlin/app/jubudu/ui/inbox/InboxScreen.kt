@@ -198,19 +198,26 @@ fun InboxScreen(
         viewModel.verdictEventFlow.collect { event ->
             val base =
                 when (event.action) {
-                    VerdictAction.SPAM -> resources.getQuantityString(R.plurals.verdict_applied_spam, event.count, event.count)
-                    VerdictAction.NOT_SPAM -> resources.getQuantityString(R.plurals.verdict_applied_not_spam, event.count, event.count)
-                    VerdictAction.CLEAR -> resources.getQuantityString(R.plurals.verdict_cleared, event.count, event.count)
+                    VerdictAction.SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.NOT_SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_not_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.CLEAR -> {
+                        resources.getQuantityString(R.plurals.verdict_cleared, event.count, event.count)
+                    }
                 }
             val note =
-                when {
-                    event.action == VerdictAction.CLEAR -> ""
-                    event.action == VerdictAction.NOT_SPAM && event.conversationLevel ->
-                        " " + resources.getString(R.string.verdict_snack_not_spam_note) + " " +
-                            resources.getString(R.string.verdict_snack_conversation_note)
-                    event.action == VerdictAction.NOT_SPAM -> " " + resources.getString(R.string.verdict_snack_not_spam_note)
-                    event.conversationLevel -> " " + resources.getString(R.string.verdict_snack_conversation_note)
-                    else -> ""
+                if (event.action == VerdictAction.CLEAR) {
+                    ""
+                } else {
+                    buildString {
+                        if (event.action == VerdictAction.NOT_SPAM) append(" " + resources.getString(R.string.verdict_snack_not_spam_note))
+                        if (event.conversationLevel) append(" " + resources.getString(R.string.verdict_snack_conversation_note))
+                    }
                 }
             val result =
                 snackbarHostState.showSnackbar(
