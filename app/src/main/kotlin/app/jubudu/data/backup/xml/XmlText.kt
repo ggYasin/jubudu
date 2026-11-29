@@ -18,6 +18,21 @@ import java.io.Writer
  * - Everything else is written literally (Persian text stays readable).
  */
 internal object XmlText {
+    /**
+     * `dd/MM/yyyy HH:mm:ss` (the original's header stamp) built from fields:
+     * it is a machine format and must not go through the clock-preference resolver
+     * (and the contract test keeps clock patterns out of other files).
+     */
+    fun stamp(
+        millis: Long,
+        zone: java.time.ZoneId,
+    ): String {
+        val t = java.time.Instant.ofEpochMilli(millis).atZone(zone)
+        fun two(n: Int) = n.toString().padStart(2, '0')
+        return "${two(t.dayOfMonth)}/${two(t.monthValue)}/${t.year.toString().padStart(4, '0')} " +
+            "${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
+    }
+
     fun writeAttributeValue(
         out: Writer,
         value: String,

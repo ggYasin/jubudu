@@ -5,9 +5,6 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import kotlinx.serialization.json.Json
 import java.io.InputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -55,11 +52,11 @@ object BackupXmlMapping {
             else -> 2
         }
 
-    /** Optional human-readable date as the original writes it (informational, never read back). */
+    /** Optional human-readable date (informational, never read back): `dd/MM/yyyy HH:mm:ss`. */
     fun readableDate(
         millis: Long,
         timeZone: TimeZone = TimeZone.getDefault(),
-    ): String = SimpleDateFormat("dd MMM yyyy HH:mm:ss", Locale.US).apply { this.timeZone = timeZone }.format(Date(millis))
+    ): String = XmlText.stamp(millis, timeZone.toZoneId())
 
     fun toXmlSms(
         m: MessageEntity,

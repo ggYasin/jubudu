@@ -6,9 +6,6 @@ import java.io.FileOutputStream
 import java.io.FilterOutputStream
 import java.io.OutputStream
 import java.io.OutputStreamWriter
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.TimeZone
 
 /**
@@ -51,7 +48,7 @@ class SmsBackupXmlWriter(
 
     init {
         require(count == null || count >= 0) { "count must not be negative" }
-        val stamp = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).apply { this.timeZone = timeZone }.format(Date(createdAt))
+        val stamp = XmlText.stamp(createdAt, timeZone.toZoneId())
         writer.write("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\r\n")
         writer.write("<!--File Created By ${XmlText.commentSafe(generator)} on $stamp-->\r\n")
         writer.write("<smses count=\"")
