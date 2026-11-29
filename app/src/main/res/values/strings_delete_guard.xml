@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Delete guard: never delete from the phone's own SMS store. -->
+    <string name="settings_keep_provider_messages">Keep the phone\'s SMS store untouched</string>
+    <string name="settings_keep_provider_messages_summary">With this on, deleting in Jubudu moves messages to Jubudu\'s recycle bin (or removes them from Jubudu) but never deletes them from the phone\'s own SMS store, so other SMS apps and backups still have them.</string>
+    <string name="settings_keep_provider_messages_off_title">Delete from the phone\'s SMS store too?</string>
+    <string name="settings_keep_provider_messages_off_message">With this off, deleting a message in Jubudu also removes it from the phone\'s own SMS store. Other SMS apps and backups made from the phone will no longer have it, and it cannot be recovered from there.</string>
+    <string name="settings_keep_provider_messages_off_confirm">Turn off</string>
+</resources>

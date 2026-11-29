@@ -125,6 +125,7 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("mms_sending_enabled"),
             SettingsBackupEntry.BooleanEntry("delayed_send_enabled"),
             SettingsBackupEntry.StringEntry("delayed_send_delay"),
+            SettingsBackupEntry.BooleanEntry("keep_provider_messages"),
             // endregion
             // region Signature
             SettingsBackupEntry.StringEntry("signature"),

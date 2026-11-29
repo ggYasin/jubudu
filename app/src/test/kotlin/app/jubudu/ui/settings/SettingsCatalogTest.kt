@@ -166,6 +166,8 @@ class SettingsCatalogTest {
                 // block the way "Clear older OTPs" closes OTP - a maintenance
                 // ACTION after every preference, not a setting among them.
                 "Sort messages again",
+                // Delete guard: keep the phone's SMS store untouched.
+                "Keep the phone's SMS store untouched",
             ).inOrder()
         assertThat(bySection["Appearance"])
             .containsExactly(

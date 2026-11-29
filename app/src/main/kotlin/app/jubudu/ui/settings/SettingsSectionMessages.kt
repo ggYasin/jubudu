@@ -234,6 +234,22 @@ internal fun SettingsContext.messagesRow(
             }
         }
 
+        // Delete guard (default ON). Turning it OFF is the risky direction:
+        // it goes through a confirmation dialog (KEEP_PROVIDER_OFF_CONFIRM)
+        // saying deletions will then also remove messages from the phone's
+        // SMS store. Turning it ON needs no confirmation.
+        SettingsItem.KEEP_PROVIDER_MESSAGES -> {
+            toggle(
+                section = section,
+                title = title,
+                summary = stringResource(R.string.settings_keep_provider_messages_summary),
+                checked = state.keepProviderMessages,
+                onToggle = { on ->
+                    if (on) viewModel.setKeepProviderMessages(true) else openDialog(SettingsDialog.KEEP_PROVIDER_OFF_CONFIRM)
+                },
+            )
+        }
+
         // ONE switch for every surface the conversation shortcuts
         // feed - the launcher menu AND the share sheet's direct-share
         // row - because they are the same ShortcutInfoCompat objects:
@@ -343,6 +359,25 @@ internal fun SettingsContext.messagesDialogs(which: SettingsDialog) {
                 onDismiss = {
                     viewModel.clearSenderSuggestions()
                     dialog = null
+                },
+            )
+        }
+
+        SettingsDialog.KEEP_PROVIDER_OFF_CONFIRM -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.settings_keep_provider_messages_off_title)) },
+                text = { Text(stringResource(R.string.settings_keep_provider_messages_off_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.setKeepProviderMessages(false)
+                            dialog = null
+                        },
+                    ) { Text(stringResource(R.string.settings_keep_provider_messages_off_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
                 },
             )
         }

@@ -147,6 +147,11 @@ enum class SettingsItem(
     // tune, and the only Messages row with a confirmation dialog and a
     // progress banner.
     SORT_AGAIN(SettingsSection.MESSAGES, R.string.settings_sort_again),
+
+    // Delete guard: deleting in Jubudu never deletes from the phone's own
+    // SMS store (default ON). Last in the section per the settings house
+    // rule; its summary points at the recycle bin above it.
+    KEEP_PROVIDER_MESSAGES(SettingsSection.MESSAGES, R.string.settings_keep_provider_messages),
     // endregion
 
     // region Appearance

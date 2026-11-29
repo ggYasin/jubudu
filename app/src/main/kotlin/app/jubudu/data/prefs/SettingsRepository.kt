@@ -70,6 +70,16 @@ interface SettingsRepository {
 
     suspend fun setRecycleBinEnabled(value: Boolean)
 
+    /**
+     * Delete guard. Default ON: deleting in Jubudu never deletes from the
+     * phone's own SMS store (other SMS apps and backups keep the messages);
+     * the delete only moves a message to Jubudu's bin or removes it from
+     * Jubudu. OFF restores the old behaviour (the provider copy is deleted).
+     */
+    val keepProviderMessages: Flow<Boolean>
+
+    suspend fun setKeepProviderMessages(value: Boolean)
+
     // endregion
 
     // region Finance
