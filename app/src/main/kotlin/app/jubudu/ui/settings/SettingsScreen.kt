@@ -76,6 +76,7 @@ internal enum class SettingsDialog {
     MUTED_SENDERS,
     BACKUP_FREQUENCY,
     SORT_CONFIRM,
+    KEEP_PROVIDER_OFF_CONFIRM,
 }
 
 /**

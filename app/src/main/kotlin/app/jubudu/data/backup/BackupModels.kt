@@ -6,6 +6,7 @@ import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.RuleEntity
 import app.jubudu.data.db.ThreadPinEntity
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.rules.RuleSources
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.Category
@@ -179,6 +180,7 @@ internal fun MessageBackup.toEntity(issues: RestoreIssues) =
         sender = sender,
         normalizedSender = normalizedSender,
         body = body,
+        searchBody = searchBodyFor(body),
         timestamp = timestamp,
         isRead = isRead,
         isArchived = isArchived,

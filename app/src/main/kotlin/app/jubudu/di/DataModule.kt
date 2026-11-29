@@ -15,6 +15,7 @@ import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.BackfillMessageDirections
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
+import app.jubudu.data.db.ProviderTombstoneDao
 import app.jubudu.data.db.RekeyThreads
 import app.jubudu.data.db.ReminderDao
 import app.jubudu.data.db.RuleDao
@@ -47,6 +48,7 @@ import app.jubudu.mms.AttachmentStore
 import app.jubudu.notification.NotificationDismisser
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
+import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.ProviderSentTimeSource
 import app.jubudu.sms.ProviderSimSource
 import app.jubudu.sms.SenderRegion
@@ -186,6 +188,9 @@ object DataModule {
     fun provideAttachmentDao(db: JubuduDatabase): AttachmentDao = db.attachmentDao()
 
     @Provides
+    fun provideProviderTombstoneDao(db: JubuduDatabase): ProviderTombstoneDao = db.providerTombstoneDao()
+
+    @Provides
     @Singleton
     fun provideSettingsDataStore(
         @ApplicationContext context: Context,
@@ -290,6 +295,14 @@ object DataModule {
             transactionParser = transactionParser,
             contactLookup = ContactLookup { address -> contactLookup.map { it.isContact(address) }.orElse(false) },
         )
+
+    /** The delete guard's warm cache (see [ProviderDeleteGuard]). */
+    @Provides
+    @Singleton
+    fun provideProviderDeleteGuard(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): ProviderDeleteGuard = ProviderDeleteGuard.warm(appScope, settingsRepository.keepProviderMessages)
 
     @Provides
     @Singleton

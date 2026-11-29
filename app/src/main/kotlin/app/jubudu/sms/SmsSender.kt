@@ -7,6 +7,7 @@ import android.telephony.SmsManager
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.di.IoDispatcher
@@ -86,16 +87,24 @@ class SmsSender
         /**
          * Re-dispatches a previously failed outgoing message on the SAME Room
          * row: the bubble keeps its place (original timestamp) and flips back
-         * to Sending. The provider gets a fresh sent row (the old one, marked
-         * failed, is removed) and `systemSmsId` is repointed at it. The row's
+         * to Sending. The message's own provider row is turned back into a
+         * normal sent row (a fresh one is written only when it is gone);
+         * nothing is ever deleted from the phone's SMS store. The row's
          * recorded SIM is reused, so a retry never silently switches SIMs.
          */
         suspend fun resend(messageId: Long) {
             withContext(ioDispatcher) {
                 val message = messageDao.getById(messageId) ?: return@withContext
                 if (!message.isOutgoing) return@withContext
-                message.systemSmsId?.let { telephonyWriter.deleteBySystemIds(listOf(it)) }
-                val providerUri = telephonyWriter.writeSent(message.sender, message.body, message.timestamp)
+                // Reuse the message's own provider row (turn it from FAILED
+                // back into a normal sent row) instead of deleting it and
+                // inserting a second one: the delete guard keeps the phone's
+                // SMS store free of deletes, and a second row would show the
+                // text twice in other SMS apps. Only when the row is gone
+                // (never written, removed elsewhere) is a fresh one written.
+                val providerUri =
+                    message.systemSmsId?.let(telephonyWriter::markSent)
+                        ?: telephonyWriter.writeSent(message.sender, message.body, message.timestamp)
                 messageDao.resetForResend(messageId, providerUri?.lastPathSegment?.toLongOrNull())
                 dispatch(messageId, message.sender, message.body, providerUri?.toString(), message.subscriptionId)
             }
@@ -119,14 +128,14 @@ class SmsSender
                     return@withContext false
                 }
                 val now = System.currentTimeMillis()
+                // Claim FIRST, write the provider row only for the winner: a
+                // losing duplicate alarm never writes anything, so nothing
+                // has to be rolled back (and the phone's SMS store is never
+                // deleted from).
+                val claimed = messageDao.markDispatchedFromSchedule(messageId, now, null)
+                if (claimed == 0) return@withContext false
                 val providerUri = telephonyWriter.writeSent(message.sender, message.body, now)
-                val systemSmsId = providerUri?.lastPathSegment?.toLongOrNull()
-                val claimed = messageDao.markDispatchedFromSchedule(messageId, now, systemSmsId)
-                if (claimed == 0) {
-                    // A concurrent cancel/fire won; take back the provider row.
-                    systemSmsId?.let { telephonyWriter.deleteBySystemIds(listOf(it)) }
-                    return@withContext false
-                }
+                messageDao.setSystemSmsId(messageId, providerUri?.lastPathSegment?.toLongOrNull())
                 // The row was threaded by sender key when scheduled (no
                 // provider row existed); record the platform's thread now so
                 // later messages of this person can anchor to it.
@@ -228,6 +237,7 @@ class SmsSender
                     sender = destination,
                     normalizedSender = normalized,
                     body = body,
+                    searchBody = searchBodyFor(body),
                     timestamp = timestampMs,
                     isRead = true,
                     category = Category.PERSONAL,

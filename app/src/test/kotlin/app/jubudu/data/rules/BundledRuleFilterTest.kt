@@ -143,4 +143,6 @@ class BundledRuleFilterTest {
             contactLookup = ContactLookup { false },
         ).categorize(sender = sender, body = body, userRules = emptyList(), builtinRules = rules)
             .matchedRuleId
+            // Non-rule stages carry pseudo ids ("@code", "@directory"...); this test is about rules.
+            ?.takeUnless { it.startsWith("@") }
 }

@@ -1,5 +1,6 @@
 package app.jubudu.data.repository
 
+import app.jubudu.domain.text.PersianText
 import java.text.Normalizer
 
 /** How an address earned its place in the sender-match set. */
@@ -126,7 +127,7 @@ object SenderQueryResolver {
      * that are not plausibly phone numbers - mirrors the contact cache key.
      */
     private fun digitKey(address: String): String? {
-        val trimmed = address.trim()
+        val trimmed = PersianText.normalizeText(address).trim()
         if (trimmed.isEmpty()) return null
         if (!trimmed.all { it.isDigit() || it in "+-() ." }) return null
         val digits = trimmed.filter { it.isDigit() }

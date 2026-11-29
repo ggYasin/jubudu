@@ -119,4 +119,20 @@ class SimChoiceStoreTest {
 
             assertThat(store.rememberedFor("+919812345678")).isEqualTo(3)
         }
+
+    @Test
+    fun `a choice saved under the all-digit local key survives the iran key`() =
+        runBlocking {
+            app.jubudu.data.repository.SenderNormalizer.defaultRegion = "IR"
+            try {
+                dataStore.edit { it[intPreferencesKey("sim_choice_09000000001")] = 5 }
+
+                assertThat(store.rememberedFor("09000000001")).isEqualTo(5)
+                // Carried over to the current key, the old entry is gone.
+                assertThat(store.rememberedFor("+989000000001")).isEqualTo(5)
+                assertThat(dataStore.data.first()[intPreferencesKey("sim_choice_09000000001")]).isNull()
+            } finally {
+                app.jubudu.data.repository.SenderNormalizer.defaultRegion = null
+            }
+        }
 }

@@ -12,11 +12,13 @@ import app.jubudu.data.db.InboxThreadRow
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.ThreadAnchor
 import app.jubudu.data.db.ThreadPinEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.prefs.BlockedKeywords
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleDefinition
@@ -51,6 +53,7 @@ import app.jubudu.domain.parser.ReminderTypeClassifier
 import app.jubudu.domain.parser.SenderNameResolver
 import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
+import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -282,13 +285,17 @@ class MessageRepositoryImpl(
         // systemSmsId re-import, the reverse would not.
         val (systemIds, threadIds) =
             database.withTransaction {
-                val collectedSystem = chunks.flatMap { messageDao.systemSmsIdsFor(it) }
+                val backed = chunks.flatMap { messageDao.getByIds(it) }.filter { it.systemSmsId != null }
+                val collectedSystem = backed.mapNotNull { it.systemSmsId }
                 val collectedThreads = chunks.flatMap { messageDao.threadIdsFor(it) }.distinct()
+                // Tombstone first, in this same transaction: if the provider
+                // row survives (guard on) the import must not bring it back.
+                tombstone(backed)
                 chunks.forEach { attachmentDao.deleteForMessages(it) }
                 chunks.forEach { messageDao.deleteByIds(it) }
                 collectedSystem to collectedThreads
             }
-        deleteFromProvider(systemIds)
+        releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
         deleteAttachmentFiles(ids)
         // A deleted message is no longer "new": its OTP / transaction / scam
         // notifications go with it (this is what makes the OTP auto-delete
@@ -302,15 +309,17 @@ class MessageRepositoryImpl(
         val chunks = SqliteChunker.chunk(threadIds)
         val (systemIds, unreadIds) =
             database.withTransaction {
-                val collectedSystem = chunks.flatMap { messageDao.systemSmsIdsForThreads(it) }
+                val backed = chunks.flatMap { messageDao.providerBackedRowsForThreads(it) }
+                val collectedSystem = backed.mapNotNull { it.systemSmsId }
                 // Only unread messages can still own per-message notifications
                 // (read transitions cancel them), so collect just those before
                 // the rows disappear.
                 val collectedUnread = chunks.flatMap { messageDao.unreadMessageIdsInThreads(it) }
+                tombstone(backed)
                 chunks.forEach { messageDao.deleteByThreadIds(it) }
                 collectedSystem to collectedUnread
             }
-        deleteFromProvider(systemIds)
+        releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
         readNotificationCanceler?.cancelFor(unreadIds)
         readNotificationCanceler?.cancelThreads(threadIds)
     }
@@ -334,10 +343,50 @@ class MessageRepositoryImpl(
         }
     }
 
-    /** Forwards provider ids to the platform deleter in bounded chunks. */
-    private fun deleteFromProvider(systemIds: List<Long>) {
-        val deleter = systemSmsDeleter ?: return
-        SqliteChunker.chunk(systemIds).forEach { deleter.deleteBySystemIds(it) }
+    private val tombstoneDao get() = database.providerTombstoneDao()
+
+    /**
+     * Records the provider rows behind [rows] as deleted-in-the-app, taking
+     * body hash and timestamp from the rows as they are NOW. Must run in the
+     * same transaction that deletes the rows. Written optimistically (before
+     * we know whether the provider delete will remove the phone's copy);
+     * [releaseTombstonesIfDeleted] drops them again once it did. A tombstone
+     * left over from an earlier, different message on a reused id is replaced.
+     */
+    private suspend fun tombstone(rows: List<MessageEntity>) {
+        val now = System.currentTimeMillis()
+        val stones =
+            rows.mapNotNull { r ->
+                r.systemSmsId?.let { ProviderTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), r.timestamp, now) }
+            }
+        if (stones.isEmpty()) return
+        tombstoneDao.deleteByIds(stones.map { it.systemSmsId })
+        tombstoneDao.insertAll(stones)
+    }
+
+    /**
+     * After the provider delete: when it removed every row ([deleted] >=
+     * [systemIds].size) nothing is left to resurrect, so the tombstones go.
+     * Otherwise (guard on, not the default app, provider error) they stay.
+     */
+    private suspend fun releaseTombstonesIfDeleted(
+        systemIds: List<Long>,
+        deleted: Int,
+    ) {
+        if (systemIds.isNotEmpty() && deleted >= systemIds.size) tombstoneDao.deleteByIds(systemIds)
+    }
+
+    /**
+     * Forwards provider ids to the platform deleter in bounded chunks.
+     *
+     * @return how many provider rows were actually removed. With no deleter
+     *   wired (tests) every id counts as removed. A smaller count than
+     *   [systemIds] means the phone's store kept rows (delete guard on, not
+     *   the default app, provider error).
+     */
+    private fun deleteFromProvider(systemIds: List<Long>): Int {
+        val deleter = systemSmsDeleter ?: return systemIds.size
+        return SqliteChunker.chunk(systemIds).sumOf { deleter.deleteBySystemIds(it) }
     }
 
     // region undoable delete / recycle bin
@@ -389,14 +438,27 @@ class MessageRepositoryImpl(
         // launch re-issues a delete for already-gone provider ids - a no-op.
         // The reverse order could resurrect the message in other SMS apps.
         val systemIds = chunks.flatMap { messageDao.pendingSystemIdsFor(it) }
-        deleteFromProvider(systemIds)
+        // Decide from what the provider delete ACTUALLY did, not from a second
+        // read of the guard (the setting could flip between two reads).
+        // Nothing pending with a claim (e.g. a repeated commit of an already
+        // binned row) means there is no claim to release either.
+        val releaseClaims = systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
         database.withTransaction {
-            if (toBin) {
+            if (toBin && !releaseClaims) {
+                // The provider copy STAYS (delete guard on, not the default
+                // app, provider error), so the row keeps its claim on that
+                // provider id. Releasing it would let a later import see an
+                // unclaimed provider row and re-add the message next to its
+                // binned self.
+                chunks.forEach { messageDao.clearProviderPending(it) }
+            } else if (toBin) {
                 // The provider copy is gone; releasing the row's claim on that
                 // (reusable) provider id keeps a future message that reuses it
                 // from being mistaken for this one.
                 chunks.forEach { messageDao.clearProviderPendingAndSystemId(it) }
             } else {
+                // Hard delete. If the provider copy stays, remember it.
+                if (!releaseClaims) tombstone(chunks.flatMap { messageDao.getByIds(it) }.filter { it.systemSmsId != null })
                 chunks.forEach { attachmentDao.deleteForMessages(it) }
                 chunks.forEach { messageDao.deleteByIds(it) }
             }
@@ -420,8 +482,16 @@ class MessageRepositoryImpl(
             // The pre-deletion provider row is gone (deleted at commit), so
             // a restore writes a FRESH provider row; on failure the message
             // still comes back in-app, just without a provider mapping.
+            // Exception: with the delete guard on at commit time the provider
+            // row was never removed and the bin row kept its systemSmsId -
+            // re-inserting would put a duplicate in the phone's store. The
+            // kept copy is checked first: another app may have deleted it.
             val newSystemId =
-                if (row.isOutgoing) {
+                if (row.systemSmsId != null &&
+                    systemSmsReinserter?.providerRowExists(row.systemSmsId, row.body, row.timestamp) == true
+                ) {
+                    row.systemSmsId
+                } else if (row.isOutgoing) {
                     systemSmsReinserter?.reinsertSent(row.sender, row.body, row.timestamp)
                 } else {
                     systemSmsReinserter?.reinsertInbox(row.sender, row.body, row.timestamp, row.isRead)
@@ -640,6 +710,7 @@ class MessageRepositoryImpl(
                     sender = sender,
                     normalizedSender = normalized,
                     body = body,
+                    searchBody = searchBodyFor(body),
                     timestamp = timestampMs,
                     systemSmsId = systemSmsId,
                     category = Category.PERSONAL, // placeholder: withClassification sets the real classification
@@ -653,6 +724,9 @@ class MessageRepositoryImpl(
             // returned marked duplicate, and the import path - which by
             // definition sees this just-arrived row as post-watermark -
             // carries the notification.
+            // A live arrival owns its provider id from now on: a tombstone on
+            // that id belongs to an earlier message (the provider reused the id).
+            systemSmsId?.let { tombstoneDao.deleteByIds(listOf(it)) }
             val id = messageDao.insertIgnore(entity)
             if (id == -1L && systemSmsId != null) {
                 val existing = messageDao.bySystemSmsId(systemSmsId)
@@ -760,6 +834,7 @@ class MessageRepositoryImpl(
                         normalizedSender = normalized,
                         threadId = threadId,
                         body = body,
+                        searchBody = searchBodyFor(body),
                         isRead = if (blocked) true else row.isRead,
                         isBlockedSender = blocked,
                         deletedAt = if (blocked) row.timestamp else row.deletedAt,
@@ -839,6 +914,7 @@ class MessageRepositoryImpl(
                         sender = address,
                         normalizedSender = normalized,
                         body = body,
+                        searchBody = searchBodyFor(body),
                         timestamp = timestampMs,
                         // A sent row's send time IS its date; the sender
                         // timestamp only means something on a received row.
@@ -949,6 +1025,7 @@ class MessageRepositoryImpl(
                 sender = sender,
                 normalizedSender = normalized,
                 body = body,
+                searchBody = searchBodyFor(body),
                 timestamp = timestampMs,
                 // Read: a binned message must never count as unread anywhere.
                 isRead = true,
@@ -963,13 +1040,18 @@ class MessageRepositoryImpl(
         if (!binned) {
             // Dropped outright - exactly what a committed delete with the
             // bin off does. The provider copy goes too.
-            deleteFromProvider(listOfNotNull(systemSmsId))
+            val dropped = listOfNotNull(systemSmsId)
+            if (dropped.isNotEmpty()) {
+                database.withTransaction { tombstone(listOf(entity)) }
+                releaseTombstonesIfDeleted(dropped, deleteFromProvider(dropped))
+            }
             return MessageRepository.IncomingIngest(entity, duplicate = false)
         }
         val stored =
             database.withTransaction {
                 val threadId = ThreadIdentity.resolve(messageDao, sender, normalized, providerThreadId)
                 val row = entity.copy(threadId = threadId)
+                systemSmsId?.let { tombstoneDao.deleteByIds(listOf(it)) }
                 val id = messageDao.insertIgnore(row)
                 if (id != -1L) {
                     row.copy(id = id)
@@ -1253,6 +1335,30 @@ class MessageRepositoryImpl(
         timestampMs: Long,
     ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs)
 
+    /** Drops page rows that are tombstoned (same body hash and timestamp); removes tombstones of reused ids. */
+    private suspend fun withoutTombstoned(page: List<ImportedSmsRow>): List<ImportedSmsRow> {
+        val stones = tombstoneDao.byIds(page.map { it.systemSmsId }).associateBy { it.systemSmsId }
+        if (stones.isEmpty()) return page
+        val stale = mutableListOf<Long>()
+        val kept =
+            page.filter { row ->
+                val stone = stones[row.systemSmsId] ?: return@filter true
+                val same = stone.timestamp == row.timestampMs && stone.bodyHash == ProviderTombstones.bodyHash(row.body)
+                if (!same) stale += row.systemSmsId
+                !same
+            }
+        if (stale.isNotEmpty()) tombstoneDao.deleteByIds(stale)
+        return kept
+    }
+
+    private suspend fun tombstoneDropped(
+        entities: List<MessageEntity>,
+        toInsert: List<MessageEntity?>,
+    ) {
+        val dropped = entities.filterIndexed { i, e -> toInsert[i] == null && e.systemSmsId != null }
+        if (dropped.isNotEmpty()) tombstone(dropped)
+    }
+
     /**
      * Persists one import page in a single transaction using batch inserts.
      *
@@ -1265,8 +1371,8 @@ class MessageRepositoryImpl(
      *
      * @return the messages actually inserted, with their Room ids.
      */
-    internal suspend fun persistImportedPage(page: List<ImportedSmsRow>): List<MessageEntity> {
-        if (page.isEmpty()) return emptyList()
+    internal suspend fun persistImportedPage(importedPage: List<ImportedSmsRow>): List<MessageEntity> {
+        if (importedPage.isEmpty()) return emptyList()
         // Keyword- and sender-blocked rows follow the same delete semantics
         // as the live path: bin ON -> inserted born-deleted (resting in the
         // bin, no derived rows); bin OFF -> not inserted at all. Their
@@ -1280,6 +1386,10 @@ class MessageRepositoryImpl(
         val binnedIds = mutableListOf<Long>()
         val inserted =
             database.withTransaction {
+                // Rows the user deleted here whose provider copy stayed (delete
+                // guard) are skipped; a different message on a reused id wins
+                // and the stale tombstone goes.
+                val page = withoutTombstoned(importedPage)
                 var maxThreadId = messageDao.maxThreadId() ?: 0L
                 // Per-page identity caches: rows of one page are not visible
                 // to each other's lookups until the transaction commits, so a
@@ -1315,6 +1425,7 @@ class MessageRepositoryImpl(
                                 sender = row.sender,
                                 normalizedSender = normalized,
                                 body = row.body,
+                                searchBody = searchBodyFor(row.body),
                                 timestamp = row.timestampMs,
                                 isRead = if (born) true else row.isRead,
                                 category = Category.PERSONAL, // placeholder: withClassification sets the real classification
@@ -1334,6 +1445,7 @@ class MessageRepositoryImpl(
                                 sender = row.sender,
                                 normalizedSender = normalized,
                                 body = row.body,
+                                searchBody = searchBodyFor(row.body),
                                 timestamp = row.timestampMs,
                                 isRead = true,
                                 category = Category.PERSONAL,
@@ -1365,6 +1477,9 @@ class MessageRepositoryImpl(
                             entity
                         }
                     }
+                // Bin off + blocked: the row is dropped and its provider copy
+                // may stay, so it is tombstoned in this transaction as well.
+                tombstoneDropped(entities, toInsert)
                 val ids = messageDao.insertAllIgnore(toInsert.filterNotNull())
                 val insertedList = ArrayList<MessageEntity>(entities.size)
                 var idIndex = 0
@@ -1386,7 +1501,7 @@ class MessageRepositoryImpl(
         // Provider copies of keyword-blocked rows are removed after the page
         // commits - the same order the committed-delete path uses.
         commitStagedDelete(binnedIds, toBin = true)
-        deleteFromProvider(droppedSystemIds)
+        releaseTombstonesIfDeleted(droppedSystemIds, deleteFromProvider(droppedSystemIds))
         return inserted
     }
 
@@ -1429,13 +1544,21 @@ class MessageRepositoryImpl(
         // reminder parsers below are regex-driven too, so they must never see
         // an unbounded body. Only evaluation is capped - the stored row keeps
         // the full text.
-        val evalBody = body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH)
+        // The evaluation body is NORMALISED (Persian/Arabic letters and digits folded,
+        // see PersianText); what is stored and shown stays the original. The
+        // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
+        // rule engine cuts shown text extracts from the original via the offset map).
+        val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
         val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate)
         val extracts = result.extracted
 
+        // The code that is stored (and later copied / shown in the notification) is
+        // always ASCII digits, whatever digits the message used.
         val otpCode =
-            extracts["otp_code"]
-                ?: if (result.category == Category.OTP) otpParser.parse(evalBody)?.code else null
+            (
+                extracts["otp_code"]
+                    ?: if (result.category == Category.OTP) otpParser.parse(evalBody)?.code else null
+            )?.let(PersianText::normalizeText)
 
         val parsedTx = transactionParser.parse(sender, evalBody)
         val transaction =

@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
+import app.jubudu.domain.text.PersianText
 
 /** A single SMS message with its categorization and extracted metadata. */
 @Entity(
@@ -189,7 +190,48 @@ data class MessageEntity(
      * for. Device-local: deliberately NOT part of the backup format.
      */
     val providerThreadId: Long? = null,
+    /**
+     * The search-normalised body ([app.jubudu.domain.text.PersianText.normalizeForSearch]),
+     * stored ONLY when it differs from [body]; null otherwise (the plain `messages_fts`
+     * index already covers such rows). Indexed by `messages_search_fts`. Never shown.
+     */
+    val searchBody: String? = null,
+    /** Id of the rule that decided [category], or a pseudo id (`@directory`, `@code`, `@scam`, `@contact`, `@invariant`, `@none`). */
+    val matchedRuleId: String? = null,
+    /** The category the USER assigned by hand (a [Category] name through the converters); null = none. */
+    val userCategory: Category? = null,
+    /** When [userCategory] was set (epoch ms). */
+    val userCategoryAt: Long? = null,
 )
+
+/**
+ * [PersianText.normalizeForSearch] of [body], or null when normalisation would not change the
+ * SEARCH TOKENS. ASCII case and ASCII punctuation do not count: the FTS `simple` tokenizer
+ * already folds ASCII case and splits on ASCII punctuation, so a copy for those differences
+ * would only double the stored text and the index writes. The one function used by every row
+ * writer and by the v24->v25 migration.
+ */
+fun searchBodyFor(body: String): String? {
+    val folded = PersianText.normalizeForSearch(body)
+    return folded.takeIf { it != asciiSearchFold(body) }
+}
+
+private const val ASCII_PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+
+/** Only what the tokenizer does by itself: ASCII upper case to lower case, ASCII punctuation to a space. */
+private fun asciiSearchFold(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (c in s) {
+        sb.append(
+            when {
+                c in 'A'..'Z' -> c + 32
+                ASCII_PUNCTUATION.indexOf(c) >= 0 -> ' '
+                else -> c
+            },
+        )
+    }
+    return sb.toString()
+}
 
 /**
  * The instant a message sorts and shows at under the sent-time ordering:

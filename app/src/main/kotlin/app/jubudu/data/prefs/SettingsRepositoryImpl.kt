@@ -100,6 +100,13 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_RECYCLE_BIN_ENABLED] = value }
     }
 
+    override val keepProviderMessages: Flow<Boolean> =
+        dataStore.data.map { it[KEY_KEEP_PROVIDER_MESSAGES] ?: true }
+
+    override suspend fun setKeepProviderMessages(value: Boolean) {
+        dataStore.edit { it[KEY_KEEP_PROVIDER_MESSAGES] = value }
+    }
+
     // endregion
 
     // region Finance
@@ -575,6 +582,7 @@ class SettingsRepositoryImpl(
         val KEY_SHOW_TRANSACTION_DETAILS = booleanPreferencesKey("show_transaction_details")
         val KEY_MESSAGE_SORT_ORDER = stringPreferencesKey("message_sort_order")
         val KEY_RECYCLE_BIN_ENABLED = booleanPreferencesKey("recycle_bin_enabled")
+        val KEY_KEEP_PROVIDER_MESSAGES = booleanPreferencesKey("keep_provider_messages")
         val KEY_DELAYED_SEND_ENABLED = booleanPreferencesKey("delayed_send_enabled")
         val KEY_DELAYED_SEND_DELAY = stringPreferencesKey("delayed_send_delay")
         val KEY_MMS_SENDING_ENABLED = booleanPreferencesKey("mms_sending_enabled")

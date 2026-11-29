@@ -267,6 +267,10 @@ interface MessageDao {
     @Query("SELECT systemSmsId FROM messages WHERE id IN (:ids) AND systemSmsId IS NOT NULL")
     suspend fun systemSmsIdsFor(ids: List<Long>): List<Long>
 
+    /** Rows of the given threads that claim a provider row (body and timestamp feed the tombstone). */
+    @Query("SELECT * FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
+    suspend fun providerBackedRowsForThreads(threadIds: List<Long>): List<MessageEntity>
+
     @Query("SELECT systemSmsId FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
     suspend fun systemSmsIdsForThreads(threadIds: List<Long>): List<Long>
 
@@ -293,7 +297,8 @@ interface MessageDao {
     fun observeUnreadCounts(): Flow<List<CategoryUnreadCount>>
 
     /**
-     * Paged full-text search over the [MessageFtsEntity] index, composed
+     * Paged full-text search over the [MessageFtsEntity] index and the normalised
+     * [MessageSearchFtsEntity] index (`searchBody`), composed
      * with the optional category and date-range filters in SQL so filtering
      * never materializes the full match set. [match] is an FTS4 MATCH
      * expression (see `SearchQueryFormat.toFtsMatch`), not raw user input.
@@ -301,8 +306,8 @@ interface MessageDao {
     @Query(
         """
         SELECT m.* FROM messages m
-        JOIN messages_fts ON m.id = messages_fts.rowid
-        WHERE messages_fts MATCH :match
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
           AND (:cutoffMs IS NULL OR m.timestamp >= :cutoffMs)
@@ -326,6 +331,7 @@ interface MessageDao {
         """
         SELECT m.* FROM messages m
         WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match)
                OR m.sender IN (:senders))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
@@ -348,8 +354,9 @@ interface MessageDao {
     @Query(
         """
         SELECT m.* FROM messages m
-        JOIN messages_fts ON m.id = messages_fts.rowid
-        WHERE messages_fts MATCH :match AND m.deletedAt IS NULL
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
+               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
+          AND m.deletedAt IS NULL
         ORDER BY m.timestamp DESC
         """,
     )
@@ -722,6 +729,13 @@ interface MessageDao {
         status: DeliveryStatus = DeliveryStatus.SENDING,
     )
 
+    /** Records the provider row id of a message whose row was written after the claim. */
+    @Query("UPDATE messages SET systemSmsId = :systemSmsId WHERE id = :id")
+    suspend fun setSystemSmsId(
+        id: Long,
+        systemSmsId: Long?,
+    )
+
     // endregion
 
     // region scheduled messages
@@ -790,9 +804,14 @@ interface MessageDao {
     /**
      * Highest provider row id we have ever stored (satisfied by the unique
      * `systemSmsId` index); the catch-up gap probe compares it against the
-     * provider's own max `_id`.
+     * provider's own max `_id`. Tombstones count too: a hard-deleted newest
+     * message leaves its provider row behind (delete guard), and without the
+     * tombstone the probe would fire on every resume for ever.
      */
-    @Query("SELECT MAX(systemSmsId) FROM messages")
+    @Query(
+        "SELECT MAX(m) FROM (SELECT MAX(systemSmsId) AS m FROM messages " +
+            "UNION ALL SELECT MAX(systemSmsId) AS m FROM provider_tombstones)",
+    )
     suspend fun maxSystemSmsId(): Long?
 
     /**

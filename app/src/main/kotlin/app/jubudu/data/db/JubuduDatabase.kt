@@ -21,6 +21,8 @@ import java.time.ZoneId
     entities = [
         MessageEntity::class,
         MessageFtsEntity::class,
+        MessageSearchFtsEntity::class,
+        ProviderTombstoneEntity::class,
         AccountEntity::class,
         TransactionEntity::class,
         RuleEntity::class,
@@ -29,7 +31,7 @@ import java.time.ZoneId
         ThreadPinEntity::class,
         AttachmentEntity::class,
     ],
-    version = 24,
+    version = 25,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -151,6 +153,12 @@ import java.time.ZoneId
         // providers number rows independently. Pure addition: existing rows
         // get NULL, which the unique index exempts.
         AutoMigration(from = 23, to = 24),
+        // v24 -> v25: Persian wiring - adds messages.searchBody (search-normalised
+        // body, only when it differs from the body), matchedRuleId, userCategory and
+        // userCategoryAt (all nullable) and the messages_search_fts index over
+        // searchBody, plus the (still unused) provider_tombstones table. The spec re-keys threads (Iran phone keys), fills searchBody
+        // and rebuilds both FTS indexes - see [PersianSearchMigration].
+        AutoMigration(from = 24, to = 25, spec = PersianSearchMigration::class),
     ],
 )
 @TypeConverters(Converters::class)
@@ -170,6 +178,8 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun threadPinDao(): ThreadPinDao
 
     abstract fun attachmentDao(): AttachmentDao
+
+    abstract fun providerTombstoneDao(): ProviderTombstoneDao
 
     /**
      * The auto migration creates the empty `messages_fts` virtual table;

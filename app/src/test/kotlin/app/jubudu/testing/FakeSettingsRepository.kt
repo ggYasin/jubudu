@@ -69,6 +69,12 @@ open class FakeSettingsRepository : SettingsRepository {
         recycleBinEnabled.value = value
     }
 
+    override val keepProviderMessages = MutableStateFlow(true)
+
+    override suspend fun setKeepProviderMessages(value: Boolean) {
+        keepProviderMessages.value = value
+    }
+
     override val mmsSendingEnabled = MutableStateFlow(true)
 
     override suspend fun setMmsSendingEnabled(value: Boolean) = Unit
