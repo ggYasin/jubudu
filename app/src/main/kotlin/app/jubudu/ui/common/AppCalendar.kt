@@ -14,8 +14,8 @@ import java.util.Locale
 /**
  * The ONE place a calendar DATE is formatted for the user (F13), next to [ClockFormat] for clocks. Every date surface
  * (inbox rows, conversation separators, metadata line, details dialog, alerts, finance headers, notifications) goes
- * through here with the user's [CalendarStyle]; `AppCalendarContractTest` fails the build if a date pattern or
- * `SimpleDateFormat` shows up elsewhere in `ui/` or `notification/`.
+ * through here with the user's [CalendarStyle]; `AppCalendarContractTest` fails the build if a date pattern or the
+ * legacy platform date formatter shows up elsewhere in `ui/` or `notification/`.
  *
  * Gregorian output uses the display locale's month names; Shamsi output uses the names and digits chosen in
  * [CalendarStyle] (names are data, the interface language is not involved).
