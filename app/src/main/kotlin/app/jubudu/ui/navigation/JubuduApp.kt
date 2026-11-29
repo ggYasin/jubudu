@@ -60,6 +60,7 @@ import app.jubudu.R
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.ui.alerts.AlertsScreen
+import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.LocalTimeFormat
 import app.jubudu.ui.components.LocalLogoBackground
 import app.jubudu.ui.components.LocalMessageTextScale
@@ -137,6 +138,8 @@ fun JubuduApp(
             LocalLogoBackground provides state.logoBackground,
             // One resolver for every clock the app writes (#158)...
             LocalTimeFormat provides state.timeFormat,
+            // ...and one calendar for every date (F13).
+            LocalCalendarStyle provides state.calendarStyle,
             // ...and the bubble-text multiplier (#157), applied to one style,
             // never to LocalDensity.
             LocalMessageTextScale provides state.messageTextSize.scale,

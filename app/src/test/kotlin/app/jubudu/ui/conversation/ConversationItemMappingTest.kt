@@ -2,6 +2,7 @@ package app.jubudu.ui.conversation
 
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.mms.DataSimHint
@@ -17,7 +18,7 @@ import java.util.Locale
  * their status after an app restart.
  */
 class ConversationItemMappingTest {
-    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true)
+    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true, calendar = CalendarStyle())
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -107,7 +108,7 @@ class ConversationItemMappingTest {
         val row = entity(outgoing = false).copy(timestamp = today)
 
         assertThat(row.toConversationItem(json, english).timeLabel).isEqualTo("14:05")
-        val english12 = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = false)
+        val english12 = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = false, calendar = CalendarStyle())
         assertThat(row.toConversationItem(json, english12).timeLabel).isEqualTo("2:05 pm")
     }
 }

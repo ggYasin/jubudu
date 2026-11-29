@@ -7,6 +7,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -20,6 +24,8 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -178,6 +184,36 @@ class SettingsRepositoryImplTest {
             assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
             repo.setSwipeActionsEnabled(true)
             assertThat(repo.swipeActionsEnabled.first()).isTrue()
+        }
+
+    @Test
+    fun `calendar settings default to Gregorian with tap on and round trip`() =
+        runBlocking {
+            val repo = repository()
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.GREGORIAN)
+            assertThat(repo.dateTapSwitchesCalendar.first()).isTrue()
+            assertThat(repo.shamsiMonthNames.first()).isEqualTo(ShamsiMonthNames.LATIN)
+            assertThat(repo.shamsiDigits.first()).isEqualTo(ShamsiDigits.ASCII)
+            assertThat(repo.calendarStyle.first()).isEqualTo(CalendarStyle())
+            repo.setCalendarSystem(CalendarSystem.SHAMSI)
+            repo.setDateTapSwitchesCalendar(false)
+            repo.setShamsiMonthNames(ShamsiMonthNames.PERSIAN)
+            repo.setShamsiDigits(ShamsiDigits.PERSIAN)
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
+            assertThat(repo.dateTapSwitchesCalendar.first()).isFalse()
+            assertThat(repo.calendarStyle.first())
+                .isEqualTo(CalendarStyle(CalendarSystem.SHAMSI, ShamsiMonthNames.PERSIAN, ShamsiDigits.PERSIAN))
+        }
+
+    @Test
+    fun `toggleCalendarSystem flips atomically and returns the new system`() =
+        runBlocking {
+            val repo = repository()
+            assertThat(repo.toggleCalendarSystem()).isEqualTo(CalendarSystem.SHAMSI)
+            assertThat(repo.toggleCalendarSystem()).isEqualTo(CalendarSystem.GREGORIAN)
+            // Many racing toggles (quick taps) each flip exactly once: an odd count ends on Shamsi.
+            (1..101).map { async(Dispatchers.IO) { repo.toggleCalendarSystem() } }.awaitAll()
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
         }
 
     @Test

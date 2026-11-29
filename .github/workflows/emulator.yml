@@ -6,11 +6,16 @@ on:
       api-level:
         description: 'Emulator API level (the facts test only runs below 34)'
         default: '34'
+      screenshots:
+        description: 'Run ONLY the screenshot tour (debug build, invented Persian corpus) and upload jubudu-screenshots'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'app/src/androidTest/**'
       - '.github/workflows/emulator.yml'
       - 'scripts/ci/emulator_test.sh'
+      - 'scripts/ci/emulator_screenshots.sh'
       - 'gradle/libs.versions.toml'
       - 'app/build.gradle.kts'
   schedule:
@@ -68,12 +73,25 @@ jobs:
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
-          script: bash scripts/ci/emulator_test.sh
+          profile: ${{ inputs.screenshots && 'pixel_6' || '' }}
+          script: bash ${{ inputs.screenshots && 'scripts/ci/emulator_screenshots.sh' || 'scripts/ci/emulator_test.sh' }}
         env:
           EMULATOR_API_LEVEL: ${{ matrix.api }}
 
+      - name: Upload tour screenshots
+        if: always() && inputs.screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: jubudu-screenshots
+          path: |
+            build/screenshots/*.png
+            build/screenshots/tour.log
+            build/screenshots/seed.out
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload screenshot
-        if: always()
+        if: always() && !inputs.screenshots
         uses: actions/upload-artifact@v7
         with:
           name: jubudu-emulator-screenshot-api${{ matrix.api }}

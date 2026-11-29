@@ -1,0 +1,12 @@
+#! kind=cleanup purpose="removed before matching (replaced by a space)"
+# Jubudu Persian (Iran) rules pack: codes: spans removed before matching (the only file with raw re: patterns).
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: one entry per line, a literal phrase or "re:<pattern>" (policy in README: explicit character
+# classes; never \d \w \b \s; no inline flags; no unbounded lookbehind).
+re:@[^ \t\n]+[ \t\n]+#
+<#>
+re:https?://[^ \t\n]+
+re:www\.[^ \t\n]+
+re:(?<![A-Za-z])G-(?=[0-9])
+re:[ \t\n][A-Za-z0-9+/]{11}[ \t\n]*$

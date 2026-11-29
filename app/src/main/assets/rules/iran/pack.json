@@ -1,0 +1,6670 @@
+{
+ "id": "ir",
+ "version": "2.2.0",
+ "format": 2,
+ "fingerprint": "15837e22cd51f2e4470653df4344e5fd2a25e4fc7717de7b2f450cff3fdf0f50",
+ "families": [
+  {
+   "file": "codes/cleanup.txt",
+   "kind": "cleanup",
+   "name": "cleanup",
+   "header": {},
+   "phrases": [
+    {
+     "id": "cleanup:9bccaf49",
+     "text": "re:@[^ \\t\\n]+[ \\t\\n]+#",
+     "section": {},
+     "regex": "@[^ \\t\\n]+[ \\t\\n]+#",
+     "literal": ""
+    },
+    {
+     "id": "cleanup:243baad2",
+     "text": "<#>",
+     "section": {},
+     "regex": "<#>",
+     "literal": "<#>"
+    },
+    {
+     "id": "cleanup:af443808",
+     "text": "re:https?://[^ \\t\\n]+",
+     "section": {},
+     "regex": "https?://[^ \\t\\n]+",
+     "literal": ""
+    },
+    {
+     "id": "cleanup:1adc0bc4",
+     "text": "re:www\\.[^ \\t\\n]+",
+     "section": {},
+     "regex": "www\\.[^ \\t\\n]+",
+     "literal": ""
+    },
+    {
+     "id": "cleanup:6fa435e6",
+     "text": "re:(?<![A-Za-z])G-(?=[0-9])",
+     "section": {},
+     "regex": "(?<![A-Za-z])G-(?=[0-9])",
+     "literal": ""
+    },
+    {
+     "id": "cleanup:a779ea19",
+     "text": "re:[ \\t\\n][A-Za-z0-9+/]{11}[ \\t\\n]*$",
+     "section": {},
+     "regex": "[ \\t\\n][A-Za-z0-9+/]{11}[ \\t\\n]*$",
+     "literal": ""
+    }
+   ]
+  },
+  {
+   "file": "codes/context.txt",
+   "kind": "context",
+   "name": "context",
+   "header": {},
+   "phrases": [
+    {
+     "id": "context:d7178aa4",
+     "text": "تایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تایید"
+    },
+    {
+     "id": "context:0e8f8dc2",
+     "text": "تائید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تائید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تائید"
+    },
+    {
+     "id": "context:1a55098b",
+     "text": "ورود",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ورود"
+    },
+    {
+     "id": "context:083b4d5b",
+     "text": "محرمانه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])محرمانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محرمانه"
+    },
+    {
+     "id": "context:a8ba66b0",
+     "text": "یکبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکبار"
+    },
+    {
+     "id": "context:76d46ce8",
+     "text": "یک بار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یک[ \\t\\n]+بار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بار"
+    },
+    {
+     "id": "context:bd18d06c",
+     "text": "یکبارمصرف",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکبارمصرف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکبارمصرف"
+    },
+    {
+     "id": "context:3b64bc23",
+     "text": "فعالسازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعالسازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعالسازی"
+    },
+    {
+     "id": "context:e0352d53",
+     "text": "فعال سازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعال[ \\t\\n]+سازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعال"
+    },
+    {
+     "id": "context:6a315e97",
+     "text": "اعتبارسنجی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبارسنجی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبارسنجی"
+    },
+    {
+     "id": "context:5693b8bc",
+     "text": "اعتبار سنجی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار[ \\t\\n]+سنجی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "context:0a8ecacf",
+     "text": "احراز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])احراز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "احراز"
+    },
+    {
+     "id": "context:de5c799a",
+     "text": "رمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمز"
+    },
+    {
+     "id": "context:00ed37d4",
+     "text": "پویا",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پویا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پویا"
+    },
+    {
+     "id": "context:989664af",
+     "text": "شناسایی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسایی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسایی"
+    },
+    {
+     "id": "context:ac8153a7",
+     "text": "امنیتی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امنیتی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "امنیتی"
+    },
+    {
+     "id": "context:2c251762",
+     "text": "عبور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عبور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عبور"
+    },
+    {
+     "id": "context:9a9507aa",
+     "text": "قرار ندهید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قرار[ \\t\\n]+ندهید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ندهید"
+    },
+    {
+     "id": "context:b116fca1",
+     "text": "نفرستید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نفرستید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نفرستید"
+    },
+    {
+     "id": "context:475ea67b",
+     "text": "ندهید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ندهید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ندهید"
+    },
+    {
+     "id": "context:d09e4c6a",
+     "text": "دسترسی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دسترسی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دسترسی"
+    },
+    {
+     "id": "context:3b8487d4",
+     "text": "خوش آمدید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خوش[ \\t\\n]+آمدید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آمدید"
+    },
+    {
+     "id": "context:d2fce6af",
+     "text": "خوش اومدی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خوش[ \\t\\n]+اومدی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اومدی"
+    },
+    {
+     "id": "context:5694d08a",
+     "text": "code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "code"
+    },
+    {
+     "id": "context:4183b779",
+     "text": "verification",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][eE][rR][iI][fF][iI][cC][aA][tT][iI][oO][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "verification"
+    },
+    {
+     "id": "context:a12dd3a7",
+     "text": "verify",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][eE][rR][iI][fF][yY](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "verify"
+    },
+    {
+     "id": "context:42882135",
+     "text": "login",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[lL][oO][gG][iI][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "login"
+    },
+    {
+     "id": "context:5e884898",
+     "text": "password",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[pP][aA][sS][sS][wW][oO][rR][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "password"
+    },
+    {
+     "id": "context:4503b318",
+     "text": "otp",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[oO][tT][pP](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "otp"
+    },
+    {
+     "id": "context:c3641f85",
+     "text": "@",
+     "section": {},
+     "regex": "@",
+     "literal": "@"
+    },
+    {
+     "id": "context:54df5bdf",
+     "text": "وارد نمایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وارد[ \\t\\n]+نمایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نمایید"
+    },
+    {
+     "id": "context:64035f60",
+     "text": "وارد کنید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وارد[ \\t\\n]+کنید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "وارد"
+    },
+    {
+     "id": "context:bc06b03b",
+     "text": "درج",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درج(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درج"
+    },
+    {
+     "id": "context:88f68299",
+     "text": "is your",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][sS][ \\t\\n]+[yY][oO][uU][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "your"
+    },
+    {
+     "id": "context:3d8501af",
+     "text": "تاییدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تاییدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تاییدیه"
+    },
+    {
+     "id": "context:55f813d1",
+     "text": "تائیدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تائیدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تائیدیه"
+    },
+    {
+     "id": "context:9d3b0a66",
+     "text": "بازیابی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بازیابی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بازیابی"
+    },
+    {
+     "id": "context:58fde40e",
+     "text": "مجوز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مجوز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مجوز"
+    },
+    {
+     "id": "context:01952fbf",
+     "text": "دوعاملی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دوعاملی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دوعاملی"
+    },
+    {
+     "id": "context:921f6ead",
+     "text": "دو عاملی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دو[ \\t\\n]+عاملی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عاملی"
+    },
+    {
+     "id": "context:5d2d3ceb",
+     "text": "security",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[sS][eE][cC][uU][rR][iI][tT][yY](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "security"
+    },
+    {
+     "id": "context:368c5d5b",
+     "text": "کد زیر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+زیر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "زیر"
+    },
+    {
+     "id": "context:de7a24be",
+     "text": "کد شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شما"
+    },
+    {
+     "id": "context:fa85fd98",
+     "text": "درخواست خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "context:a146409f",
+     "text": "درخواست پایا",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+پایا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    }
+   ]
+  },
+  {
+   "file": "codes/keywords-after.txt",
+   "kind": "keywords-after",
+   "name": "keywords-after",
+   "header": {},
+   "phrases": [
+    {
+     "id": "keywords-after:7f34ceb3",
+     "text": "کد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کد"
+    },
+    {
+     "id": "keywords-after:de5c799a",
+     "text": "رمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمز"
+    },
+    {
+     "id": "keywords-after:5694d08a",
+     "text": "code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "code"
+    },
+    {
+     "id": "keywords-after:88f68299",
+     "text": "is your",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][sS][ \\t\\n]+[yY][oO][uU][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "your"
+    },
+    {
+     "id": "keywords-after:91dd6e0d",
+     "text": "verification code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][eE][rR][iI][fF][iI][cC][aA][tT][iI][oO][nN][ \\t\\n]+[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "verification"
+    },
+    {
+     "id": "keywords-after:235ad9fa",
+     "text": "یکباررمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکباررمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکباررمز"
+    }
+   ]
+  },
+  {
+   "file": "codes/keywords.txt",
+   "kind": "keywords",
+   "name": "keywords",
+   "header": {
+    "weak": "کد",
+    "letters_only": "label"
+   },
+   "phrases": [
+    {
+     "id": "keywords:7f34ceb3",
+     "text": "کد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کد"
+    },
+    {
+     "id": "keywords:de5c799a",
+     "text": "رمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمز"
+    },
+    {
+     "id": "keywords:3ea3b0f1",
+     "text": "کد~تایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*تایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تایید"
+    },
+    {
+     "id": "keywords:074408e4",
+     "text": "کد~تائید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*تائید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تائید"
+    },
+    {
+     "id": "keywords:5f0c5de7",
+     "text": "کد~فعالسازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*فعالسازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعالسازی"
+    },
+    {
+     "id": "keywords:0f94d164",
+     "text": "کد~اعتبارسنجی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*اعتبارسنجی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبارسنجی"
+    },
+    {
+     "id": "keywords:0295d6d2",
+     "text": "کد~ورود",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*ورود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ورود"
+    },
+    {
+     "id": "keywords:581a483c",
+     "text": "رمز~دوم",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز[ \\t\\n]*دوم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمز"
+    },
+    {
+     "id": "keywords:235ad9fa",
+     "text": "یکباررمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکباررمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکباررمز"
+    },
+    {
+     "id": "keywords:702a253c",
+     "text": "کلمه عبور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلمه[ \\t\\n]+عبور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلمه"
+    },
+    {
+     "id": "keywords:74190d25",
+     "text": "کلمه ی عبور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلمه[ \\t\\n]+ی[ \\t\\n]+عبور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلمه"
+    },
+    {
+     "id": "keywords:f3dfa0ec",
+     "text": "کلمه ورود",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلمه[ \\t\\n]+ورود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلمه"
+    },
+    {
+     "id": "keywords:6ee66953",
+     "text": "کلمه ورود موقت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلمه[ \\t\\n]+ورود[ \\t\\n]+موقت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلمه"
+    },
+    {
+     "id": "keywords:33f5638e",
+     "text": "شناسه تایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسه[ \\t\\n]+تایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسه"
+    },
+    {
+     "id": "keywords:7f433699",
+     "text": "شناسه تائید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسه[ \\t\\n]+تائید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسه"
+    },
+    {
+     "id": "keywords:ab5d0b3b",
+     "text": "شناسه فعال سازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسه[ \\t\\n]+فعال[ \\t\\n]+سازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسه"
+    },
+    {
+     "id": "keywords:5694d08a",
+     "text": "code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "code"
+    },
+    {
+     "id": "keywords:5e884898",
+     "text": "password",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[pP][aA][sS][sS][wW][oO][rR][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "password"
+    },
+    {
+     "id": "keywords:ebdb375f",
+     "text": "passcode",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[pP][aA][sS][sS][cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "passcode"
+    },
+    {
+     "id": "keywords:4503b318",
+     "text": "otp",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[oO][tT][pP](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "otp"
+    },
+    {
+     "id": "keywords:64f46a75",
+     "text": "pin",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[pP][iI][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "pin"
+    },
+    {
+     "id": "keywords:91dd6e0d",
+     "text": "verification code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][eE][rR][iI][fF][iI][cC][aA][tT][iI][oO][nN][ \\t\\n]+[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "verification"
+    },
+    {
+     "id": "keywords:0a6bd3e2",
+     "text": "عدد محرمانه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عدد[ \\t\\n]+محرمانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محرمانه"
+    },
+    {
+     "id": "keywords:aae13b67",
+     "text": "رمزیکبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمزیکبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمزیکبار"
+    },
+    {
+     "id": "keywords:35edbe04",
+     "text": "رمز~یکبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز[ \\t\\n]*یکبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکبار"
+    },
+    {
+     "id": "keywords:cce78340",
+     "text": "کد~فعال سازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]*فعال[ \\t\\n]+سازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعال"
+    },
+    {
+     "id": "keywords:8f26049e",
+     "text": "بلیت",
+     "section": {
+      "with": "بلیت امنیتی"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بلیت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بلیت"
+    }
+   ]
+  },
+  {
+   "file": "codes/qualifier-handover.txt",
+   "kind": "qualifier",
+   "name": "qualifier-handover",
+   "header": {
+    "outcome": "handover"
+   },
+   "phrases": [
+    {
+     "id": "qualifier-handover:7ede4b54",
+     "text": "~تحویل",
+     "section": {},
+     "regex": "[ \\t\\n]*تحویل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تحویل"
+    }
+   ]
+  },
+  {
+   "file": "codes/qualifier-nonsecret.txt",
+   "kind": "qualifier",
+   "name": "qualifier-nonsecret",
+   "header": {
+    "outcome": "skip"
+   },
+   "phrases": [
+    {
+     "id": "qualifier-nonsecret:aadb86c0",
+     "text": "~رهگیری",
+     "section": {},
+     "regex": "[ \\t\\n]*رهگیری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رهگیری"
+    },
+    {
+     "id": "qualifier-nonsecret:9e77f2ea",
+     "text": "~پیگیری",
+     "section": {},
+     "regex": "[ \\t\\n]*پیگیری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیگیری"
+    },
+    {
+     "id": "qualifier-nonsecret:1aa08fd7",
+     "text": "~ملی",
+     "section": {},
+     "regex": "[ \\t\\n]*ملی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ملی"
+    },
+    {
+     "id": "qualifier-nonsecret:c97ded7b",
+     "text": "~پستی",
+     "section": {},
+     "regex": "[ \\t\\n]*پستی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پستی"
+    },
+    {
+     "id": "qualifier-nonsecret:a3d562b0",
+     "text": "~شعبه",
+     "section": {},
+     "regex": "[ \\t\\n]*شعبه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شعبه"
+    },
+    {
+     "id": "qualifier-nonsecret:31b77d7a",
+     "text": "~کدشعبه",
+     "section": {},
+     "regex": "[ \\t\\n]*کدشعبه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کدشعبه"
+    },
+    {
+     "id": "qualifier-nonsecret:465f423e",
+     "text": "~رایانه",
+     "section": {},
+     "regex": "[ \\t\\n]*رایانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رایانه"
+    },
+    {
+     "id": "qualifier-nonsecret:1a5d3462",
+     "text": "~هدیه",
+     "section": {},
+     "regex": "[ \\t\\n]*هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هدیه"
+    },
+    {
+     "id": "qualifier-nonsecret:40283605",
+     "text": "~تخفیف",
+     "section": {},
+     "regex": "[ \\t\\n]*تخفیف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تخفیف"
+    },
+    {
+     "id": "qualifier-nonsecret:a9a545d7",
+     "text": "~دستوری",
+     "section": {},
+     "regex": "[ \\t\\n]*دستوری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دستوری"
+    },
+    {
+     "id": "qualifier-nonsecret:2827af52",
+     "text": "~سفر",
+     "section": {},
+     "regex": "[ \\t\\n]*سفر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفر"
+    },
+    {
+     "id": "qualifier-nonsecret:7e6a7504",
+     "text": "~آوا",
+     "section": {},
+     "regex": "[ \\t\\n]*آوا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آوا"
+    },
+    {
+     "id": "qualifier-nonsecret:e2c10e25",
+     "text": "~مقاله",
+     "section": {},
+     "regex": "[ \\t\\n]*مقاله(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مقاله"
+    },
+    {
+     "id": "qualifier-nonsecret:dbced05e",
+     "text": "~سفارش",
+     "section": {},
+     "regex": "[ \\t\\n]*سفارش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارش"
+    },
+    {
+     "id": "qualifier-nonsecret:3c351502",
+     "text": "~آگهی",
+     "section": {},
+     "regex": "[ \\t\\n]*آگهی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آگهی"
+    },
+    {
+     "id": "qualifier-nonsecret:624e5cd5",
+     "text": "~ملک",
+     "section": {},
+     "regex": "[ \\t\\n]*ملک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ملک"
+    },
+    {
+     "id": "qualifier-nonsecret:a6075330",
+     "text": "~محصول",
+     "section": {},
+     "regex": "[ \\t\\n]*محصول(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محصول"
+    },
+    {
+     "id": "qualifier-nonsecret:dd98d80e",
+     "text": "~نمایندگی",
+     "section": {},
+     "regex": "[ \\t\\n]*نمایندگی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نمایندگی"
+    },
+    {
+     "id": "qualifier-nonsecret:dcd506cc",
+     "text": "~معرف",
+     "section": {},
+     "regex": "[ \\t\\n]*معرف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "معرف"
+    },
+    {
+     "id": "qualifier-nonsecret:7d456f78",
+     "text": "~رزرو",
+     "section": {},
+     "regex": "[ \\t\\n]*رزرو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رزرو"
+    },
+    {
+     "id": "qualifier-nonsecret:1b76d16f",
+     "text": "~پذیرش",
+     "section": {},
+     "regex": "[ \\t\\n]*پذیرش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پذیرش"
+    },
+    {
+     "id": "qualifier-nonsecret:692df61f",
+     "text": "~قرعه",
+     "section": {},
+     "regex": "[ \\t\\n]*قرعه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قرعه"
+    },
+    {
+     "id": "qualifier-nonsecret:c9d108c3",
+     "text": "~بیمه",
+     "section": {},
+     "regex": "[ \\t\\n]*بیمه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بیمه"
+    },
+    {
+     "id": "qualifier-nonsecret:e1312cdf",
+     "text": "~شگفتی",
+     "section": {},
+     "regex": "[ \\t\\n]*شگفتی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شگفتی"
+    },
+    {
+     "id": "qualifier-nonsecret:de47c577",
+     "text": "~آهنگ",
+     "section": {},
+     "regex": "[ \\t\\n]*آهنگ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آهنگ"
+    },
+    {
+     "id": "qualifier-nonsecret:bd82d33d",
+     "text": "~استفاده",
+     "section": {},
+     "regex": "[ \\t\\n]*استفاده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "استفاده"
+    },
+    {
+     "id": "qualifier-nonsecret:30308421",
+     "text": "~اشتراک",
+     "section": {},
+     "regex": "[ \\t\\n]*اشتراک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اشتراک"
+    },
+    {
+     "id": "qualifier-nonsecret:f9f406f1",
+     "text": "~مشتری",
+     "section": {},
+     "regex": "[ \\t\\n]*مشتری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مشتری"
+    },
+    {
+     "id": "qualifier-nonsecret:68e4bff4",
+     "text": "~اقتصادی",
+     "section": {},
+     "regex": "[ \\t\\n]*اقتصادی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اقتصادی"
+    },
+    {
+     "id": "qualifier-nonsecret:6b5b3e00",
+     "text": "~پرسنلی",
+     "section": {},
+     "regex": "[ \\t\\n]*پرسنلی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرسنلی"
+    },
+    {
+     "id": "qualifier-nonsecret:c5eeadf6",
+     "text": "~کالا",
+     "section": {},
+     "regex": "[ \\t\\n]*کالا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کالا"
+    },
+    {
+     "id": "qualifier-nonsecret:0e133a21",
+     "text": "~فیش",
+     "section": {},
+     "regex": "[ \\t\\n]*فیش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فیش"
+    },
+    {
+     "id": "qualifier-nonsecret:46e411d6",
+     "text": "~قبض",
+     "section": {},
+     "regex": "[ \\t\\n]*قبض(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قبض"
+    },
+    {
+     "id": "qualifier-nonsecret:94edc0b9",
+     "text": "~اعتبار:",
+     "section": {},
+     "regex": "[ \\t\\n]*اعتبار:",
+     "literal": "اعتبار:"
+    },
+    {
+     "id": "qualifier-nonsecret:fc3745ac",
+     "text": "~اعتبار {n}",
+     "section": {},
+     "regex": "[ \\t\\n]*اعتبار[ \\t\\n]+(?<![0-9])[0-9]+",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "qualifier-nonsecret:81262b3a",
+     "text": "~دعوت",
+     "section": {},
+     "regex": "[ \\t\\n]*دعوت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دعوت"
+    },
+    {
+     "id": "qualifier-nonsecret:9e087465",
+     "text": "~یکتا",
+     "section": {},
+     "regex": "[ \\t\\n]*یکتا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکتا"
+    },
+    {
+     "id": "qualifier-nonsecret:bbefd687",
+     "text": "~بیمه گذار",
+     "section": {},
+     "regex": "[ \\t\\n]*بیمه[ \\t\\n]+گذار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بیمه"
+    },
+    {
+     "id": "qualifier-nonsecret:d47ee331",
+     "text": "~بیمه گر",
+     "section": {},
+     "regex": "[ \\t\\n]*بیمه[ \\t\\n]+گر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بیمه"
+    },
+    {
+     "id": "qualifier-nonsecret:5d4c6ee8",
+     "text": "~پرونده",
+     "section": {},
+     "regex": "[ \\t\\n]*پرونده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرونده"
+    },
+    {
+     "id": "qualifier-nonsecret:99d90a94",
+     "text": "~اول کارت",
+     "section": {},
+     "regex": "[ \\t\\n]*اول[ \\t\\n]+کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    },
+    {
+     "id": "qualifier-nonsecret:17bc6050",
+     "text": "~کارت",
+     "section": {},
+     "regex": "[ \\t\\n]*کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    },
+    {
+     "id": "qualifier-nonsecret:25ae7807",
+     "text": "~به~{n}",
+     "section": {},
+     "regex": "[ \\t\\n]*به[ \\t\\n]*(?<![0-9])[0-9]+",
+     "literal": "به"
+    },
+    {
+     "id": "qualifier-nonsecret:6f222160",
+     "text": "~های",
+     "section": {},
+     "regex": "[ \\t\\n]*های(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "های"
+    },
+    {
+     "id": "qualifier-nonsecret:eb2ff4e5",
+     "text": "~ها",
+     "section": {},
+     "regex": "[ \\t\\n]*ها(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ها"
+    },
+    {
+     "id": "qualifier-nonsecret:8e8834be",
+     "text": "~اول",
+     "section": {},
+     "regex": "[ \\t\\n]*اول(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اول"
+    }
+   ]
+  },
+  {
+   "file": "codes/reject-after.txt",
+   "kind": "reject-after",
+   "name": "reject-after",
+   "header": {},
+   "phrases": [
+    {
+     "id": "reject-after:67140a01",
+     "text": "~ریال",
+     "section": {},
+     "regex": "[ \\t\\n]*ریال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ریال"
+    },
+    {
+     "id": "reject-after:06d61712",
+     "text": "~تومان",
+     "section": {},
+     "regex": "[ \\t\\n]*تومان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تومان"
+    },
+    {
+     "id": "reject-after:3e418956",
+     "text": "~تومن",
+     "section": {},
+     "regex": "[ \\t\\n]*تومن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تومن"
+    },
+    {
+     "id": "reject-after:ded9b5f2",
+     "text": "~هزار",
+     "section": {},
+     "regex": "[ \\t\\n]*هزار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هزار"
+    },
+    {
+     "id": "reject-after:fc0dd7e4",
+     "text": "~میلیون",
+     "section": {},
+     "regex": "[ \\t\\n]*میلیون(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "میلیون"
+    },
+    {
+     "id": "reject-after:67102f0d",
+     "text": "~گیگ*",
+     "section": {},
+     "regex": "[ \\t\\n]*گیگ",
+     "literal": "گیگ"
+    },
+    {
+     "id": "reject-after:16ff798e",
+     "text": "~مگ*",
+     "section": {},
+     "regex": "[ \\t\\n]*مگ",
+     "literal": "مگ"
+    },
+    {
+     "id": "reject-after:ab669001",
+     "text": "~درصد",
+     "section": {},
+     "regex": "[ \\t\\n]*درصد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درصد"
+    },
+    {
+     "id": "reject-after:dd1f6bba",
+     "text": "~%",
+     "section": {},
+     "regex": "[ \\t\\n]*%",
+     "literal": "%"
+    }
+   ]
+  },
+  {
+   "file": "codes/reject-before.txt",
+   "kind": "reject-before",
+   "name": "reject-before",
+   "header": {},
+   "phrases": [
+    {
+     "id": "reject-before:62350d27",
+     "text": "کارت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    }
+   ]
+  },
+  {
+   "file": "codes/skip.txt",
+   "kind": "skip",
+   "name": "skip",
+   "header": {
+    "max_unknown_words": "3",
+    "max_unknown_words_before_colon": "8",
+    "max_unknown_words_with_context": "6",
+    "window": "70"
+   },
+   "phrases": [
+    {
+     "id": "skip:d7178aa4",
+     "text": "تایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تایید"
+    },
+    {
+     "id": "skip:0e8f8dc2",
+     "text": "تائید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تائید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تائید"
+    },
+    {
+     "id": "skip:3d8501af",
+     "text": "تاییدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تاییدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تاییدیه"
+    },
+    {
+     "id": "skip:1a55098b",
+     "text": "ورود",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ورود"
+    },
+    {
+     "id": "skip:578786ff",
+     "text": "شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شما"
+    },
+    {
+     "id": "skip:a8ba66b0",
+     "text": "یکبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکبار"
+    },
+    {
+     "id": "skip:fdebba67",
+     "text": "یک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یک"
+    },
+    {
+     "id": "skip:b717a92c",
+     "text": "بار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بار"
+    },
+    {
+     "id": "skip:baf03394",
+     "text": "مصرف",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مصرف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مصرف"
+    },
+    {
+     "id": "skip:bd18d06c",
+     "text": "یکبارمصرف",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یکبارمصرف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یکبارمصرف"
+    },
+    {
+     "id": "skip:00ed37d4",
+     "text": "پویا",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پویا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پویا"
+    },
+    {
+     "id": "skip:9c952fd1",
+     "text": "پویای",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پویای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پویای"
+    },
+    {
+     "id": "skip:3b64bc23",
+     "text": "فعالسازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعالسازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعالسازی"
+    },
+    {
+     "id": "skip:a3fa2a3f",
+     "text": "فعال",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعال"
+    },
+    {
+     "id": "skip:0d225ab5",
+     "text": "سازی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سازی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سازی"
+    },
+    {
+     "id": "skip:2c251762",
+     "text": "عبور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عبور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عبور"
+    },
+    {
+     "id": "skip:7b2b35c9",
+     "text": "جدید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جدید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جدید"
+    },
+    {
+     "id": "skip:20d93f22",
+     "text": "موقت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موقت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موقت"
+    },
+    {
+     "id": "skip:ac8153a7",
+     "text": "امنیتی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امنیتی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "امنیتی"
+    },
+    {
+     "id": "skip:6a315e97",
+     "text": "اعتبارسنجی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبارسنجی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبارسنجی"
+    },
+    {
+     "id": "skip:3245a3d6",
+     "text": "اعتبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "skip:2216473d",
+     "text": "سنجی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سنجی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سنجی"
+    },
+    {
+     "id": "skip:0a8ecacf",
+     "text": "احراز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])احراز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "احراز"
+    },
+    {
+     "id": "skip:6c8f138b",
+     "text": "هویت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هویت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هویت"
+    },
+    {
+     "id": "skip:989664af",
+     "text": "شناسایی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسایی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسایی"
+    },
+    {
+     "id": "skip:d09e4c6a",
+     "text": "دسترسی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دسترسی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دسترسی"
+    },
+    {
+     "id": "skip:1c4e42a0",
+     "text": "به",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "به"
+    },
+    {
+     "id": "skip:e6997cd8",
+     "text": "برای",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "برای"
+    },
+    {
+     "id": "skip:0eb7a43e",
+     "text": "جهت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جهت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جهت"
+    },
+    {
+     "id": "skip:c22490ba",
+     "text": "در",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])در(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "در"
+    },
+    {
+     "id": "skip:28c8921c",
+     "text": "سامانه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سامانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سامانه"
+    },
+    {
+     "id": "skip:c28daebc",
+     "text": "حساب",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حساب"
+    },
+    {
+     "id": "skip:52c3bf2f",
+     "text": "کاربری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کاربری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کاربری"
+    },
+    {
+     "id": "skip:da2d9f5e",
+     "text": "اختصاصی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اختصاصی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اختصاصی"
+    },
+    {
+     "id": "skip:49879bf8",
+     "text": "پیامکی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیامکی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیامکی"
+    },
+    {
+     "id": "skip:e5e36e24",
+     "text": "عضویت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عضویت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عضویت"
+    },
+    {
+     "id": "skip:8bec7ae8",
+     "text": "ثبت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ثبت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ثبت"
+    },
+    {
+     "id": "skip:69c1e5b1",
+     "text": "نام",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نام"
+    },
+    {
+     "id": "skip:083b4d5b",
+     "text": "محرمانه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])محرمانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محرمانه"
+    },
+    {
+     "id": "skip:6efb0b14",
+     "text": "برابر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برابر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "برابر"
+    },
+    {
+     "id": "skip:cec4f3b1",
+     "text": "است",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])است(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "است"
+    },
+    {
+     "id": "skip:decab865",
+     "text": "با",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "با"
+    },
+    {
+     "id": "skip:ff19497c",
+     "text": "می",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])می(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "می"
+    },
+    {
+     "id": "skip:c32fd20a",
+     "text": "باشد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])باشد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "باشد"
+    },
+    {
+     "id": "skip:39bdd9e1",
+     "text": "میباشد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میباشد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "میباشد"
+    },
+    {
+     "id": "skip:7168eaea",
+     "text": "شماره",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شماره(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شماره"
+    },
+    {
+     "id": "skip:ba9badbd",
+     "text": "موبایل",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موبایل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موبایل"
+    },
+    {
+     "id": "skip:ad3da399",
+     "text": "تلفن",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تلفن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تلفن"
+    },
+    {
+     "id": "skip:af0cdef4",
+     "text": "همراه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همراه"
+    },
+    {
+     "id": "skip:276b740b",
+     "text": "اپلیکیشن",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اپلیکیشن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اپلیکیشن"
+    },
+    {
+     "id": "skip:8144b836",
+     "text": "پنل",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پنل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پنل"
+    },
+    {
+     "id": "skip:6245b4d0",
+     "text": "و",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])و(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "و"
+    },
+    {
+     "id": "skip:280960be",
+     "text": "این",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])این(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "این"
+    },
+    {
+     "id": "skip:a5fc55f1",
+     "text": "پیام",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیام"
+    },
+    {
+     "id": "skip:a85d5343",
+     "text": "ارسالی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ارسالی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ارسالی"
+    },
+    {
+     "id": "skip:b8439ce5",
+     "text": "زیر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])زیر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "زیر"
+    },
+    {
+     "id": "skip:a760cfd5",
+     "text": "عدد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عدد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عدد"
+    },
+    {
+     "id": "skip:de5c799a",
+     "text": "رمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رمز"
+    },
+    {
+     "id": "skip:7f34ceb3",
+     "text": "کد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کد"
+    },
+    {
+     "id": "skip:5694d08a",
+     "text": "code",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[cC][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "code"
+    },
+    {
+     "id": "skip:fa51fd49",
+     "text": "is",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][sS](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "is"
+    },
+    {
+     "id": "skip:4d040d3f",
+     "text": "your",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[yY][oO][uU][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "your"
+    },
+    {
+     "id": "skip:4183b779",
+     "text": "verification",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][eE][rR][iI][fF][iI][cC][aA][tT][iI][oO][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "verification"
+    },
+    {
+     "id": "skip:42882135",
+     "text": "login",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[lL][oO][gG][iI][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "login"
+    },
+    {
+     "id": "skip:5d2d3ceb",
+     "text": "security",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[sS][eE][cC][uU][rR][iI][tT][yY](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "security"
+    },
+    {
+     "id": "skip:b9776d7d",
+     "text": "the",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[tT][hH][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "the"
+    },
+    {
+     "id": "skip:4caab830",
+     "text": "تعیین",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تعیین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تعیین"
+    },
+    {
+     "id": "skip:9d3b0a66",
+     "text": "بازیابی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بازیابی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بازیابی"
+    },
+    {
+     "id": "skip:d6541f13",
+     "text": "تغییر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تغییر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تغییر"
+    },
+    {
+     "id": "skip:9d08b60a",
+     "text": "عملیات",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عملیات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عملیات"
+    },
+    {
+     "id": "skip:4809641c",
+     "text": "را",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])را(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "را"
+    },
+    {
+     "id": "skip:eb80f90a",
+     "text": "وارد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وارد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "وارد"
+    },
+    {
+     "id": "skip:1416fe74",
+     "text": "نمایید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نمایید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نمایید"
+    },
+    {
+     "id": "skip:6313d0ef",
+     "text": "کنید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کنید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کنید"
+    },
+    {
+     "id": "skip:9b286307",
+     "text": "مورد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مورد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مورد"
+    },
+    {
+     "id": "skip:06984d29",
+     "text": "نظر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نظر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نظر"
+    },
+    {
+     "id": "skip:2c16bfde",
+     "text": "سایت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سایت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سایت"
+    },
+    {
+     "id": "skip:77e7a922",
+     "text": "از",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "از"
+    },
+    {
+     "id": "skip:29582a35",
+     "text": "دریافت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دریافت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دریافت"
+    },
+    {
+     "id": "skip:7f9104e0",
+     "text": "عبارت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عبارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عبارت"
+    }
+   ]
+  },
+  {
+   "file": "codes/veto-discount.txt",
+   "kind": "veto",
+   "name": "veto-discount",
+   "header": {
+    "reach": "30"
+   },
+   "phrases": [
+    {
+     "id": "veto-discount:6f6f064e",
+     "text": "*تخفیف*",
+     "section": {},
+     "regex": "تخفیف",
+     "literal": "تخفیف"
+    },
+    {
+     "id": "veto-discount:0c9515a6",
+     "text": "کد هدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هدیه"
+    },
+    {
+     "id": "veto-discount:d11dc4d4",
+     "text": "حداقل خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حداقل"
+    },
+    {
+     "id": "veto-discount:ee571f16",
+     "text": "حداقل سفارش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]+سفارش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حداقل"
+    },
+    {
+     "id": "veto-discount:82a99214",
+     "text": "حداقل سبد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]+سبد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حداقل"
+    },
+    {
+     "id": "veto-discount:85306afd",
+     "text": "کف خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خرید"
+    },
+    {
+     "id": "veto-discount:54b40d63",
+     "text": "کف سبد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+سبد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سبد"
+    },
+    {
+     "id": "veto-discount:d8c914d6",
+     "text": "کف کد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کف"
+    },
+    {
+     "id": "veto-discount:7e23a405",
+     "text": "سقف خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سقف[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خرید"
+    },
+    {
+     "id": "veto-discount:d39b04fe",
+     "text": "کوپن",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کوپن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کوپن"
+    },
+    {
+     "id": "veto-discount:8923fedf",
+     "text": "voucher",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[vV][oO][uU][cC][hH][eE][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "voucher"
+    },
+    {
+     "id": "veto-discount:22161731",
+     "text": "discount",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[dD][iI][sS][cC][oO][uU][nN][tT](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "discount"
+    },
+    {
+     "id": "veto-discount:ee807ad3",
+     "text": "حداقل~{n}",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]*(?<![0-9])[0-9]+",
+     "literal": "حداقل"
+    },
+    {
+     "id": "veto-discount:3577fb7d",
+     "text": "هدیه با کد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هدیه[ \\t\\n]+با[ \\t\\n]+کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هدیه"
+    },
+    {
+     "id": "veto-discount:bf7d6a42",
+     "text": "به صندوقدار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+صندوقدار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "صندوقدار"
+    },
+    {
+     "id": "veto-discount:9e3cc296",
+     "text": "ووچر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ووچر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ووچر"
+    },
+    {
+     "id": "veto-discount:02f59eba",
+     "text": "هدیه بگیرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هدیه[ \\t\\n]+بگیرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بگیرید"
+    }
+   ]
+  },
+  {
+   "file": "codes/veto-wrongcode.txt",
+   "kind": "veto",
+   "name": "veto-wrongcode",
+   "header": {
+    "reach": "any"
+   },
+   "phrases": [
+    {
+     "id": "veto-wrongcode:915b0a7e",
+     "text": "اشتباه وارد شده",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اشتباه[ \\t\\n]+وارد[ \\t\\n]+شده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اشتباه"
+    },
+    {
+     "id": "veto-wrongcode:2873dc76",
+     "text": "نادرست وارد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نادرست[ \\t\\n]+وارد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نادرست"
+    },
+    {
+     "id": "veto-wrongcode:11dcc2a5",
+     "text": "تغییر کرد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تغییر[ \\t\\n]+کرد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تغییر"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-charity-religious.txt",
+   "kind": "block",
+   "name": "charity-religious",
+   "header": {
+    "outcome": "spam",
+    "setting": "charity_appeal_outcome",
+    "default": "spam",
+    "strength": "strong"
+   },
+   "phrases": [
+    {
+     "id": "charity-religious:f81c917a",
+     "text": "نذر*",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نذر",
+     "literal": "نذر"
+    },
+    {
+     "id": "charity-religious:30a393b9",
+     "text": "نذورات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نذورات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نذورات"
+    },
+    {
+     "id": "charity-religious:c0f29165",
+     "text": "خیریه",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خیریه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خیریه"
+    },
+    {
+     "id": "charity-religious:0bbae04c",
+     "text": "نیازمندان",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نیازمندان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نیازمندان"
+    },
+    {
+     "id": "charity-religious:6bf02fe0",
+     "text": "زکات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])زکات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "زکات"
+    },
+    {
+     "id": "charity-religious:22988522",
+     "text": "کفاره",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کفاره(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کفاره"
+    },
+    {
+     "id": "charity-religious:9f57bd7b",
+     "text": "اطعام",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اطعام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اطعام"
+    },
+    {
+     "id": "charity-religious:b1e05a1f",
+     "text": "عتبات عالیات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عتبات[ \\t\\n]+عالیات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عالیات"
+    },
+    {
+     "id": "charity-religious:a2118068",
+     "text": "صحن",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صحن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "صحن"
+    },
+    {
+     "id": "charity-religious:1180c6ef",
+     "text": "هیئت عزاداری",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هیئت[ \\t\\n]+عزاداری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عزاداری"
+    },
+    {
+     "id": "charity-religious:f134681f",
+     "text": "هیئات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هیئات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هیئات"
+    },
+    {
+     "id": "charity-religious:1924c7d4",
+     "text": "عزاداری",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عزاداری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عزاداری"
+    },
+    {
+     "id": "charity-religious:b2e962d4",
+     "text": "مداحی",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مداحی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مداحی"
+    },
+    {
+     "id": "charity-religious:9a720a94",
+     "text": "حجت الاسلام",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حجت[ \\t\\n]+الاسلام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "الاسلام"
+    },
+    {
+     "id": "charity-religious:4b619567",
+     "text": "ختم قرآن",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ختم[ \\t\\n]+قرآن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قرآن"
+    },
+    {
+     "id": "charity-religious:70f26585",
+     "text": "کمک های مردمی",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کمک[ \\t\\n]+های[ \\t\\n]+مردمی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مردمی"
+    },
+    {
+     "id": "charity-religious:d4493492",
+     "text": "کمیته امداد",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کمیته[ \\t\\n]+امداد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کمیته"
+    },
+    {
+     "id": "charity-religious:5258f44f",
+     "text": "موکب",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موکب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موکب"
+    },
+    {
+     "id": "charity-religious:0e2246ff",
+     "text": "محفل",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])محفل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محفل"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-gambling.txt",
+   "kind": "block",
+   "name": "gambling",
+   "header": {
+    "outcome": "spam",
+    "strength": "strong"
+   },
+   "phrases": []
+  },
+  {
+   "file": "spam/block-marketing.txt",
+   "kind": "block",
+   "name": "marketing",
+   "header": {
+    "outcome": "marketing",
+    "strength": "medium",
+    "structural": "bulk,landline"
+   },
+   "phrases": [
+    {
+     "id": "marketing:6f6f064e",
+     "text": "*تخفیف*",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "تخفیف",
+     "literal": "تخفیف"
+    },
+    {
+     "id": "marketing:9fab6cf1",
+     "text": "حراج",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حراج(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حراج"
+    },
+    {
+     "id": "marketing:77be1305",
+     "text": "فروش ویژه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فروش[ \\t\\n]+ویژه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فروش"
+    },
+    {
+     "id": "marketing:d11dc4d4",
+     "text": "حداقل خرید",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حداقل"
+    },
+    {
+     "id": "marketing:82a99214",
+     "text": "حداقل سبد",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حداقل[ \\t\\n]+سبد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حداقل"
+    },
+    {
+     "id": "marketing:85306afd",
+     "text": "کف خرید",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خرید"
+    },
+    {
+     "id": "marketing:54b40d63",
+     "text": "کف سبد",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+سبد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سبد"
+    },
+    {
+     "id": "marketing:d8c914d6",
+     "text": "کف کد",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کف[ \\t\\n]+کد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کف"
+    },
+    {
+     "id": "marketing:0c9515a6",
+     "text": "کد هدیه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هدیه"
+    },
+    {
+     "id": "marketing:59235335",
+     "text": "بلک فرایدی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بلک[ \\t\\n]+فرایدی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فرایدی"
+    },
+    {
+     "id": "marketing:5e805d8c",
+     "text": "جمعه سیاه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جمعه[ \\t\\n]+سیاه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جمعه"
+    },
+    {
+     "id": "marketing:7b370519",
+     "text": "ارسال رایگان",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ارسال[ \\t\\n]+رایگان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رایگان"
+    },
+    {
+     "id": "marketing:1cab8f25",
+     "text": "برگشت نقدی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برگشت[ \\t\\n]+نقدی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "برگشت"
+    },
+    {
+     "id": "marketing:b5e682c3",
+     "text": "پیشنهاد ویژه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیشنهاد[ \\t\\n]+ویژه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیشنهاد"
+    },
+    {
+     "id": "marketing:b26ccb67",
+     "text": "تا~{n}~%",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تا[ \\t\\n]*(?<![0-9])[0-9]+[ \\t\\n]*%",
+     "literal": "تا"
+    },
+    {
+     "id": "marketing:2f2324c9",
+     "text": "{n}~%~تخفیف",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![0-9])[0-9]+[ \\t\\n]*%[ \\t\\n]*تخفیف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تخفیف"
+    },
+    {
+     "id": "marketing:de7de77c",
+     "text": "قرعه~کشی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قرعه[ \\t\\n]*کشی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قرعه"
+    },
+    {
+     "id": "marketing:01349515",
+     "text": "جایزه*",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جایزه",
+     "literal": "جایزه"
+    },
+    {
+     "id": "marketing:54128e34",
+     "text": "برنده*",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برنده",
+     "literal": "برنده"
+    },
+    {
+     "id": "marketing:1a27fa16",
+     "text": "گردونه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گردونه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گردونه"
+    },
+    {
+     "id": "marketing:b8cd885e",
+     "text": "سکه طلا",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سکه[ \\t\\n]+طلا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سکه"
+    },
+    {
+     "id": "marketing:a56b3ba3",
+     "text": "نیم سکه",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نیم[ \\t\\n]+سکه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نیم"
+    },
+    {
+     "id": "marketing:5ed29caa",
+     "text": "مسابقه*",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مسابقه",
+     "literal": "مسابقه"
+    },
+    {
+     "id": "marketing:382fcd10",
+     "text": "پیش بینی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیش[ \\t\\n]+بینی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بینی"
+    },
+    {
+     "id": "marketing:b5d4e620",
+     "text": "جشنواره فروش",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جشنواره[ \\t\\n]+فروش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جشنواره"
+    },
+    {
+     "id": "marketing:c8281855",
+     "text": "جشنواره تخفیف",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جشنواره[ \\t\\n]+تخفیف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جشنواره"
+    },
+    {
+     "id": "marketing:1e7a679b",
+     "text": "جشنواره خرید",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جشنواره[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جشنواره"
+    },
+    {
+     "id": "marketing:1805c93e",
+     "text": "وام فوری",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وام[ \\t\\n]+فوری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فوری"
+    },
+    {
+     "id": "marketing:4a3c42c3",
+     "text": "وام نقدی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وام[ \\t\\n]+نقدی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نقدی"
+    },
+    {
+     "id": "marketing:2fb87024",
+     "text": "بدون ضامن",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بدون[ \\t\\n]+ضامن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بدون"
+    },
+    {
+     "id": "marketing:c3694c36",
+     "text": "میلیون تومان وام",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میلیون[ \\t\\n]+تومان[ \\t\\n]+وام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "میلیون"
+    },
+    {
+     "id": "marketing:85441287",
+     "text": "میلیون وام",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میلیون[ \\t\\n]+وام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "میلیون"
+    },
+    {
+     "id": "marketing:c92580b0",
+     "text": "وام بانکی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وام[ \\t\\n]+بانکی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بانکی"
+    },
+    {
+     "id": "marketing:9a7bdf34",
+     "text": "سود تضمینی",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سود[ \\t\\n]+تضمینی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تضمینی"
+    },
+    {
+     "id": "marketing:f9e52de3",
+     "text": "صندوق سرمایه گذاری",
+     "section": {
+      "strength": "medium"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صندوق[ \\t\\n]+سرمایه[ \\t\\n]+گذاری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سرمایه"
+    },
+    {
+     "id": "marketing:dda7ff29",
+     "text": "رایگان",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رایگان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رایگان"
+    },
+    {
+     "id": "marketing:bbf3f11c",
+     "text": "%",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "%",
+     "literal": "%"
+    },
+    {
+     "id": "marketing:b918bbab",
+     "text": "جشنواره*",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جشنواره",
+     "literal": "جشنواره"
+    },
+    {
+     "id": "marketing:f33f0986",
+     "text": "کافه",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کافه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کافه"
+    },
+    {
+     "id": "marketing:e2f34977",
+     "text": "رستوران",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رستوران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رستوران"
+    },
+    {
+     "id": "marketing:01a23af7",
+     "text": "منوی",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])منوی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "منوی"
+    },
+    {
+     "id": "marketing:1de251fe",
+     "text": "همین حالا",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همین[ \\t\\n]+حالا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همین"
+    },
+    {
+     "id": "marketing:e95947e4",
+     "text": "همین الان",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همین[ \\t\\n]+الان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همین"
+    },
+    {
+     "id": "marketing:0b38d72e",
+     "text": "دانلود کن*",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دانلود[ \\t\\n]+کن",
+     "literal": "دانلود"
+    },
+    {
+     "id": "marketing:870b842f",
+     "text": "نصب کن*",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نصب[ \\t\\n]+کن",
+     "literal": "نصب"
+    },
+    {
+     "id": "marketing:6a046750",
+     "text": "فقط تا",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فقط[ \\t\\n]+تا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فقط"
+    },
+    {
+     "id": "marketing:3992bb86",
+     "text": "تا پایان امشب",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تا[ \\t\\n]+پایان[ \\t\\n]+امشب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پایان"
+    },
+    {
+     "id": "marketing:ac3695c9",
+     "text": "تا امشب",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تا[ \\t\\n]+امشب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "امشب"
+    },
+    {
+     "id": "marketing:2bd34b81",
+     "text": "از دست نده*",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])از[ \\t\\n]+دست[ \\t\\n]+نده",
+     "literal": "دست"
+    },
+    {
+     "id": "marketing:099eab4e",
+     "text": "ویژه شما",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ویژه[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ویژه"
+    },
+    {
+     "id": "marketing:bdb15ce8",
+     "text": "مشاوره رایگان",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مشاوره[ \\t\\n]+رایگان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مشاوره"
+    },
+    {
+     "id": "marketing:71f62244",
+     "text": "کاشت مو",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کاشت[ \\t\\n]+مو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کاشت"
+    },
+    {
+     "id": "marketing:287016ce",
+     "text": "استخدام",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])استخدام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "استخدام"
+    },
+    {
+     "id": "marketing:beca2dbf",
+     "text": "پرسشنامه",
+     "section": {
+      "strength": "weak"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پرسشنامه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرسشنامه"
+    },
+    {
+     "id": "marketing:dd151658",
+     "text": "لغو~{n}",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]*(?<![0-9])[0-9]+",
+     "literal": "لغو"
+    },
+    {
+     "id": "marketing:54b1da29",
+     "text": "لغو~:~{n}",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]*:[ \\t\\n]*(?<![0-9])[0-9]+",
+     "literal": "لغو"
+    },
+    {
+     "id": "marketing:4aa5316a",
+     "text": "لغو~=~{n}",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]*=[ \\t\\n]*(?<![0-9])[0-9]+",
+     "literal": "لغو"
+    },
+    {
+     "id": "marketing:09cbce3c",
+     "text": "ارسال عدد {n}",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ارسال[ \\t\\n]+عدد[ \\t\\n]+(?<![0-9])[0-9]+",
+     "literal": "ارسال"
+    },
+    {
+     "id": "marketing:df1fd902",
+     "text": "لغو عضویت",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+عضویت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عضویت"
+    },
+    {
+     "id": "marketing:26ebad52",
+     "text": "لغو پیامک",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+پیامک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیامک"
+    },
+    {
+     "id": "marketing:52fec6ac",
+     "text": "لغودریافت",
+     "section": {
+      "role": "marker"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغودریافت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "لغودریافت"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-operator-offer.txt",
+   "kind": "block",
+   "name": "operator-offer",
+   "header": {
+    "outcome": "promo",
+    "strength": "medium"
+   },
+   "phrases": [
+    {
+     "id": "operator-offer:ac71675b",
+     "text": "*4444*",
+     "section": {},
+     "regex": "4444",
+     "literal": "4444"
+    },
+    {
+     "id": "operator-offer:b788abd2",
+     "text": "اینترنت هدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اینترنت[ \\t\\n]+هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اینترنت"
+    },
+    {
+     "id": "operator-offer:5d5b2b30",
+     "text": "گیگ اینترنت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گیگ[ \\t\\n]+اینترنت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اینترنت"
+    },
+    {
+     "id": "operator-offer:c6e29b5c",
+     "text": "گیگابایت اینترنت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گیگابایت[ \\t\\n]+اینترنت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گیگابایت"
+    },
+    {
+     "id": "operator-offer:934d69c4",
+     "text": "بسته اینترنت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بسته[ \\t\\n]+اینترنت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اینترنت"
+    },
+    {
+     "id": "operator-offer:a47e4cd4",
+     "text": "شارژ اضطراری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+اضطراری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اضطراری"
+    },
+    {
+     "id": "operator-offer:3da72bd5",
+     "text": "شارژ هدیه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شارژ"
+    },
+    {
+     "id": "operator-offer:55b9df99",
+     "text": "شارژ بگیر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+بگیر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شارژ"
+    },
+    {
+     "id": "operator-offer:a9517a36",
+     "text": "به ازای هر شارژ",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+ازای[ \\t\\n]+هر[ \\t\\n]+شارژ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ازای"
+    },
+    {
+     "id": "operator-offer:a637573c",
+     "text": "شارژ بیشتر",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+بیشتر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بیشتر"
+    },
+    {
+     "id": "operator-offer:5bc870d5",
+     "text": "شارژ خودکار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+خودکار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خودکار"
+    },
+    {
+     "id": "operator-offer:e7dc8412",
+     "text": "شارژ همراهی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شارژ[ \\t\\n]+همراهی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همراهی"
+    },
+    {
+     "id": "operator-offer:b9ffeff4",
+     "text": "دائمی شوید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دائمی[ \\t\\n]+شوید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دائمی"
+    },
+    {
+     "id": "operator-offer:61ec7ac1",
+     "text": "به صورت اضطراری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+صورت[ \\t\\n]+اضطراری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اضطراری"
+    },
+    {
+     "id": "operator-offer:29fc79dd",
+     "text": "کد دستوری",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+دستوری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دستوری"
+    },
+    {
+     "id": "operator-offer:d900c5de",
+     "text": "اینترنت رایگان",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اینترنت[ \\t\\n]+رایگان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اینترنت"
+    },
+    {
+     "id": "operator-offer:4334153e",
+     "text": "بسته ویژه",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بسته[ \\t\\n]+ویژه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بسته"
+    },
+    {
+     "id": "operator-offer:de3daec1",
+     "text": "بسته های ویژه",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بسته[ \\t\\n]+های[ \\t\\n]+ویژه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بسته"
+    },
+    {
+     "id": "operator-offer:89cdb29c",
+     "text": "خرید بسته",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خرید[ \\t\\n]+بسته(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خرید"
+    },
+    {
+     "id": "operator-offer:2c3de46c",
+     "text": "با شماره گیری",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+شماره[ \\t\\n]+گیری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شماره"
+    },
+    {
+     "id": "operator-offer:dec15b21",
+     "text": "اعتبار هدیه",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار[ \\t\\n]+هدیه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "operator-offer:44fd8600",
+     "text": "خرید شارژ",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خرید[ \\t\\n]+شارژ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خرید"
+    },
+    {
+     "id": "operator-offer:185375b0",
+     "text": "بدون خرید اشتراک",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بدون[ \\t\\n]+خرید[ \\t\\n]+اشتراک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اشتراک"
+    },
+    {
+     "id": "operator-offer:336797ea",
+     "text": "رومینگ",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رومینگ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رومینگ"
+    },
+    {
+     "id": "operator-offer:55b08868",
+     "text": "اقساطی",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اقساطی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اقساطی"
+    },
+    {
+     "id": "operator-offer:7ac72860",
+     "text": "پخش زنده",
+     "section": {
+      "needs": "brand:operator"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پخش[ \\t\\n]+زنده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "زنده"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-political.txt",
+   "kind": "block",
+   "name": "political",
+   "header": {
+    "outcome": "spam",
+    "setting": "political_rally_outcome",
+    "default": "spam",
+    "strength": "strong"
+   },
+   "phrases": [
+    {
+     "id": "political:e696e531",
+     "text": "انتخابات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])انتخابات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "انتخابات"
+    },
+    {
+     "id": "political:9f00bb84",
+     "text": "نامزدها",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نامزدها(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نامزدها"
+    },
+    {
+     "id": "political:5584cb71",
+     "text": "نامزدهای",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نامزدهای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نامزدهای"
+    },
+    {
+     "id": "political:e1617429",
+     "text": "نامزد انتخابات",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نامزد[ \\t\\n]+انتخابات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "انتخابات"
+    },
+    {
+     "id": "political:0c96ff07",
+     "text": "کد نامزد",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+نامزد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نامزد"
+    },
+    {
+     "id": "political:58eee125",
+     "text": "شورای شهر",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شورای[ \\t\\n]+شهر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شورای"
+    },
+    {
+     "id": "political:0ea956fa",
+     "text": "پویش",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پویش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پویش"
+    },
+    {
+     "id": "political:bc1436a2",
+     "text": "جانفدا",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جانفدا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جانفدا"
+    },
+    {
+     "id": "political:124c68f8",
+     "text": "اجتماع بزرگ",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اجتماع[ \\t\\n]+بزرگ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اجتماع"
+    },
+    {
+     "id": "political:a9c09e1f",
+     "text": "راهپیمایی",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])راهپیمایی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "راهپیمایی"
+    },
+    {
+     "id": "political:f086d034",
+     "text": "خیزش",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خیزش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خیزش"
+    },
+    {
+     "id": "political:3365cee6",
+     "text": "مصلی",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مصلی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مصلی"
+    },
+    {
+     "id": "political:0d44e112",
+     "text": "تشییع",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تشییع(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تشییع"
+    },
+    {
+     "id": "political:24aa187f",
+     "text": "حضور گسترده",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حضور[ \\t\\n]+گسترده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گسترده"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-scam.txt",
+   "kind": "block",
+   "name": "scam",
+   "header": {
+    "outcome": "spam",
+    "strength": "strong",
+    "requires": "link",
+    "senders": "mobile,bulk,landline,short"
+   },
+   "phrases": [
+    {
+     "id": "scam:3daab4eb",
+     "text": "سهام عدالت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سهام[ \\t\\n]+عدالت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عدالت"
+    },
+    {
+     "id": "scam:393cba38",
+     "text": "نصب این اپلیکیشن",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نصب[ \\t\\n]+این[ \\t\\n]+اپلیکیشن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اپلیکیشن"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-state-broadcast.txt",
+   "kind": "block",
+   "name": "state-broadcast",
+   "header": {
+    "outcome": "setting",
+    "setting": "state_broadcast",
+    "default": "PROMO",
+    "escalate": "spam",
+    "strength": "medium"
+   },
+   "phrases": [
+    {
+     "id": "state-broadcast:1647a21b",
+     "text": "شهدای",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شهدای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شهدای"
+    },
+    {
+     "id": "state-broadcast:3587b201",
+     "text": "شهادت",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شهادت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شهادت"
+    },
+    {
+     "id": "state-broadcast:df5930cc",
+     "text": "گرامیداشت",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گرامیداشت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گرامیداشت"
+    },
+    {
+     "id": "state-broadcast:4f109f1e",
+     "text": "گرامی باد",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گرامی[ \\t\\n]+باد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گرامی"
+    },
+    {
+     "id": "state-broadcast:5d62d106",
+     "text": "بزرگداشت",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بزرگداشت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بزرگداشت"
+    },
+    {
+     "id": "state-broadcast:4cde1d3f",
+     "text": "دفاع مقدس",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دفاع[ \\t\\n]+مقدس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دفاع"
+    },
+    {
+     "id": "state-broadcast:2fac89c2",
+     "text": "انقلاب اسلامی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])انقلاب[ \\t\\n]+اسلامی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "انقلاب"
+    },
+    {
+     "id": "state-broadcast:8ee17731",
+     "text": "امام خامنه ای",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امام[ \\t\\n]+خامنه[ \\t\\n]+ای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خامنه"
+    },
+    {
+     "id": "state-broadcast:a1bfd1d6",
+     "text": "آیت الله",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آیت[ \\t\\n]+الله(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "الله"
+    },
+    {
+     "id": "state-broadcast:2c6e4e4b",
+     "text": "سربازان گمنام",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سربازان[ \\t\\n]+گمنام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سربازان"
+    },
+    {
+     "id": "state-broadcast:a337a958",
+     "text": "مقاومت",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مقاومت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مقاومت"
+    },
+    {
+     "id": "state-broadcast:5477e36e",
+     "text": "اقتدار",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اقتدار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اقتدار"
+    },
+    {
+     "id": "state-broadcast:71673771",
+     "text": "ولایت*",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ولایت",
+     "literal": "ولایت"
+    },
+    {
+     "id": "state-broadcast:9ccc741e",
+     "text": "حجاب",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حجاب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حجاب"
+    },
+    {
+     "id": "state-broadcast:43c19f6e",
+     "text": "امام خمینی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امام[ \\t\\n]+خمینی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "خمینی"
+    },
+    {
+     "id": "state-broadcast:d4116aa7",
+     "text": "حضرت امام",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حضرت[ \\t\\n]+امام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حضرت"
+    },
+    {
+     "id": "state-broadcast:a7ab3789",
+     "text": "رهبر معظم",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رهبر[ \\t\\n]+معظم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رهبر"
+    },
+    {
+     "id": "state-broadcast:ed03d3f5",
+     "text": "امام شهید",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امام[ \\t\\n]+شهید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "امام"
+    },
+    {
+     "id": "state-broadcast:eb0d1a71",
+     "text": "آقای شهید ایران",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آقای[ \\t\\n]+شهید[ \\t\\n]+ایران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ایران"
+    },
+    {
+     "id": "state-broadcast:64f21dab",
+     "text": "کنگره ملی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کنگره[ \\t\\n]+ملی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کنگره"
+    },
+    {
+     "id": "state-broadcast:9984c9dd",
+     "text": "پلیس هوشمند",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پلیس[ \\t\\n]+هوشمند(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هوشمند"
+    },
+    {
+     "id": "state-broadcast:316f6d4a",
+     "text": "*معاند",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "معاند(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "معاند"
+    },
+    {
+     "id": "state-broadcast:47cc5d32",
+     "text": "میهن پرستی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میهن[ \\t\\n]+پرستی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرستی"
+    },
+    {
+     "id": "state-broadcast:3d3cb9a4",
+     "text": "صهیونیست*",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صهیونیست",
+     "literal": "صهیونیست"
+    },
+    {
+     "id": "state-broadcast:a8d7a380",
+     "text": "هفته نیروی انتظامی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هفته[ \\t\\n]+نیروی[ \\t\\n]+انتظامی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "انتظامی"
+    },
+    {
+     "id": "state-broadcast:6f69ac86",
+     "text": "هفته فرماندهی",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هفته[ \\t\\n]+فرماندهی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فرماندهی"
+    },
+    {
+     "id": "state-broadcast:8bf1d0e8",
+     "text": "هفته نظم",
+     "section": {
+      "role": "cue",
+      "needs": "not-after",
+      "words": "سالن,تالار,خیابان,بلوار,میدان,کوچه,بزرگراه,اتوبان,مسجد,حسینیه,دانشگاه,بیمارستان,پارک,شهرک,ورزشگاه,مدرسه,فرهنگسرای,گلزار"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هفته[ \\t\\n]+نظم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هفته"
+    },
+    {
+     "id": "state-broadcast:047c1a63",
+     "text": "مراسم",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مراسم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مراسم"
+    },
+    {
+     "id": "state-broadcast:8887cb2d",
+     "text": "با حضور",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+حضور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حضور"
+    },
+    {
+     "id": "state-broadcast:0282d054",
+     "text": "دعوت می شود",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دعوت[ \\t\\n]+می[ \\t\\n]+شود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دعوت"
+    },
+    {
+     "id": "state-broadcast:875cdc76",
+     "text": "دعوتید",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دعوتید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دعوتید"
+    },
+    {
+     "id": "state-broadcast:86931a99",
+     "text": "برگزار می",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برگزار[ \\t\\n]+می(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "برگزار"
+    },
+    {
+     "id": "state-broadcast:4f9fc24a",
+     "text": "مکان:",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مکان:",
+     "literal": "مکان:"
+    },
+    {
+     "id": "state-broadcast:fa6738fc",
+     "text": "زمان:",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])زمان:",
+     "literal": "زمان:"
+    },
+    {
+     "id": "state-broadcast:0e00f9eb",
+     "text": "ساعت {n}",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ساعت[ \\t\\n]+(?<![0-9])[0-9]+",
+     "literal": "ساعت"
+    },
+    {
+     "id": "state-broadcast:602e018c",
+     "text": "میدان",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میدان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "میدان"
+    },
+    {
+     "id": "state-broadcast:fb566145",
+     "text": "شرکت در",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شرکت[ \\t\\n]+در(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شرکت"
+    },
+    {
+     "id": "state-broadcast:9b7dc371",
+     "text": "مشارکت",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مشارکت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مشارکت"
+    },
+    {
+     "id": "state-broadcast:307b39f0",
+     "text": "ثبت نام",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ثبت[ \\t\\n]+نام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ثبت"
+    },
+    {
+     "id": "state-broadcast:c97e9c9b",
+     "text": "بپیوندید",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بپیوندید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بپیوندید"
+    },
+    {
+     "id": "state-broadcast:28633392",
+     "text": "پیوستن",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیوستن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیوستن"
+    },
+    {
+     "id": "state-broadcast:0d51611e",
+     "text": "فراخوان",
+     "section": {
+      "role": "act"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فراخوان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فراخوان"
+    }
+   ]
+  },
+  {
+   "file": "spam/block-vas.txt",
+   "kind": "block",
+   "name": "vas",
+   "header": {
+    "outcome": "spam",
+    "strength": "strong"
+   },
+   "phrases": [
+    {
+     "id": "vas:dda36106",
+     "text": "آهنگ پیشواز",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آهنگ[ \\t\\n]+پیشواز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیشواز"
+    },
+    {
+     "id": "vas:7e40c023",
+     "text": "آهنگهای پیشواز",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آهنگهای[ \\t\\n]+پیشواز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آهنگهای"
+    },
+    {
+     "id": "vas:7148dc09",
+     "text": "آوای انتظار",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آوای[ \\t\\n]+انتظار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "انتظار"
+    },
+    {
+     "id": "vas:4169491a",
+     "text": "آواهای انتظار",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آواهای[ \\t\\n]+انتظار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آواهای"
+    },
+    {
+     "id": "vas:f441a7fd",
+     "text": "ارسال کد آوا",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ارسال[ \\t\\n]+کد[ \\t\\n]+آوا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ارسال"
+    },
+    {
+     "id": "vas:1ed60e96",
+     "text": "پیشواز",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیشواز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیشواز"
+    },
+    {
+     "id": "vas:1a04a350",
+     "text": "را به همین سرشماره ارسال",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])را[ \\t\\n]+به[ \\t\\n]+همین[ \\t\\n]+سرشماره[ \\t\\n]+ارسال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سرشماره"
+    },
+    {
+     "id": "vas:11f0e3a9",
+     "text": "پیشنهادما",
+     "section": {
+      "single": "reviewed"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیشنهادما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیشنهادما"
+    }
+   ]
+  },
+  {
+   "file": "spam/protect-bank.txt",
+   "kind": "protect",
+   "name": "bank",
+   "header": {
+    "level": "hard"
+   },
+   "phrases": [
+    {
+     "id": "bank:eaf5597c",
+     "text": "*برداشت:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "برداشت:",
+     "literal": "برداشت:"
+    },
+    {
+     "id": "bank:0771bfe1",
+     "text": "*واریز:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "واریز:",
+     "literal": "واریز:"
+    },
+    {
+     "id": "bank:25d32ffd",
+     "text": "*انتقال:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "انتقال:",
+     "literal": "انتقال:"
+    },
+    {
+     "id": "bank:0ec74e6a",
+     "text": "*انتقالی:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "انتقالی:",
+     "literal": "انتقالی:"
+    },
+    {
+     "id": "bank:21cec228",
+     "text": "مانده:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مانده:",
+     "literal": "مانده:"
+    },
+    {
+     "id": "bank:687a5b10",
+     "text": "مانده",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مانده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مانده"
+    },
+    {
+     "id": "bank:40fc9ce2",
+     "text": "موجودی:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موجودی:",
+     "literal": "موجودی:"
+    },
+    {
+     "id": "bank:e1c9578b",
+     "text": "موجودی",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موجودی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موجودی"
+    },
+    {
+     "id": "bank:a0fcf9fb",
+     "text": "موجودی حساب",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])موجودی[ \\t\\n]+حساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موجودی"
+    },
+    {
+     "id": "bank:b288c576",
+     "text": "مانده حساب",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مانده[ \\t\\n]+حساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مانده"
+    },
+    {
+     "id": "bank:6c96f953",
+     "text": "مبلغ قسط",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبلغ[ \\t\\n]+قسط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مبلغ"
+    },
+    {
+     "id": "bank:84f7f08a",
+     "text": "مبلغ:",
+     "section": {
+      "needs": "number",
+      "reach": "25"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبلغ:",
+     "literal": "مبلغ:"
+    },
+    {
+     "id": "bank:9dcccf18",
+     "text": "برداشت از",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])برداشت[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "برداشت"
+    },
+    {
+     "id": "bank:69e5d80e",
+     "text": "واریز به",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])واریز[ \\t\\n]+به(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "واریز"
+    },
+    {
+     "id": "bank:d353472b",
+     "text": "تراکنش",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تراکنش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تراکنش"
+    },
+    {
+     "id": "bank:103d9c7f",
+     "text": "کارمزد",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کارمزد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارمزد"
+    },
+    {
+     "id": "bank:07dc6011",
+     "text": "بازپرداخت",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بازپرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بازپرداخت"
+    },
+    {
+     "id": "bank:da98fb4c",
+     "text": "به کیف پول",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+کیف[ \\t\\n]+پول(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کیف"
+    },
+    {
+     "id": "bank:d84c5dbd",
+     "text": "کیف پول شما",
+     "section": {
+      "needs": "amount",
+      "reach": "45"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کیف[ \\t\\n]+پول[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کیف"
+    },
+    {
+     "id": "bank:ff5e2ff0",
+     "text": "سررسید قسط",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سررسید[ \\t\\n]+قسط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سررسید"
+    },
+    {
+     "id": "bank:98a2102b",
+     "text": "سررسید اقساط",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سررسید[ \\t\\n]+اقساط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سررسید"
+    },
+    {
+     "id": "bank:f16914e2",
+     "text": "سررسید بدهی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سررسید[ \\t\\n]+بدهی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سررسید"
+    },
+    {
+     "id": "bank:49713429",
+     "text": "سررسید تسهیلات",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سررسید[ \\t\\n]+تسهیلات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تسهیلات"
+    },
+    {
+     "id": "bank:939af519",
+     "text": "سررسید بازپرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سررسید[ \\t\\n]+بازپرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بازپرداخت"
+    },
+    {
+     "id": "bank:52442c7f",
+     "text": "قسط بعدی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قسط[ \\t\\n]+بعدی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بعدی"
+    },
+    {
+     "id": "bank:34dd5a5b",
+     "text": "پرداخت اقساط",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پرداخت[ \\t\\n]+اقساط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "bank:5a53377c",
+     "text": "تاخیر در پرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تاخیر[ \\t\\n]+در[ \\t\\n]+پرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "bank:49ba10c7",
+     "text": "اخطار پرداخت قسط",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اخطار[ \\t\\n]+پرداخت[ \\t\\n]+قسط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "bank:915b0a7e",
+     "text": "اشتباه وارد شده",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اشتباه[ \\t\\n]+وارد[ \\t\\n]+شده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اشتباه"
+    },
+    {
+     "id": "bank:7591d928",
+     "text": "رمز اول کارت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز[ \\t\\n]+اول[ \\t\\n]+کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    },
+    {
+     "id": "bank:406875b7",
+     "text": "رمز دوم کارت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز[ \\t\\n]+دوم[ \\t\\n]+کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    },
+    {
+     "id": "bank:3f692743",
+     "text": "تغییر رمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تغییر[ \\t\\n]+رمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تغییر"
+    },
+    {
+     "id": "bank:8514a1f1",
+     "text": "ورود به همراه بانک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+به[ \\t\\n]+همراه[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همراه"
+    },
+    {
+     "id": "bank:2d177d62",
+     "text": "ورود به موبایل بانک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+به[ \\t\\n]+موبایل[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موبایل"
+    },
+    {
+     "id": "bank:7571ed96",
+     "text": "ورود به اینترنت بانک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+به[ \\t\\n]+اینترنت[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اینترنت"
+    },
+    {
+     "id": "bank:db9d856a",
+     "text": "ورود به بانکداری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+به[ \\t\\n]+بانکداری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بانکداری"
+    },
+    {
+     "id": "bank:ad5ec8b7",
+     "text": "ورود به سامانه بام",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+به[ \\t\\n]+سامانه[ \\t\\n]+بام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سامانه"
+    },
+    {
+     "id": "bank:adc74484",
+     "text": "وارد همراه بانک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وارد[ \\t\\n]+همراه[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همراه"
+    },
+    {
+     "id": "bank:982b7ed9",
+     "text": "ورود ناموفق",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+ناموفق(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ناموفق"
+    },
+    {
+     "id": "bank:cb485024",
+     "text": "ورود موفق",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ورود[ \\t\\n]+موفق(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "ورود"
+    },
+    {
+     "id": "bank:6981a7bb",
+     "text": "بازگشت به اعتبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بازگشت[ \\t\\n]+به[ \\t\\n]+اعتبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بازگشت"
+    },
+    {
+     "id": "bank:54a5c907",
+     "text": "پیامک تراکنش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیامک[ \\t\\n]+تراکنش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تراکنش"
+    },
+    {
+     "id": "bank:ad1c4e4e",
+     "text": "پیامک اطلاع رسانی تراکنش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیامک[ \\t\\n]+اطلاع[ \\t\\n]+رسانی[ \\t\\n]+تراکنش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تراکنش"
+    },
+    {
+     "id": "bank:16b3a9d3",
+     "text": "حساب شما",
+     "section": {
+      "needs": "brand-sender:bank,fintech"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حساب[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "حساب"
+    },
+    {
+     "id": "bank:690f67c4",
+     "text": "کارت شما",
+     "section": {
+      "needs": "brand-sender:bank,fintech"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کارت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کارت"
+    },
+    {
+     "id": "bank:30b04146",
+     "text": "پرداخت موفق",
+     "section": {
+      "needs": "brand-sender:bank,fintech"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پرداخت[ \\t\\n]+موفق(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    }
+   ]
+  },
+  {
+   "file": "spam/protect-code.txt",
+   "kind": "protect",
+   "name": "code",
+   "header": {
+    "level": "hard",
+    "requires_code": "yes"
+   },
+   "phrases": []
+  },
+  {
+   "file": "spam/protect-contact.txt",
+   "kind": "protect",
+   "name": "contact",
+   "header": {
+    "level": "hard",
+    "requires": "contact",
+    "match": "always"
+   },
+   "phrases": []
+  },
+  {
+   "file": "spam/protect-missedcall.txt",
+   "kind": "protect",
+   "name": "missedcall",
+   "header": {
+    "level": "hard"
+   },
+   "phrases": [
+    {
+     "id": "missedcall:a40147d3",
+     "text": "^شما در تاریخ {n}/{n}/{n} {n}:{n} تعداد {n} تماس از",
+     "section": {},
+     "regex": "^[ \\t\\n]*شما[ \\t\\n]+در[ \\t\\n]+تاریخ[ \\t\\n]+(?<![0-9])[0-9]+/(?<![0-9])[0-9]+/(?<![0-9])[0-9]+[ \\t\\n]+(?<![0-9])[0-9]+:(?<![0-9])[0-9]+[ \\t\\n]+تعداد[ \\t\\n]+(?<![0-9])[0-9]+[ \\t\\n]+تماس[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تاریخ"
+    },
+    {
+     "id": "missedcall:85683f08",
+     "text": "^شما {n} تماس بی~پاسخ از",
+     "section": {},
+     "regex": "^[ \\t\\n]*شما[ \\t\\n]+(?<![0-9])[0-9]+[ \\t\\n]+تماس[ \\t\\n]+بی[ \\t\\n]*پاسخ[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تماس"
+    },
+    {
+     "id": "missedcall:98eaad5f",
+     "text": "^شما {n} تماس از دست رفته از",
+     "section": {},
+     "regex": "^[ \\t\\n]*شما[ \\t\\n]+(?<![0-9])[0-9]+[ \\t\\n]+تماس[ \\t\\n]+از[ \\t\\n]+دست[ \\t\\n]+رفته[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تماس"
+    },
+    {
+     "id": "missedcall:5e9645f7",
+     "text": "^مشترک گرامی{gap}شماره همراه {n} اکنون در دسترس",
+     "section": {},
+     "regex": "^[ \\t\\n]*مشترک[ \\t\\n]+گرامی[^\\n]{0,25}?شماره[ \\t\\n]+همراه[ \\t\\n]+(?<![0-9])[0-9]+[ \\t\\n]+اکنون[ \\t\\n]+در[ \\t\\n]+دسترس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مشترک"
+    },
+    {
+     "id": "missedcall:c1fbe748",
+     "text": "^شماره {n} که پیشتر موفق به تماس با آن نشدید",
+     "section": {},
+     "regex": "^[ \\t\\n]*شماره[ \\t\\n]+(?<![0-9])[0-9]+[ \\t\\n]+که[ \\t\\n]+پیشتر[ \\t\\n]+موفق[ \\t\\n]+به[ \\t\\n]+تماس[ \\t\\n]+با[ \\t\\n]+آن[ \\t\\n]+نشدید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شماره"
+    }
+   ]
+  },
+  {
+   "file": "spam/protect-order.txt",
+   "kind": "protect",
+   "name": "order",
+   "header": {
+    "level": "hard"
+   },
+   "phrases": [
+    {
+     "id": "order:308434c1",
+     "text": "سفارش شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفارش[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارش"
+    },
+    {
+     "id": "order:01eda256",
+     "text": "سفارشتان",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفارشتان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارشتان"
+    },
+    {
+     "id": "order:1ab6f37d",
+     "text": "سفارش تان",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفارش[ \\t\\n]+تان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارش"
+    },
+    {
+     "id": "order:49422238",
+     "text": "سفارشتون",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفارشتون(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارشتون"
+    },
+    {
+     "id": "order:0d1a8d00",
+     "text": "سفارشت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفارشت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارشت"
+    },
+    {
+     "id": "order:ffb88152",
+     "text": "شماره سفارش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شماره[ \\t\\n]+سفارش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شماره"
+    },
+    {
+     "id": "order:b8bf9bc7",
+     "text": "مرسوله",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مرسوله(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مرسوله"
+    },
+    {
+     "id": "order:a185ea5e",
+     "text": "کد تحویل",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+تحویل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تحویل"
+    },
+    {
+     "id": "order:db403695",
+     "text": "تحویل پیک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تحویل[ \\t\\n]+پیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تحویل"
+    },
+    {
+     "id": "order:7e7616a9",
+     "text": "به پیک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+پیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیک"
+    },
+    {
+     "id": "order:ae3c198b",
+     "text": "پیک سفارش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیک[ \\t\\n]+سفارش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سفارش"
+    },
+    {
+     "id": "order:0324ba78",
+     "text": "در مسیر است",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])در[ \\t\\n]+مسیر[ \\t\\n]+است(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مسیر"
+    },
+    {
+     "id": "order:47fd0e61",
+     "text": "آماده ارسال",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آماده[ \\t\\n]+ارسال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آماده"
+    },
+    {
+     "id": "order:2dc32696",
+     "text": "تحویل داده شد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تحویل[ \\t\\n]+داده[ \\t\\n]+شد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "تحویل"
+    },
+    {
+     "id": "order:0133c7be",
+     "text": "نوبت شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نوبت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نوبت"
+    },
+    {
+     "id": "order:0c010cea",
+     "text": "نوبت دارید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نوبت[ \\t\\n]+دارید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دارید"
+    },
+    {
+     "id": "order:f8333e5a",
+     "text": "کد رهگیری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+رهگیری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رهگیری"
+    },
+    {
+     "id": "order:245920b8",
+     "text": "کد پیگیری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+پیگیری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیگیری"
+    },
+    {
+     "id": "order:a6471ac7",
+     "text": "رسید خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رسید[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رسید"
+    },
+    {
+     "id": "order:2f344087",
+     "text": "رسید پرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رسید[ \\t\\n]+پرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "order:abde5cff",
+     "text": "خرید شما با موفقیت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])خرید[ \\t\\n]+شما[ \\t\\n]+با[ \\t\\n]+موفقیت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موفقیت"
+    },
+    {
+     "id": "order:2594f781",
+     "text": "پرداخت شما با موفقیت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پرداخت[ \\t\\n]+شما[ \\t\\n]+با[ \\t\\n]+موفقیت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "order:23f04f48",
+     "text": "با موفقیت پرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+موفقیت[ \\t\\n]+پرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موفقیت"
+    },
+    {
+     "id": "order:948b2723",
+     "text": "با تشکر از پرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+تشکر[ \\t\\n]+از[ \\t\\n]+پرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "order:bc885b07",
+     "text": "پیش فاکتور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیش[ \\t\\n]+فاکتور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فاکتور"
+    },
+    {
+     "id": "order:86e50934",
+     "text": "فاکتور خرید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فاکتور[ \\t\\n]+خرید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فاکتور"
+    },
+    {
+     "id": "order:71691754",
+     "text": "بلیط شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بلیط[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بلیط"
+    },
+    {
+     "id": "order:a1583371",
+     "text": "بلیت شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بلیت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بلیت"
+    },
+    {
+     "id": "order:582303f6",
+     "text": "رزرو شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رزرو[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "رزرو"
+    },
+    {
+     "id": "order:49acb971",
+     "text": "امتیاز{gap}به حساب{gap}اضافه شد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])امتیاز[^\\n]{0,25}?به[ \\t\\n]+حساب[^\\n]{0,25}?اضافه[ \\t\\n]+شد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "امتیاز"
+    },
+    {
+     "id": "order:14f9068d",
+     "text": "بابت استفاده از سفارش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بابت[ \\t\\n]+استفاده[ \\t\\n]+از[ \\t\\n]+سفارش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "استفاده"
+    },
+    {
+     "id": "order:04ea0b33",
+     "text": "واریز مبلغ",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])واریز[ \\t\\n]+مبلغ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "واریز"
+    },
+    {
+     "id": "order:5a228247",
+     "text": "پرداخت مبلغ",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پرداخت[ \\t\\n]+مبلغ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "order:84935cc0",
+     "text": "دریافت مبلغ",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دریافت[ \\t\\n]+مبلغ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دریافت"
+    },
+    {
+     "id": "order:08f3b6b1",
+     "text": "مبلغ پرداخت*",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبلغ[ \\t\\n]+پرداخت",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "order:a23ed65b",
+     "text": "مبلغ واریزی",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبلغ[ \\t\\n]+واریزی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "واریزی"
+    },
+    {
+     "id": "order:190b3c2f",
+     "text": "مبلغ دریافتی",
+     "section": {
+      "needs": "amount",
+      "reach": "30",
+      "with": "شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبلغ[ \\t\\n]+دریافتی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دریافتی"
+    }
+   ]
+  },
+  {
+   "file": "spam/protect-public-safety.txt",
+   "kind": "protect",
+   "name": "public-safety",
+   "header": {
+    "level": "hard"
+   },
+   "phrases": [
+    {
+     "id": "public-safety:bf9e523b",
+     "text": "پلیس فتا",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پلیس[ \\t\\n]+فتا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پلیس"
+    },
+    {
+     "id": "public-safety:e36f70ac",
+     "text": "مجرمین سایبری",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مجرمین[ \\t\\n]+سایبری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مجرمین"
+    },
+    {
+     "id": "public-safety:47f92ab5",
+     "text": "کلاهبرداران",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلاهبرداران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلاهبرداران"
+    },
+    {
+     "id": "public-safety:77c46a83",
+     "text": "کلاهبرداری های",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلاهبرداری[ \\t\\n]+های(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلاهبرداری"
+    },
+    {
+     "id": "public-safety:4ff3a9a4",
+     "text": "شگرد جدید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شگرد[ \\t\\n]+جدید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شگرد"
+    },
+    {
+     "id": "public-safety:3ce47b0a",
+     "text": "به هیچ وجه{gap}کلیک نکنید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+هیچ[ \\t\\n]+وجه[^\\n]{0,25}?کلیک[ \\t\\n]+نکنید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نکنید"
+    },
+    {
+     "id": "public-safety:808040bd",
+     "text": "به هیچ عنوان{gap}توجه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+هیچ[ \\t\\n]+عنوان[^\\n]{0,25}?توجه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عنوان"
+    },
+    {
+     "id": "public-safety:ee8c7c74",
+     "text": "هرگز{gap}کد{gap}در اختیار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هرگز[^\\n]{0,25}?کد[^\\n]{0,25}?در[ \\t\\n]+اختیار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اختیار"
+    },
+    {
+     "id": "public-safety:55c0acaf",
+     "text": "پیشگیری از سرقت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیشگیری[ \\t\\n]+از[ \\t\\n]+سرقت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پیشگیری"
+    },
+    {
+     "id": "public-safety:bb5876d9",
+     "text": "وضعیت قرمز",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وضعیت[ \\t\\n]+قرمز(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "وضعیت"
+    },
+    {
+     "id": "public-safety:4e0b6ab6",
+     "text": "هشدار سیل",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هشدار[ \\t\\n]+سیل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "هشدار"
+    },
+    {
+     "id": "public-safety:07791055",
+     "text": "احتمال وقوع سیل",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])احتمال[ \\t\\n]+وقوع[ \\t\\n]+سیل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "احتمال"
+    },
+    {
+     "id": "public-safety:6f6488d9",
+     "text": "آتش نشانی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آتش[ \\t\\n]+نشانی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نشانی"
+    },
+    {
+     "id": "public-safety:4c18df38",
+     "text": "اورژانس",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اورژانس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اورژانس"
+    },
+    {
+     "id": "public-safety:3f648257",
+     "text": "سنجش بینایی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سنجش[ \\t\\n]+بینایی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بینایی"
+    },
+    {
+     "id": "public-safety:62cda1b1",
+     "text": "شهروندان سربلند",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شهروندان[ \\t\\n]+سربلند(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شهروندان"
+    }
+   ]
+  },
+  {
+   "file": "spam/protect-service.txt",
+   "kind": "protect",
+   "name": "service",
+   "header": {
+    "level": "hard"
+   },
+   "phrases": [
+    {
+     "id": "service:7d7f9f95",
+     "text": "قبض",
+     "section": {
+      "needs": "number",
+      "reach": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قبض(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قبض"
+    },
+    {
+     "id": "service:7a466516",
+     "text": "بدهی",
+     "section": {
+      "needs": "number",
+      "reach": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بدهی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بدهی"
+    },
+    {
+     "id": "service:bd857be5",
+     "text": "صورتحساب",
+     "section": {
+      "needs": "number",
+      "reach": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صورتحساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "صورتحساب"
+    },
+    {
+     "id": "service:488a234e",
+     "text": "صورت حساب",
+     "section": {
+      "needs": "number",
+      "reach": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صورت[ \\t\\n]+حساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "صورت"
+    },
+    {
+     "id": "service:a0f34d2e",
+     "text": "شناسه پرداخت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسه[ \\t\\n]+پرداخت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پرداخت"
+    },
+    {
+     "id": "service:8c0409ee",
+     "text": "شناسه قبض",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شناسه[ \\t\\n]+قبض(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "شناسه"
+    },
+    {
+     "id": "service:296ac84f",
+     "text": "حجم باقیمانده",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حجم[ \\t\\n]+باقیمانده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "باقیمانده"
+    },
+    {
+     "id": "service:f88d3ee1",
+     "text": "باقیمانده است",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])باقیمانده[ \\t\\n]+است(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "باقیمانده"
+    },
+    {
+     "id": "service:5a565042",
+     "text": "به پایان رسید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+پایان[ \\t\\n]+رسید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "پایان"
+    },
+    {
+     "id": "service:6e209680",
+     "text": "به اتمام رسید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+اتمام[ \\t\\n]+رسید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اتمام"
+    },
+    {
+     "id": "service:2da8091a",
+     "text": "فعال شده و تا",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعال[ \\t\\n]+شده[ \\t\\n]+و[ \\t\\n]+تا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "فعال"
+    },
+    {
+     "id": "service:cc65a0ac",
+     "text": "فعال گردید",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فعال[ \\t\\n]+گردید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گردید"
+    },
+    {
+     "id": "service:feeb8777",
+     "text": "اعتبار شما کمتر از",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار[ \\t\\n]+شما[ \\t\\n]+کمتر[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "service:0fc86fea",
+     "text": "لغو دریافت پیامک از این سرشماره",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+دریافت[ \\t\\n]+پیامک[ \\t\\n]+از[ \\t\\n]+این[ \\t\\n]+سرشماره(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سرشماره"
+    },
+    {
+     "id": "service:d38ca864",
+     "text": "با موفقیت ثبت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+موفقیت[ \\t\\n]+ثبت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موفقیت"
+    },
+    {
+     "id": "service:fa925050",
+     "text": "هشدار:",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هشدار:",
+     "literal": "هشدار:"
+    },
+    {
+     "id": "service:2ea25de8",
+     "text": "سازمان تامین اجتماعی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سازمان[ \\t\\n]+تامین[ \\t\\n]+اجتماعی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اجتماعی"
+    },
+    {
+     "id": "service:15dd2fcd",
+     "text": "بیمه شده",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بیمه[ \\t\\n]+شده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بیمه"
+    },
+    {
+     "id": "service:eb85375a",
+     "text": "قوه قضاییه",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قوه[ \\t\\n]+قضاییه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "قضاییه"
+    },
+    {
+     "id": "service:56e9f9e4",
+     "text": "دستگاه قضایی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دستگاه[ \\t\\n]+قضایی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "دستگاه"
+    },
+    {
+     "id": "service:b484da03",
+     "text": "پلیس راهور",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پلیس[ \\t\\n]+راهور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "راهور"
+    },
+    {
+     "id": "service:7520a706",
+     "text": "تماس گرفته",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تماس[ \\t\\n]+گرفته(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "گرفته"
+    },
+    {
+     "id": "service:79dc980c",
+     "text": "اختلال",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اختلال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اختلال"
+    },
+    {
+     "id": "service:dc72fbeb",
+     "text": "مالک محترم",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مالک[ \\t\\n]+محترم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "محترم"
+    },
+    {
+     "id": "service:97a97ffb",
+     "text": "وزارت بهداشت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وزارت[ \\t\\n]+بهداشت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بهداشت"
+    },
+    {
+     "id": "service:2e96f826",
+     "text": "نسخه الکترونیک",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نسخه[ \\t\\n]+الکترونیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "الکترونیک"
+    },
+    {
+     "id": "service:2696fef8",
+     "text": "نسخه:",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نسخه:",
+     "literal": "نسخه:"
+    },
+    {
+     "id": "service:2dbc4419",
+     "text": "نسخه آزمایش",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نسخه[ \\t\\n]+آزمایش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "آزمایش"
+    },
+    {
+     "id": "service:931451f9",
+     "text": "مراجعه کننده محترم",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مراجعه[ \\t\\n]+کننده[ \\t\\n]+محترم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مراجعه"
+    },
+    {
+     "id": "service:b4f63712",
+     "text": "مراجعه کننده گرامی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مراجعه[ \\t\\n]+کننده[ \\t\\n]+گرامی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مراجعه"
+    },
+    {
+     "id": "service:051f49df",
+     "text": "از حجم بسته",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])از[ \\t\\n]+حجم[ \\t\\n]+بسته(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بسته"
+    },
+    {
+     "id": "service:0bfd0df5",
+     "text": "حجم بسته شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])حجم[ \\t\\n]+بسته[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بسته"
+    },
+    {
+     "id": "service:d18b0d9b",
+     "text": "بسته{gap}برای شما فعال",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بسته[^\\n]{0,25}?برای[ \\t\\n]+شما[ \\t\\n]+فعال(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "بسته"
+    },
+    {
+     "id": "service:a6474443",
+     "text": "بنا به درخواست",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بنا[ \\t\\n]+به[ \\t\\n]+درخواست(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:8515cf89",
+     "text": "بنا درخواست",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بنا[ \\t\\n]+درخواست(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:05867b0a",
+     "text": "اعتبار هدیه بابت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار[ \\t\\n]+هدیه[ \\t\\n]+بابت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعتبار"
+    },
+    {
+     "id": "service:53d12d5c",
+     "text": "مهلت استفاده از بسته",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مهلت[ \\t\\n]+استفاده[ \\t\\n]+از[ \\t\\n]+بسته(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "استفاده"
+    },
+    {
+     "id": "service:63937d48",
+     "text": "به دلیل نداشتن اعتبار",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+دلیل[ \\t\\n]+نداشتن[ \\t\\n]+اعتبار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "نداشتن"
+    },
+    {
+     "id": "service:4b05f80c",
+     "text": "به حساب کاربری شما وارد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])به[ \\t\\n]+حساب[ \\t\\n]+کاربری[ \\t\\n]+شما[ \\t\\n]+وارد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کاربری"
+    },
+    {
+     "id": "service:e0217245",
+     "text": "وارد حساب کاربری شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])وارد[ \\t\\n]+حساب[ \\t\\n]+کاربری[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کاربری"
+    },
+    {
+     "id": "service:807da652",
+     "text": "احراز هویت شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])احراز[ \\t\\n]+هویت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "احراز"
+    },
+    {
+     "id": "service:907a9513",
+     "text": "سامانه جامع خدمات",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سامانه[ \\t\\n]+جامع[ \\t\\n]+خدمات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "سامانه"
+    },
+    {
+     "id": "service:ebb26ed6",
+     "text": "عضویت شما لغو",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عضویت[ \\t\\n]+شما[ \\t\\n]+لغو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عضویت"
+    },
+    {
+     "id": "service:3b02205b",
+     "text": "لغو عضویت شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+عضویت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "عضویت"
+    },
+    {
+     "id": "service:5406c9b1",
+     "text": "با موفقیت لغو",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+موفقیت[ \\t\\n]+لغو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "موفقیت"
+    },
+    {
+     "id": "service:13b6c13c",
+     "text": "کلاس{gap}شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کلاس[^\\n]{0,25}?شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کلاس"
+    },
+    {
+     "id": "service:267d1834",
+     "text": "جلسه{gap}کلاس",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جلسه[^\\n]{0,25}?کلاس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جلسه"
+    },
+    {
+     "id": "service:723602b8",
+     "text": "درخواست شما{gap}ثبت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[^\\n]{0,25}?ثبت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:b05a70f6",
+     "text": "درخواست شما{gap}پذیرفته شد",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[^\\n]{0,25}?پذیرفته[ \\t\\n]+شد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:8e758a0f",
+     "text": "درخواست شما توسط",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[ \\t\\n]+توسط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:d8d9c7ee",
+     "text": "درخواست شما با عنوان",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[ \\t\\n]+با[ \\t\\n]+عنوان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:4593059e",
+     "text": "مشاهده صورت حساب",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مشاهده[ \\t\\n]+صورت[ \\t\\n]+حساب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مشاهده"
+    },
+    {
+     "id": "service:15cf637f",
+     "text": "درخواست شما با موفقیت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[ \\t\\n]+با[ \\t\\n]+موفقیت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:3b8c91f5",
+     "text": "درخواست شما{gap}بررسی",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+شما[^\\n]{0,25}?بررسی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "درخواست"
+    },
+    {
+     "id": "service:6e778052",
+     "text": "یادآوری نوبت",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یادآوری[ \\t\\n]+نوبت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یادآوری"
+    },
+    {
+     "id": "service:58feafd2",
+     "text": "یادآور می شود",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])یادآور[ \\t\\n]+می[ \\t\\n]+شود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "یادآور"
+    },
+    {
+     "id": "service:7aa3178f",
+     "text": "مدارک شما",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مدارک[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "مدارک"
+    },
+    {
+     "id": "service:abd72604",
+     "text": "متقاضی محترم",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])متقاضی[ \\t\\n]+محترم(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "متقاضی"
+    },
+    {
+     "id": "service:4a3f7520",
+     "text": "جلسه{gap}دوره",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جلسه[^\\n]{0,25}?دوره(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "جلسه"
+    },
+    {
+     "id": "service:b93e10c3",
+     "text": "همکاران گرامی",
+     "section": {
+      "head": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همکاران[ \\t\\n]+گرامی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همکاران"
+    },
+    {
+     "id": "service:e129a0c9",
+     "text": "همکار گرامی",
+     "section": {
+      "head": "40"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همکار[ \\t\\n]+گرامی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "همکار"
+    },
+    {
+     "id": "service:6eefaa86",
+     "text": "طرح کنترل مصرف",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])طرح[ \\t\\n]+کنترل[ \\t\\n]+مصرف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "کنترل"
+    },
+    {
+     "id": "service:8b4d230b",
+     "text": "قادر به استفاده از",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])قادر[ \\t\\n]+به[ \\t\\n]+استفاده[ \\t\\n]+از(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "استفاده"
+    },
+    {
+     "id": "service:d80c0763",
+     "text": "اعمال نشده",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعمال[ \\t\\n]+نشده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اعمال"
+    },
+    {
+     "id": "service:9a5030bc",
+     "text": "منفی بودن",
+     "section": {},
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])منفی[ \\t\\n]+بودن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "منفی"
+    },
+    {
+     "id": "service:475f6bb4",
+     "text": "رو به اتمام",
+     "section": {
+      "needs": "brand-sender:operator,bank,fintech"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رو[ \\t\\n]+به[ \\t\\n]+اتمام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "اتمام"
+    },
+    {
+     "id": "service:63dcf8d7",
+     "text": "معتبر است",
+     "section": {
+      "needs": "brand-sender:operator,bank,fintech"
+     },
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])معتبر[ \\t\\n]+است(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])",
+     "literal": "معتبر"
+    }
+   ]
+  }
+ ],
+ "brands": [
+  {
+   "key": "pasargad",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک پاسارگاد",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+پاسارگاد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "پاسارگاد",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پاسارگاد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bpi.ir"
+   ],
+   "ids": [
+    "b.pasargad"
+   ]
+  },
+  {
+   "key": "tejarat",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک تجارت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+تجارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "tejaratbank.ir"
+   ],
+   "ids": [
+    "tejaratbank"
+   ]
+  },
+  {
+   "key": "shahr",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک شهر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+شهر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "شهرنت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شهرنت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "shahr-bank.ir"
+   ],
+   "ids": [
+    "bank shahr"
+   ]
+  },
+  {
+   "key": "melli",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک ملی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+ملی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bmi.ir"
+   ],
+   "ids": [
+    "bank melli"
+   ]
+  },
+  {
+   "key": "mellat",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک ملت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+ملت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bankmellat.ir"
+   ],
+   "ids": [
+    "bank mellat"
+   ]
+  },
+  {
+   "key": "ayandeh",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک آینده",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+آینده(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "ba24.ir",
+    "ayandehbank.com"
+   ],
+   "ids": [
+    "ayandehbank"
+   ]
+  },
+  {
+   "key": "sepah",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک سپه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+سپه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "banksepah.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "saderat",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک صادرات",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+صادرات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bsi.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "maskan",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک مسکن",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+مسکن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bank-maskan.ir"
+   ],
+   "ids": [
+    "bank maskan",
+    "maskan bank",
+    "v.maskan"
+   ]
+  },
+  {
+   "key": "karafarin",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک کارآفرین",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+کارآفرین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "karafarinbank.ir"
+   ],
+   "ids": [
+    "b.karafarin"
+   ]
+  },
+  {
+   "key": "parsian",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک پارسیان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+پارسیان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "پارسیان بانک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پارسیان[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "parsian-bank.ir"
+   ],
+   "ids": [
+    "parsianbank"
+   ]
+  },
+  {
+   "key": "mehriran",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک مهر ایران",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+مهر[ \\t\\n]+ایران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "مهر ایران",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مهر[ \\t\\n]+ایران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "مهرایران",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مهرایران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "بانک قرض الحسنه مهر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+قرض[ \\t\\n]+الحسنه[ \\t\\n]+مهر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "qmb.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "refah",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک رفاه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+رفاه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "refah-bank.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "hibank",
+   "type": "bank",
+   "names": [
+    {
+     "text": "هی بانک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هی[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "hibank",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[hH][iI][bB][aA][nN][kK](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "hibank24.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "digipay",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "دیجی پی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دیجی[ \\t\\n]+پی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "mydigipay.com",
+    "dgpay.ir",
+    "dgpy.ir"
+   ],
+   "ids": [
+    "digipay"
+   ]
+  },
+  {
+   "key": "snapppay",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "اسنپ پی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+پی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "snapppay.ir",
+    "snpy.ir"
+   ],
+   "ids": [
+    "snapppay"
+   ]
+  },
+  {
+   "key": "azki",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "ازکی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ازکی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ازکی وام",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ازکی[ \\t\\n]+وام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "azki.com",
+    "azkivam.com"
+   ],
+   "ids": [
+    "azki",
+    "azkivam"
+   ]
+  },
+  {
+   "key": "torob",
+   "type": "shop",
+   "names": [
+    {
+     "text": "ترب پی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ترب[ \\t\\n]+پی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "torob.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "echarge",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "ایشارژ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایشارژ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ای شارژ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ای[ \\t\\n]+شارژ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "echarge",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[eE][cC][hH][aA][rR][gG][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "echarge.ir"
+   ],
+   "ids": [
+    "e-charge",
+    "echarge app"
+   ]
+  },
+  {
+   "key": "tara",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "درگاه تارا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درگاه[ \\t\\n]+تارا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "رمز خرید تارا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمز[ \\t\\n]+خرید[ \\t\\n]+تارا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اعتبار تارا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اعتبار[ \\t\\n]+تارا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "tara.ir",
+    "tara360.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "tetherland",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "تترلند",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تترلند(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "tetherland.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "bitpin",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "بیت پین",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بیت[ \\t\\n]+پین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bitpin.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "nobitex",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "نوبیتکس",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نوبیتکس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "nobitex.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "wallex",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "والکس",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])والکس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "wallex.ir"
+   ],
+   "ids": [
+    "wallex"
+   ]
+  },
+  {
+   "key": "mofid",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "کارگزاری مفید",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کارگزاری[ \\t\\n]+مفید(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "emofid.com",
+    "mfid.ir"
+   ],
+   "ids": [
+    "mofid"
+   ]
+  },
+  {
+   "key": "irancell",
+   "type": "operator",
+   "names": [
+    {
+     "text": "ایرانسل",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانسل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ایرانسلی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانسلی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ایرانسلی ها",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانسلی[ \\t\\n]+ها(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ایرانسل من",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانسل[ \\t\\n]+من(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "irancell",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][rR][aA][nN][cC][eE][lL][lL](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "irancell.ir"
+   ],
+   "ids": [
+    ".irancell.",
+    "irancell",
+    "irancellfin",
+    "irancellpay",
+    "irancellpro",
+    "my_irancell",
+    "myirancell"
+   ]
+  },
+  {
+   "key": "mci",
+   "type": "operator",
+   "names": [
+    {
+     "text": "همراه اول",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+اول(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "همراه اولی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+اولی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "همراه اولیها",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+اولیها(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "همراه اولی ها",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+اولی[ \\t\\n]+ها(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "همراه من",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+من(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "باشگاه فیروزه ای",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])باشگاه[ \\t\\n]+فیروزه[ \\t\\n]+ای(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ابر همراه*",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ابر[ \\t\\n]+همراه"
+    },
+    {
+     "text": "ابرهمراه*",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ابرهمراه"
+    },
+    {
+     "text": "hamrah aval",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[hH][aA][mM][rR][aA][hH][ \\t\\n]+[aA][vV][aA][lL](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "mci.ir",
+    "hamrah.academy",
+    "zarebin.ir"
+   ],
+   "ids": [
+    "hamrah aval",
+    "hamrah_aval",
+    "hamrahaval",
+    "hamrahe man",
+    "hamraheman"
+   ]
+  },
+  {
+   "key": "rightel",
+   "type": "operator",
+   "names": [
+    {
+     "text": "رایتل",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رایتل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "رایتلی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رایتلی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "rightel.ir"
+   ],
+   "ids": [
+    "rightel"
+   ]
+  },
+  {
+   "key": "asiatech",
+   "type": "operator",
+   "names": [
+    {
+     "text": "آسیاتک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آسیاتک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "asiatech.ir"
+   ],
+   "ids": [
+    "asiatech"
+   ]
+  },
+  {
+   "key": "tci",
+   "type": "operator",
+   "names": [
+    {
+     "text": "مخابرات",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مخابرات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "tci.ir"
+   ],
+   "ids": [
+    "mokhaberat"
+   ]
+  },
+  {
+   "key": "mobinnet",
+   "type": "operator",
+   "names": [
+    {
+     "text": "مبین نت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مبین[ \\t\\n]+نت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "mobinnet.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "digikala",
+   "type": "shop",
+   "names": [
+    {
+     "text": "دیجی کالا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دیجی[ \\t\\n]+کالا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "دیجیکالا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دیجیکالا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "دیجی استایل",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دیجی[ \\t\\n]+استایل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "دیجی جت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])دیجی[ \\t\\n]+جت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "digikala",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[dD][iI][gG][iI][kK][aA][lL][aA](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "digistyle",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[dD][iI][gG][iI][sS][tT][yY][lL][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "digikala.com",
+    "dgka.la",
+    "dgka.me",
+    "dgkl.me",
+    "dgkljet.me",
+    "digistyle.com"
+   ],
+   "ids": [
+    "digijet",
+    "digikala",
+    "mydigikala"
+   ]
+  },
+  {
+   "key": "snapp",
+   "type": "app",
+   "names": [
+    {
+     "text": "اسنپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ فود",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+فود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ مارکت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+مارکت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ اکسپرس",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+اکسپرس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ شاپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+شاپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ تریپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+تریپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ باکس",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+باکس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپ دکتر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپ[ \\t\\n]+دکتر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "اسنپفود",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اسنپفود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "snapp",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[sS][nN][aA][pP][pP](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "snappfood",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[sS][nN][aA][pP][pP][fF][oO][oO][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "snapp.ir",
+    "snp.cab",
+    "snappfood.ir",
+    "snpfd.link",
+    "snpx.link",
+    "snapptrip.com",
+    "snpp.link",
+    "snapp.market",
+    "snappshop.ir"
+   ],
+   "ids": [
+    "snapp",
+    "snappfood",
+    "snappmarket",
+    "snapptrip"
+   ]
+  },
+  {
+   "key": "tapsi",
+   "type": "app",
+   "names": [
+    {
+     "text": "تپسی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تپسی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "تپسی فود",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تپسی[ \\t\\n]+فود(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "تپسی شاپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تپسی[ \\t\\n]+شاپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "تپسی مارکت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تپسی[ \\t\\n]+مارکت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "تپسی دکتر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تپسی[ \\t\\n]+دکتر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "tapsi",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[tT][aA][pP][sS][iI](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "tapsi.ir",
+    "tapsi.shop",
+    "tapsi.link",
+    "tapsi.me",
+    "tpshp.co",
+    "tapsi.markets"
+   ],
+   "ids": [
+    "tapsi",
+    "tapsishop"
+   ]
+  },
+  {
+   "key": "alibaba",
+   "type": "app",
+   "names": [
+    {
+     "text": "علی بابا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])علی[ \\t\\n]+بابا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "علیبابا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])علیبابا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "alibaba",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[aA][lL][iI][bB][aA][bB][aA](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "alibaba.ir",
+    "alib.ba",
+    "alb.ba"
+   ],
+   "ids": [
+    "alibaba.ir"
+   ]
+  },
+  {
+   "key": "alopeyk",
+   "type": "app",
+   "names": [
+    {
+     "text": "الوپیک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])الوپیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "الو پیک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])الو[ \\t\\n]+پیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "الوفروش",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])الوفروش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "alopeyk",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[aA][lL][oO][pP][eE][yY][kK](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "alopeyk.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "iranicard",
+   "type": "shop",
+   "names": [
+    {
+     "text": "ایرانیکارت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانیکارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ایرانی کارت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایرانی[ \\t\\n]+کارت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "iranicard",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][rR][aA][nN][iI][cC][aA][rR][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "iranicard.ir",
+    "iranicard.com",
+    "ircd.me"
+   ],
+   "ids": []
+  },
+  {
+   "key": "okala",
+   "type": "shop",
+   "names": [
+    {
+     "text": "اکالا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اکالا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "okala",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[oO][kK][aA][lL][aA](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "okala.com",
+    "okala.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "banimode",
+   "type": "shop",
+   "names": [
+    {
+     "text": "بانی مد",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانی[ \\t\\n]+مد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "banimode",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[bB][aA][nN][iI][mM][oO][dD][eE](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "banimode.com",
+    "bnmod.ir",
+    "bnmd.ir",
+    "bnmd.org"
+   ],
+   "ids": []
+  },
+  {
+   "key": "hyperstar",
+   "type": "shop",
+   "names": [
+    {
+     "text": "هایپراستار",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هایپراستار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "hyperstar",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[hH][yY][pP][eE][rR][sS][tT][aA][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "hyperstar.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "ofoqkourosh",
+   "type": "shop",
+   "names": [
+    {
+     "text": "افق کوروش",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])افق[ \\t\\n]+کوروش(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "okcs.com",
+    "okcs.ir"
+   ],
+   "ids": [
+    "ofoqkourosh"
+   ]
+  },
+  {
+   "key": "igap",
+   "type": "app",
+   "names": [
+    {
+     "text": "آیگپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آیگپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "آی گپ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آی[ \\t\\n]+گپ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "igap",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][gG][aA][pP](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": [
+    "igap"
+   ]
+  },
+  {
+   "key": "rubika",
+   "type": "platform",
+   "names": [
+    {
+     "text": "روبیکا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])روبیکا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": [
+    "rubika"
+   ]
+  },
+  {
+   "key": "iranketab",
+   "type": "shop",
+   "names": [
+    {
+     "text": "ایران کتاب",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایران[ \\t\\n]+کتاب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "iranketab",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[iI][rR][aA][nN][kK][eE][tT][aA][bB](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "iranketab.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "fidibo",
+   "type": "app",
+   "names": [
+    {
+     "text": "فیدیبو",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فیدیبو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "fidibo.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "basalam",
+   "type": "shop",
+   "names": [
+    {
+     "text": "«باسلام»",
+     "regex": "«باسلام»"
+    }
+   ],
+   "domains": [
+    "basalam.ir",
+    "basalam.com",
+    "bslm.ir"
+   ],
+   "ids": [
+    "basalam"
+   ]
+  },
+  {
+   "key": "divar",
+   "type": "app",
+   "names": [
+    {
+     "text": "اپلیکیشن دیوار",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اپلیکیشن[ \\t\\n]+دیوار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "کد تایید دیوار",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کد[ \\t\\n]+تایید[ \\t\\n]+دیوار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "divar.ir"
+   ],
+   "ids": [
+    "divar"
+   ]
+  },
+  {
+   "key": "bale",
+   "type": "platform",
+   "names": [
+    {
+     "text": "«بله»",
+     "regex": "«بله»"
+    },
+    {
+     "text": "پیام رسان بله",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیام[ \\t\\n]+رسان[ \\t\\n]+بله(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "eitaa",
+   "type": "platform",
+   "names": [
+    {
+     "text": "ایتا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایتا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "eitaa",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[eE][iI][tT][aA][aA](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": [
+    "eitaa"
+   ]
+  },
+  {
+   "key": "hostiran",
+   "type": "app",
+   "names": [
+    {
+     "text": "هاست ایران",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])هاست[ \\t\\n]+ایران(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "hostiran",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[hH][oO][sS][tT][iI][rR][aA][nN](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "hostiran.net"
+   ],
+   "ids": []
+  },
+  {
+   "key": "hamrahmechanic",
+   "type": "app",
+   "names": [
+    {
+     "text": "همراه مکانیک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])همراه[ \\t\\n]+مکانیک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "hamrah-mechanic.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "meghdad",
+   "type": "shop",
+   "names": [
+    {
+     "text": "مقداد آی تی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مقداد[ \\t\\n]+آی[ \\t\\n]+تی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "مقدادآی تی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مقدادآی[ \\t\\n]+تی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "meghdadit.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "technolife",
+   "type": "shop",
+   "names": [
+    {
+     "text": "تکنولایف",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])تکنولایف(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "technolife.ir"
+   ],
+   "ids": [
+    "technolife"
+   ]
+  },
+  {
+   "key": "ozone",
+   "type": "shop",
+   "names": [
+    {
+     "text": "اوزون",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اوزون(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "ozone.ir"
+   ],
+   "ids": [
+    "ozone"
+   ]
+  },
+  {
+   "key": "lenz",
+   "type": "app",
+   "names": [
+    {
+     "text": "لنز ایرانسل",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لنز[ \\t\\n]+ایرانسل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "lenz.ir"
+   ],
+   "ids": [
+    "lenz"
+   ]
+  },
+  {
+   "key": "ketabrah",
+   "type": "app",
+   "names": [
+    {
+     "text": "کتابراه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کتابراه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "ketabrah.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "balad",
+   "type": "app",
+   "names": [
+    {
+     "text": "اپلیکیشن بلد",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اپلیکیشن[ \\t\\n]+بلد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "مسیریاب بلد",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مسیریاب[ \\t\\n]+بلد(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "balad.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "neshan",
+   "type": "app",
+   "names": [
+    {
+     "text": "مسیریاب نشان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مسیریاب[ \\t\\n]+نشان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "neshan.org"
+   ],
+   "ids": []
+  },
+  {
+   "key": "shab",
+   "type": "app",
+   "names": [
+    {
+     "text": "اقامتگاه شب",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اقامتگاه[ \\t\\n]+شب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "سایت شب",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سایت[ \\t\\n]+شب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "shab.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "karnameh",
+   "type": "app",
+   "names": [
+    {
+     "text": "سایت کارنامه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سایت[ \\t\\n]+کارنامه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "karnameh.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "sheypoor",
+   "type": "app",
+   "names": [
+    {
+     "text": "اپلیکیشن شیپور",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])اپلیکیشن[ \\t\\n]+شیپور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "sheypoor.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "mrbilit",
+   "type": "app",
+   "names": [
+    {
+     "text": "مستربلیط",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])مستربلیط(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "mrbilit.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "gapgpt",
+   "type": "app",
+   "names": [
+    {
+     "text": "گپ جی پی تی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])گپ[ \\t\\n]+جی[ \\t\\n]+پی[ \\t\\n]+تی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "gapgpt.app"
+   ],
+   "ids": []
+  },
+  {
+   "key": "iranserver",
+   "type": "app",
+   "names": [
+    {
+     "text": "ایران سرور",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ایران[ \\t\\n]+سرور(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "iranserver.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "mihanwebhost",
+   "type": "app",
+   "names": [
+    {
+     "text": "میهن وب هاست",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])میهن[ \\t\\n]+وب[ \\t\\n]+هاست(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "mihanwebhost.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "filimo",
+   "type": "app",
+   "names": [
+    {
+     "text": "فیلیمو",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])فیلیمو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "filimo.com"
+   ],
+   "ids": [
+    "filimo"
+   ]
+  },
+  {
+   "key": "safarme",
+   "type": "app",
+   "names": [
+    {
+     "text": "سفرمی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])سفرمی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "safarme.ir",
+    "safarme.com",
+    "sfar.me"
+   ],
+   "ids": []
+  },
+  {
+   "key": "netbarg",
+   "type": "shop",
+   "names": [
+    {
+     "text": "نت برگ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نت[ \\t\\n]+برگ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "نتبرگ",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نتبرگ(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "netbarg.com",
+    "netbarg.co"
+   ],
+   "ids": []
+  },
+  {
+   "key": "jajiga",
+   "type": "app",
+   "names": [
+    {
+     "text": "جاجیگا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])جاجیگا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "jajiga.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "numberland",
+   "type": "app",
+   "names": [
+    {
+     "text": "نامبرلند",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])نامبرلند(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "numberland",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[nN][uU][mM][bB][eE][rR][lL][aA][nN][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "numberland.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "bimehcom",
+   "type": "app",
+   "names": [
+    {
+     "text": "بیمه دات کام",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بیمه[ \\t\\n]+دات[ \\t\\n]+کام(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "bimeh.com",
+    "bmeh.me"
+   ],
+   "ids": []
+  },
+  {
+   "key": "liara",
+   "type": "app",
+   "names": [
+    {
+     "text": "لیارا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لیارا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "liara.ir"
+   ],
+   "ids": []
+  },
+  {
+   "key": "arvan",
+   "type": "app",
+   "names": [
+    {
+     "text": "آروان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آروان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "ابر آروان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])ابر[ \\t\\n]+آروان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "arvancloud",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[aA][rR][vV][aA][nN][cC][lL][oO][uU][dD](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "arvancloud.ir",
+    "arvancloud.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "kavenegar",
+   "type": "app",
+   "names": [
+    {
+     "text": "کاوه نگار",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])کاوه[ \\t\\n]+نگار(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "kavenegar",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])[kK][aA][vV][eE][nN][eE][gG][aA][rR](?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [
+    "kavenegar.com"
+   ],
+   "ids": []
+  },
+  {
+   "key": "keshavarzi",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک کشاورزی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+کشاورزی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "saman",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک سامان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+سامان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "eghtesadnovin",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک اقتصاد نوین",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+اقتصاد[ \\t\\n]+نوین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "sina",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک سینا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+سینا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "resalat",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک رسالت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+رسالت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    },
+    {
+     "text": "بانک قرض الحسنه رسالت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+قرض[ \\t\\n]+الحسنه[ \\t\\n]+رسالت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "postbank",
+   "type": "bank",
+   "names": [
+    {
+     "text": "پست بانک",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پست[ \\t\\n]+بانک(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "toseetaavon",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک توسعه تعاون",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+توسعه[ \\t\\n]+تعاون(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "day",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک دی",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+دی(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "sarmayeh",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک سرمایه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+سرمایه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "gardeshgari",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک گردشگری",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+گردشگری(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "khavarmianeh",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک خاورمیانه",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+خاورمیانه(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "iranzamin",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک ایران زمین",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+ایران[ \\t\\n]+زمین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "sanatmadan",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک صنعت و معدن",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+صنعت[ \\t\\n]+و[ \\t\\n]+معدن(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "toseesaderat",
+   "type": "bank",
+   "names": [
+    {
+     "text": "بانک توسعه صادرات",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])بانک[ \\t\\n]+توسعه[ \\t\\n]+صادرات(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "shatel",
+   "type": "operator",
+   "names": [
+    {
+     "text": "شاتل",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])شاتل(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "parsonline",
+   "type": "operator",
+   "names": [
+    {
+     "text": "پارس آنلاین",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پارس[ \\t\\n]+آنلاین(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "hiweb",
+   "type": "operator",
+   "names": [
+    {
+     "text": "های وب",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])های[ \\t\\n]+وب(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "sabanet",
+   "type": "operator",
+   "names": [
+    {
+     "text": "صبانت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صبانت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "pishgaman",
+   "type": "operator",
+   "names": [
+    {
+     "text": "پیشگامان",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])پیشگامان(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "afranet",
+   "type": "operator",
+   "names": [
+    {
+     "text": "افرانت",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])افرانت(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "respina",
+   "type": "operator",
+   "names": [
+    {
+     "text": "رسپینا",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رسپینا(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "ramzinex",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "رمزینکس",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])رمزینکس(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "abantether",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "آبان تتر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])آبان[ \\t\\n]+تتر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  },
+  {
+   "key": "exir",
+   "type": "fintech",
+   "names": [
+    {
+     "text": "صرافی اکسیر",
+     "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])صرافی[ \\t\\n]+اکسیر(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+    }
+   ],
+   "domains": [],
+   "ids": []
+  }
+ ],
+ "linkHostsGeneric": [
+  "bit.ly",
+  "bit.do",
+  "goo.gl",
+  "cutt.ly",
+  "b2n.ir",
+  "yun.ir",
+  "zaya.io",
+  "i3l.ir",
+  "11l.eu",
+  "11r.eu",
+  "ylad.ir",
+  "zbl.io",
+  "weurl.co",
+  "biglyt.com",
+  "shorturl.at",
+  "tinyurl.com",
+  "instagram.com",
+  "rubika.ir",
+  "ble.ir",
+  "bale.ai",
+  "eitaa.com",
+  "t.me",
+  "telegram.me",
+  "gap.im",
+  "igap.net",
+  "wa.me",
+  "aparat.com",
+  "cafebazaar.ir",
+  "myket.ir",
+  "google.com",
+  "apple.com",
+  "porsline.ir",
+  "questionpro.eu",
+  "evnd.co",
+  "evand.com",
+  "yelloadwise.ir",
+  "adtrace.io",
+  "amaroid.net",
+  "abhm.ir",
+  "midn.me",
+  "zarinp.al",
+  "zarinpal.com",
+  "idpay.ir",
+  "shaparak.ir",
+  "bank.ir"
+ ],
+ "settings": {
+  "state_broadcast": "PROMO",
+  "footer_number_senders": "on",
+  "political_rally_outcome": "spam",
+  "charity_appeal_outcome": "spam"
+ },
+ "relationship": {
+  "from": [
+   "code",
+   "bank",
+   "order",
+   "service"
+  ],
+  "evidence": [
+   "sender",
+   "brand",
+   "domain",
+   "reply"
+  ],
+  "notEvidence": [
+   {
+    "id": "relationship:9906dc4c",
+    "text": "عضویت شما لغو*",
+    "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])عضویت[ \\t\\n]+شما[ \\t\\n]+لغو"
+   },
+   {
+    "id": "relationship:3b02205b",
+    "text": "لغو عضویت شما",
+    "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+عضویت[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+   },
+   {
+    "id": "relationship:5406c9b1",
+    "text": "با موفقیت لغو",
+    "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])با[ \\t\\n]+موفقیت[ \\t\\n]+لغو(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+   },
+   {
+    "id": "relationship:0fc86fea",
+    "text": "لغو دریافت پیامک از این سرشماره",
+    "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])لغو[ \\t\\n]+دریافت[ \\t\\n]+پیامک[ \\t\\n]+از[ \\t\\n]+این[ \\t\\n]+سرشماره(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+   },
+   {
+    "id": "relationship:d0b44e7d",
+    "text": "درخواست لغو شما",
+    "regex": "(?<![A-Za-zؠ-يٱ-ۓۺ-ۿ])درخواست[ \\t\\n]+لغو[ \\t\\n]+شما(?![A-Za-zؠ-يٱ-ۓۺ-ۿ])"
+   }
+  ]
+ }
+}

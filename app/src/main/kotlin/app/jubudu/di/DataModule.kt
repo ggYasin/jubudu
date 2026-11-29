@@ -39,6 +39,8 @@ import app.jubudu.data.rules.RuleExporter
 import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RulesRevision
 import app.jubudu.data.senderid.NoSenderDirectory
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -228,6 +230,17 @@ object DataModule {
         val deviceCurrency = DeviceCurrency.detect(context)
         val override = settingsRepository.financeCurrency.stateIn(appScope, SharingStarted.Eagerly, null)
         return TransactionParser { CurrencyContext(deviceCurrency = deviceCurrency, override = override.value) }
+    }
+
+    /** Warm-cache calendar choice for notification text (F13): never a DataStore read per message. */
+    @Provides
+    @Singleton
+    fun provideCalendarStyleProvider(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CalendarStyleProvider {
+        val gate = hotGate(appScope, settingsRepository.calendarStyle, CalendarStyle())
+        return CalendarStyleProvider { gate() }
     }
 
     @Provides

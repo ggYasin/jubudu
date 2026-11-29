@@ -1,0 +1,106 @@
+#! kind=brands purpose="PUBLIC brand registry (v2.2): groups senders into brands by alphanumeric sender id, name form or official link domain. Grouping only: a brand gets a relationship from EVIDENCE (a protected message or a reply), never from being listed. Entries are national companies from public sources."
+# Jubudu Persian (Iran) rules pack: public brand registry: national companies, their public names, official domains and public sender ids.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format: key | type | names | domains | ids  (comma-separated lists; names in phrase syntax; domains are
+# lower-case registrable domains; ids are lower-case alphanumeric sender ids). Listing proves no relationship.
+pasargad | bank | بانک پاسارگاد, پاسارگاد | bpi.ir | b.pasargad
+tejarat | bank | بانک تجارت | tejaratbank.ir | tejaratbank
+shahr | bank | بانک شهر, شهرنت | shahr-bank.ir | bank shahr
+melli | bank | بانک ملی | bmi.ir | bank melli
+mellat | bank | بانک ملت | bankmellat.ir | bank mellat
+ayandeh | bank | بانک آینده | ba24.ir, ayandehbank.com | ayandehbank
+sepah | bank | بانک سپه | banksepah.ir |
+saderat | bank | بانک صادرات | bsi.ir |
+maskan | bank | بانک مسکن | bank-maskan.ir | bank maskan, maskan bank, v.maskan
+karafarin | bank | بانک کارآفرین | karafarinbank.ir | b.karafarin
+parsian | bank | بانک پارسیان, پارسیان بانک | parsian-bank.ir | parsianbank
+mehriran | bank | بانک مهر ایران, مهر ایران, مهرایران, بانک قرض الحسنه مهر | qmb.ir |
+refah | bank | بانک رفاه | refah-bank.ir |
+hibank | bank | هی بانک, hibank | hibank24.ir |
+digipay | fintech | دیجی پی | mydigipay.com, dgpay.ir, dgpy.ir | digipay
+snapppay | fintech | اسنپ پی | snapppay.ir, snpy.ir | snapppay
+azki | fintech | ازکی, ازکی وام | azki.com, azkivam.com | azki, azkivam
+torob | shop | ترب پی | torob.com |
+echarge | fintech | ایشارژ, ای شارژ, echarge | echarge.ir | e-charge, echarge app
+tara | fintech | درگاه تارا, رمز خرید تارا, اعتبار تارا | tara.ir, tara360.ir |
+tetherland | fintech | تترلند | tetherland.com |
+bitpin | fintech | بیت پین | bitpin.ir |
+nobitex | fintech | نوبیتکس | nobitex.ir |
+wallex | fintech | والکس | wallex.ir | wallex
+mofid | fintech | کارگزاری مفید | emofid.com, mfid.ir | mofid
+irancell | operator | ایرانسل, ایرانسلی, ایرانسلی ها, ایرانسل من, irancell | irancell.ir | .irancell., irancell, irancellfin, irancellpay, irancellpro, my_irancell, myirancell
+mci | operator | همراه اول, همراه اولی, همراه اولیها, همراه اولی ها, همراه من, باشگاه فیروزه ای, ابر همراه*, ابرهمراه*, hamrah aval | mci.ir, hamrah.academy, zarebin.ir | hamrah aval, hamrah_aval, hamrahaval, hamrahe man, hamraheman
+rightel | operator | رایتل, رایتلی | rightel.ir | rightel
+asiatech | operator | آسیاتک | asiatech.ir | asiatech
+tci | operator | مخابرات | tci.ir | mokhaberat
+mobinnet | operator | مبین نت | mobinnet.ir |
+digikala | shop | دیجی کالا, دیجیکالا, دیجی استایل, دیجی جت, digikala, digistyle | digikala.com, dgka.la, dgka.me, dgkl.me, dgkljet.me, digistyle.com | digijet, digikala, mydigikala
+snapp | app | اسنپ, اسنپ فود, اسنپ مارکت, اسنپ اکسپرس, اسنپ شاپ, اسنپ تریپ, اسنپ باکس, اسنپ دکتر, اسنپفود, snapp, snappfood | snapp.ir, snp.cab, snappfood.ir, snpfd.link, snpx.link, snapptrip.com, snpp.link, snapp.market, snappshop.ir | snapp, snappfood, snappmarket, snapptrip
+tapsi | app | تپسی, تپسی فود, تپسی شاپ, تپسی مارکت, تپسی دکتر, tapsi | tapsi.ir, tapsi.shop, tapsi.link, tapsi.me, tpshp.co, tapsi.markets | tapsi, tapsishop
+alibaba | app | علی بابا, علیبابا, alibaba | alibaba.ir, alib.ba, alb.ba | alibaba.ir
+alopeyk | app | الوپیک, الو پیک, الوفروش, alopeyk | alopeyk.com |
+iranicard | shop | ایرانیکارت, ایرانی کارت, iranicard | iranicard.ir, iranicard.com, ircd.me |
+okala | shop | اکالا, okala | okala.com, okala.ir |
+banimode | shop | بانی مد, banimode | banimode.com, bnmod.ir, bnmd.ir, bnmd.org |
+hyperstar | shop | هایپراستار, hyperstar | hyperstar.ir |
+ofoqkourosh | shop | افق کوروش | okcs.com, okcs.ir | ofoqkourosh
+igap | app | آیگپ, آی گپ, igap |  | igap
+rubika | platform | روبیکا |  | rubika
+iranketab | shop | ایران کتاب, iranketab | iranketab.ir |
+fidibo | app | فیدیبو | fidibo.com |
+basalam | shop | «باسلام» | basalam.ir, basalam.com, bslm.ir | basalam
+divar | app | اپلیکیشن دیوار, کد تایید دیوار | divar.ir | divar
+bale | platform | «بله», پیام رسان بله |  |
+eitaa | platform | ایتا, eitaa |  | eitaa
+hostiran | app | هاست ایران, hostiran | hostiran.net |
+hamrahmechanic | app | همراه مکانیک | hamrah-mechanic.com |
+meghdad | shop | مقداد آی تی, مقدادآی تی | meghdadit.com |
+technolife | shop | تکنولایف | technolife.ir | technolife
+ozone | shop | اوزون | ozone.ir | ozone
+lenz | app | لنز ایرانسل | lenz.ir | lenz
+ketabrah | app | کتابراه | ketabrah.ir |
+balad | app | اپلیکیشن بلد, مسیریاب بلد | balad.ir |
+neshan | app | مسیریاب نشان | neshan.org |
+shab | app | اقامتگاه شب, سایت شب | shab.ir |
+karnameh | app | سایت کارنامه | karnameh.com |
+sheypoor | app | اپلیکیشن شیپور | sheypoor.com |
+mrbilit | app | مستربلیط | mrbilit.com |
+gapgpt | app | گپ جی پی تی | gapgpt.app |
+iranserver | app | ایران سرور | iranserver.com |
+mihanwebhost | app | میهن وب هاست | mihanwebhost.com |
+filimo | app | فیلیمو | filimo.com | filimo
+safarme | app | سفرمی | safarme.ir, safarme.com, sfar.me |
+netbarg | shop | نت برگ, نتبرگ | netbarg.com, netbarg.co |
+jajiga | app | جاجیگا | jajiga.com |
+numberland | app | نامبرلند, numberland | numberland.ir |
+bimehcom | app | بیمه دات کام | bimeh.com, bmeh.me |
+liara | app | لیارا | liara.ir |
+arvan | app | آروان, ابر آروان, arvancloud | arvancloud.ir, arvancloud.com |
+kavenegar | app | کاوه نگار, kavenegar | kavenegar.com |
+# national companies (banks, internet providers, exchanges) listed by name only; their official domains and
+# sender ids are to be added by maintainers after checking them against the company's own public sources
+keshavarzi | bank | بانک کشاورزی | |
+saman | bank | بانک سامان | |
+eghtesadnovin | bank | بانک اقتصاد نوین | |
+sina | bank | بانک سینا | |
+resalat | bank | بانک رسالت, بانک قرض الحسنه رسالت | |
+postbank | bank | پست بانک | |
+toseetaavon | bank | بانک توسعه تعاون | |
+day | bank | بانک دی | |
+sarmayeh | bank | بانک سرمایه | |
+gardeshgari | bank | بانک گردشگری | |
+khavarmianeh | bank | بانک خاورمیانه | |
+iranzamin | bank | بانک ایران زمین | |
+sanatmadan | bank | بانک صنعت و معدن | |
+toseesaderat | bank | بانک توسعه صادرات | |
+shatel | operator | شاتل | |
+parsonline | operator | پارس آنلاین | |
+hiweb | operator | های وب | |
+sabanet | operator | صبانت | |
+pishgaman | operator | پیشگامان | |
+afranet | operator | افرانت | |
+respina | operator | رسپینا | |
+ramzinex | fintech | رمزینکس | |
+abantether | fintech | آبان تتر | |
+exir | fintech | صرافی اکسیر | |

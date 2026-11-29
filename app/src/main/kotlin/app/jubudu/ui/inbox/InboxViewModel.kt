@@ -18,6 +18,7 @@ import app.jubudu.data.repository.SenderBlocker
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.di.IoDispatcher
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
@@ -258,6 +259,10 @@ class InboxViewModel
         private val timeFormat: StateFlow<TimeFormat> =
             settings.timeFormat.stateIn(viewModelScope, SharingStarted.Eagerly, TimeFormat.SYSTEM)
 
+        /** The calendar for every date label (F13), as state for the same reason as [timeFormat]. */
+        private val calendarStyle: StateFlow<CalendarStyle> =
+            settings.calendarStyle.stateIn(viewModelScope, SharingStarted.Eagerly, CalendarStyle())
+
         /** One-shot undo snackbar requests (delete/archive just staged). */
         private val undoEvents = Channel<UndoUiEvent>(Channel.BUFFERED)
         val undoEventFlow: Flow<UndoUiEvent> = undoEvents.receiveAsFlow()
@@ -326,7 +331,7 @@ class InboxViewModel
             // timeStrings); a language switch or a time-format change re-maps
             // the loaded pages in place, like a contacts grant does.
             viewModelScope.launch {
-                merge(context.displayLocaleChanges(), timeFormat.drop(1).map { })
+                merge(context.displayLocaleChanges(), timeFormat.drop(1).map { }, calendarStyle.drop(1).map { })
                     .collect { activePagingSource?.invalidate() }
             }
         }
@@ -742,7 +747,7 @@ class InboxViewModel
          * format changes, so a label never outlives the settings it was
          * formatted under.
          */
-        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(context, timeFormat.value)
+        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(context, timeFormat.value, calendarStyle.value)
 
         private fun resolveDisplay(sender: String): SenderDisplay =
             displayCache.getOrPut(sender) {
