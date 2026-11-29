@@ -10,6 +10,7 @@ import app.jubudu.data.repository.MessageRepository
 import app.jubudu.data.repository.RecategorizeCheckpointStore
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
+import app.jubudu.domain.rules.VerdictInventory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -238,8 +239,7 @@ open class FakeMessageRepository : MessageRepository {
 
     override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> = threadIds.flatMap { threadMessageIds[it].orEmpty() }
 
-    override fun observeVerdictInventory(): Flow<app.jubudu.domain.rules.VerdictInventory> =
-        flowOf(app.jubudu.domain.rules.VerdictInventory())
+    override fun observeVerdictInventory(): Flow<VerdictInventory> = flowOf(VerdictInventory())
 
     override suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord> = emptyList()
 

@@ -77,8 +77,9 @@ class VerdictInventoryTest {
                 msg(6, null, "r-spam"),
             )
         assertThat(inv.markedNotSpamRuleMatched.map { it.message.id }).containsExactly(1L, 2L)
-        assertThat(inv.markedNotSpamRuleMatched.first { it.message.id == 1L }.rule!!.id).isEqualTo("r-spam")
-        assertThat(inv.markedNotSpamRuleMatched.first { it.message.id == 2L }.rule).isNull()
+        val byId = inv.markedNotSpamRuleMatched.associateBy { it.message.id }
+        assertThat(byId.getValue(1L).rule?.id).isEqualTo("r-spam")
+        assertThat(byId.getValue(2L).rule).isNull()
         assertThat(inv.markedSpamNoRule).isEmpty()
     }
 
@@ -150,8 +151,7 @@ class VerdictInventoryTest {
                 VerdictExportOptions(includeRules = true, maskDigits = true),
                 inv.userRules,
             )
-        val doc = kotlinx.serialization.json.Json.parseToJsonElement(json) as kotlinx.serialization.json.JsonObject
-        assertThat(doc["kind"].toString()).isEqualTo("\"marked_not_spam_rule_matched\"")
+        assertThat(json).contains("\"kind\": \"marked_not_spam_rule_matched\"")
         assertThat(json).contains("\"timestamp\": 1000")
         assertThat(json).contains("Pay 0000")
         assertThat(json).contains("\"matchedBuiltinRules\"")

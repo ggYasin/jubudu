@@ -84,6 +84,10 @@ class ManualVerdictTest {
 
     private suspend fun row(id: Long) = db.messageDao().getById(id)!!
 
+    private suspend fun inventory() = repository.observeVerdictInventory().first()
+
+    private suspend fun spamNoRuleIds() = inventory().markedSpamNoRule.map { it.message.id }
+
     @Test
     fun `a spam choice survives Sort messages again and a sender re-sort`() =
         guarded {
@@ -163,20 +167,20 @@ class ManualVerdictTest {
         guarded {
             val m = repository.insertIncoming(sender, promo, 1_000L)
             repository.setVerdict(listOf(m.id), Category.SPAM)
-            assertThat(repository.observeVerdictInventory().first().markedSpamNoRule.map { it.message.id }).containsExactly(m.id)
+            assertThat(spamNoRuleIds()).containsExactly(m.id)
 
             // A spam rule is added and the sender re-sorted: the rule now covers the message.
             rules.addUserRule(SenderRule.definition(sender, "spam", id = "user_spam"))
             repository.recategorizeSenderCore(SenderRule.senderCore(sender))
-            assertThat(repository.observeVerdictInventory().first().markedSpamNoRule).isEmpty()
+            assertThat(inventory().markedSpamNoRule).isEmpty()
 
             // Disabled: the matched rule is no longer in the current rule set, so it is a member again.
             rules.setRuleEnabled("user_spam", false)
-            assertThat(repository.observeVerdictInventory().first().markedSpamNoRule.map { it.message.id }).containsExactly(m.id)
+            assertThat(spamNoRuleIds()).containsExactly(m.id)
             rules.setRuleEnabled("user_spam", true)
-            assertThat(repository.observeVerdictInventory().first().markedSpamNoRule).isEmpty()
+            assertThat(inventory().markedSpamNoRule).isEmpty()
             rules.deleteRule("user_spam")
-            assertThat(repository.observeVerdictInventory().first().markedSpamNoRule.map { it.message.id }).containsExactly(m.id)
+            assertThat(spamNoRuleIds()).containsExactly(m.id)
         }
 
     @Test
@@ -193,10 +197,10 @@ class ManualVerdictTest {
             assertThat(entries.single().rule!!.name).isNotNull()
 
             rules.setRuleEnabled("user_spam", false)
-            assertThat(repository.observeVerdictInventory().first().markedNotSpamRuleMatched).isEmpty()
+            assertThat(inventory().markedNotSpamRuleMatched).isEmpty()
             rules.setRuleEnabled("user_spam", true)
             rules.deleteRule("user_spam")
-            assertThat(repository.observeVerdictInventory().first().markedNotSpamRuleMatched).isEmpty()
+            assertThat(inventory().markedNotSpamRuleMatched).isEmpty()
         }
 
     @Test
