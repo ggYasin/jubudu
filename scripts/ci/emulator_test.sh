@@ -13,9 +13,13 @@ if [ -d app/src/androidTest ]; then
   mkdir -p build/emulator
   adb logcat -c
   status=0
-  ./gradlew connectedDebugAndroidTest || status=$?
+  # On other API levels (manual or nightly runs) only the facts test runs.
+  only=()
+  if [ "${EMULATOR_API_LEVEL:-34}" != "34" ]; then
+    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest)
+  fi
+  ./gradlew connectedDebugAndroidTest "${only[@]}" || status=$?
   adb logcat -d -s JubuduFacts:I > build/emulator/facts-logcat.txt || true
-  adb exec-out screencap -p > build/emulator/screenshot.png || true
   exit "$status"
 fi
 

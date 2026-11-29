@@ -8,6 +8,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Launches the app from the launcher intent and checks it shows a first screen and stays alive. */
 class AppLaunchTest {
@@ -32,6 +33,11 @@ class AppLaunchTest {
         // Let the first frames and any start-up work run, then require the app is still in front
         // (a crash would show the system "has stopped" dialog and drop the app window).
         Thread.sleep(5_000)
+        // Saved to AGP's additional-test-output directory, which Gradle pulls before the app is uninstalled.
+        InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let { dir ->
+            File(dir).mkdirs()
+            device.takeScreenshot(File(dir, "launch.png"))
+        }
         assertTrue("app is no longer in the foreground (crash?)", device.hasObject(By.pkg(pkg)))
         assertTrue("crash dialog shown", !device.hasObject(By.textContains("keeps stopping")))
         assertTrue("crash dialog shown", !device.hasObject(By.textContains("has stopped")))
