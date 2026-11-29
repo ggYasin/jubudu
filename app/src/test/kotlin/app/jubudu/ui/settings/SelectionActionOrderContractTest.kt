@@ -1,6 +1,7 @@
 package app.jubudu.ui.settings
 
 import app.jubudu.testing.DefaultStrings
+import app.jubudu.testing.SettingsScreenSources
 import app.jubudu.ui.conversation.ConversationSelectionBarLayout
 import app.jubudu.ui.conversation.MessageSelectionAction
 import app.jubudu.ui.inbox.SelectionAction
@@ -28,7 +29,7 @@ class SelectionActionOrderContractTest {
     private fun source(path: String) = File("src/main/kotlin/app/jubudu/$path").readText()
 
     private val layout = source("ui/conversation/ConversationSelectionBarLayout.kt")
-    private val settings = source("ui/settings/SettingsScreen.kt")
+    private val settings = SettingsScreenSources.text()
     private val viewModel = source("ui/settings/SettingsViewModel.kt")
     private val repoImpl = source("data/prefs/SettingsRepositoryImpl.kt")
 
@@ -51,10 +52,11 @@ class SelectionActionOrderContractTest {
     @Test
     fun `the actions are edited by the shared PillOrderDialog, with its own hint`() {
         val block =
-            settings
-                .substringAfter(
-                    "SettingsDialog.SELECTION_ACTION_ORDER -> {",
-                ).substringBefore("SettingsDialog.LOGO_BACKGROUND ->")
+            SettingsScreenSources.between(
+                settings,
+                "SettingsDialog.SELECTION_ACTION_ORDER -> {",
+                "SettingsDialog.DELAYED_SEND_DELAY ->",
+            )
         assertThat(block).contains("PillOrderDialog(")
         assertThat(block).contains("order = actions.ordered,")
         assertThat(block).contains("onOrderChange = viewModel::setSelectionActionOrder,")

@@ -1,5 +1,6 @@
 package app.jubudu.ui.components
 
+import app.jubudu.testing.SettingsScreenSources
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.io.File
@@ -24,6 +25,8 @@ class TooltipIconButtonConventionTest {
     private val srcRoot = File("src/main/kotlin/app/jubudu")
 
     private fun source(path: String): String {
+        // The settings screen is split across several files (see SettingsScreenSources).
+        if (path == "ui/settings/SettingsScreen.kt") return SettingsScreenSources.text()
         val file = File(srcRoot, path)
         assertWithMessage("expected source file $path").that(file.isFile).isTrue()
         return file.readText()

@@ -101,7 +101,10 @@ class ImeInsetOwnershipConventionTest {
         assertThat(fieldFiles).isNotEmpty()
         for (path in fieldFiles) {
             if (path in composerFiles) continue
-            val screenComposable = File(path).nameWithoutExtension
+            // The settings screen is split into per-section files (SettingsSection<Name>.kt);
+            // their dialogs are all hosted by SettingsScreen.
+            val screenComposable =
+                File(path).nameWithoutExtension.let { if (it.startsWith("SettingsSection")) "SettingsScreen" else it }
             assertThat(shell).contains("$screenComposable(")
         }
     }

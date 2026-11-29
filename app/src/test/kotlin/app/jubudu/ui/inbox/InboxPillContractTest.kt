@@ -3,6 +3,7 @@ package app.jubudu.ui.inbox
 import app.jubudu.R
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.testing.SettingsScreenSources
 import app.jubudu.ui.components.labelRes
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -79,7 +80,7 @@ class InboxPillContractTest {
 
     @Test
     fun `settings expose visibility and unread-switch rows, and no rename row`() {
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
         assertThat(settings).contains("SettingsItem.INBOX_VISIBLE_PILLS ->")
         assertThat(settings).contains("SettingsItem.INBOX_UNREAD_TOGGLE ->")
         assertThat(settings).contains("onToggle = viewModel::setInboxUnreadToggle,")
