@@ -14,23 +14,24 @@ data class ShamsiFormatOptions(
 /** Formatting and parsing of Shamsi dates. Pure Kotlin, no resources. */
 object ShamsiText {
     val persianMonthNames: List<String> =
-        listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+        "فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند".split(' ')
 
     val latinMonthNames: List<String> =
-        listOf(
-            "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
-            "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand",
-        )
+        "Farvardin Ordibehesht Khordad Tir Mordad Shahrivar Mehr Aban Azar Dey Bahman Esfand".split(' ')
 
     private const val PERSIAN_ZERO = '۰'
     private const val ARABIC_INDIC_ZERO = '٠'
 
-    fun monthName(month: Int, persian: Boolean = true): String =
-        (if (persian) persianMonthNames else latinMonthNames)[month - 1]
+    fun monthName(
+        month: Int,
+        persian: Boolean = true,
+    ): String = (if (persian) persianMonthNames else latinMonthNames)[month - 1]
 
     /** Replaces ASCII digits with Persian ones. */
     fun toPersianDigits(text: String): String =
-        buildString { for (c in text) append(if (c in '0'..'9') PERSIAN_ZERO + (c - '0') else c) }
+        buildString {
+            for (c in text) append(if (c in '0'..'9') PERSIAN_ZERO + (c - '0') else c)
+        }
 
     /** Replaces Persian and Arabic-Indic digits with ASCII ones. */
     fun toAsciiDigits(text: String): String =
@@ -46,31 +47,63 @@ object ShamsiText {
             }
         }
 
-    private fun digits(text: String, o: ShamsiFormatOptions) = if (o.persianDigits) toPersianDigits(text) else text
+    private fun digits(
+        text: String,
+        o: ShamsiFormatOptions,
+    ) = if (o.persianDigits) toPersianDigits(text) else text
 
     /** "10 آبان" / "10 Aban". */
-    fun dayMonth(j: JalaliDate, o: ShamsiFormatOptions = ShamsiFormatOptions()): String =
-        "${digits(j.day.toString(), o)} ${monthName(j.month, o.persianNames)}"
+    fun dayMonth(
+        j: JalaliDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ): String = "${digits(j.day.toString(), o)} ${monthName(j.month, o.persianNames)}"
 
     /** "10 آبان 1405" / "10 Aban 1405". */
-    fun dayMonthYear(j: JalaliDate, o: ShamsiFormatOptions = ShamsiFormatOptions()): String =
-        "${dayMonth(j, o)} ${digits(j.year.toString(), o)}"
+    fun dayMonthYear(
+        j: JalaliDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ): String = "${dayMonth(j, o)} ${digits(j.year.toString(), o)}"
 
     /** "1405/08/10". */
-    fun numeric(j: JalaliDate, o: ShamsiFormatOptions = ShamsiFormatOptions()): String =
-        digits("%04d/%02d/%02d".format(j.year, j.month, j.day), o)
+    fun numeric(
+        j: JalaliDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ): String {
+        val y = j.year.toString().padStart(4, '0')
+        val m = j.month.toString().padStart(2, '0')
+        val d = j.day.toString().padStart(2, '0')
+        return digits("$y/$m/$d", o)
+    }
 
-    fun dayMonth(d: LocalDate, o: ShamsiFormatOptions = ShamsiFormatOptions()) = dayMonth(Jalali.fromGregorian(d), o)
+    fun dayMonth(
+        d: LocalDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = dayMonth(Jalali.fromGregorian(d), o)
 
-    fun dayMonthYear(d: LocalDate, o: ShamsiFormatOptions = ShamsiFormatOptions()) = dayMonthYear(Jalali.fromGregorian(d), o)
+    fun dayMonthYear(
+        d: LocalDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = dayMonthYear(Jalali.fromGregorian(d), o)
 
-    fun numeric(d: LocalDate, o: ShamsiFormatOptions = ShamsiFormatOptions()) = numeric(Jalali.fromGregorian(d), o)
+    fun numeric(
+        d: LocalDate,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = numeric(Jalali.fromGregorian(d), o)
 
-    fun dayMonth(d: LocalDateTime, o: ShamsiFormatOptions = ShamsiFormatOptions()) = dayMonth(d.toLocalDate(), o)
+    fun dayMonth(
+        d: LocalDateTime,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = dayMonth(d.toLocalDate(), o)
 
-    fun dayMonthYear(d: LocalDateTime, o: ShamsiFormatOptions = ShamsiFormatOptions()) = dayMonthYear(d.toLocalDate(), o)
+    fun dayMonthYear(
+        d: LocalDateTime,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = dayMonthYear(d.toLocalDate(), o)
 
-    fun numeric(d: LocalDateTime, o: ShamsiFormatOptions = ShamsiFormatOptions()) = numeric(d.toLocalDate(), o)
+    fun numeric(
+        d: LocalDateTime,
+        o: ShamsiFormatOptions = ShamsiFormatOptions(),
+    ) = numeric(d.toLocalDate(), o)
 
     /**
      * Parses a numeric Shamsi date with separators `/`, `-` or `.` (ASCII or Persian digits). Three fields required.

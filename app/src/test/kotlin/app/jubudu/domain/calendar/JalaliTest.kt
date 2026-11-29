@@ -5,9 +5,17 @@ import org.junit.Test
 import java.time.LocalDate
 
 class JalaliTest {
-    private fun j(y: Int, m: Int, d: Int) = JalaliDate(y, m, d)
+    private fun j(
+        y: Int,
+        m: Int,
+        d: Int,
+    ) = JalaliDate(y, m, d)
 
-    private fun g(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d)
+    private fun g(
+        y: Int,
+        m: Int,
+        d: Int,
+    ) = LocalDate.of(y, m, d)
 
     /** Nowruz dates, the Unix epoch and dates derived from them by month lengths (31 x6, 30 x5, Esfand 29/30). */
     private val known: List<Pair<JalaliDate, LocalDate>> =

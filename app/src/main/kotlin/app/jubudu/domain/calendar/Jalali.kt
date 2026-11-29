@@ -3,12 +3,17 @@ package app.jubudu.domain.calendar
 import java.time.LocalDate
 
 /** A date in the Jalali (Shamsi, Solar Hijri) calendar. */
-data class JalaliDate(val year: Int, val month: Int, val day: Int) {
+data class JalaliDate(
+    val year: Int,
+    val month: Int,
+    val day: Int,
+) {
     /** True when [month] is 1..12 and [day] exists in that month of [year]. */
     val isValid: Boolean
-        get() = year in Jalali.MIN_YEAR..Jalali.MAX_YEAR &&
-            month in 1..12 &&
-            day in 1..Jalali.monthLength(year, month)
+        get() =
+            year in Jalali.MIN_YEAR..Jalali.MAX_YEAR &&
+                month in 1..12 &&
+                day in 1..Jalali.monthLength(year, month)
 }
 
 /**
@@ -29,7 +34,10 @@ object Jalali {
 
     fun isLeapYear(jy: Int): Boolean = Math.floorMod(25 * jy + 11, 33) < 8
 
-    fun monthLength(jy: Int, jm: Int): Int =
+    fun monthLength(
+        jy: Int,
+        jm: Int,
+    ): Int =
         when {
             jm in 1..6 -> 31
             jm in 7..11 -> 30
@@ -48,8 +56,7 @@ object Jalali {
     }
 
     /** Epoch day of 1 Farvardin of [jy]. */
-    private fun newYearEpochDay(jy: Int): Long =
-        anchorEpochDay + 365L * (jy - ANCHOR_YEAR) + (leapsBefore(jy) - leapsBefore(ANCHOR_YEAR))
+    private fun newYearEpochDay(jy: Int): Long = anchorEpochDay + 365L * (jy - ANCHOR_YEAR) + (leapsBefore(jy) - leapsBefore(ANCHOR_YEAR))
 
     fun fromGregorian(date: LocalDate): JalaliDate {
         val ed = date.toEpochDay()
