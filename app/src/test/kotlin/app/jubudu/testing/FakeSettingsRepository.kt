@@ -5,6 +5,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -14,7 +15,6 @@ import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
-import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.StartDestination
