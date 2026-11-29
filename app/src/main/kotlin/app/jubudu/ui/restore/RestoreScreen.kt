@@ -1,7 +1,6 @@
 package app.jubudu.ui.restore
 
 import android.net.Uri
-import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import app.jubudu.data.backup.restore.RestoreMode
 import app.jubudu.data.backup.restore.RestoreReport
 import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.rememberDisplayLocale
+import app.jubudu.ui.common.rememberIs24Hour
 import app.jubudu.ui.conversation.MessageMetadata
 
 /**
@@ -216,9 +216,10 @@ private fun FoundRow(
     val context = LocalContext.current
     val locale = rememberDisplayLocale()
     val calendar = LocalCalendarStyle.current
+    val is24Hour = rememberIs24Hour()
     val date =
         found.dateMs?.let {
-            MessageMetadata.preciseTimestampLabel(it, DateFormat.is24HourFormat(context), locale = locale, calendar = calendar)
+            MessageMetadata.preciseTimestampLabel(it, is24Hour, locale = locale, calendar = calendar)
         } ?: found.fileName
     val details =
         buildList {

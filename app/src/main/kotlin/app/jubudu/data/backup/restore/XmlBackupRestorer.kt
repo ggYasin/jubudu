@@ -298,15 +298,15 @@ class XmlBackupRestorer
                     if (extrasIndex != null) restoreScheduled(extrasIndex, nowMs, tally)
                     source.openData?.let { restoreData(it, tally) }
                     progress()
-                    Diag.i(
-                        TAG,
-                        if (dryRun) "restore dry run" else "restore finished",
-                        count("inFile", tally.inFile),
-                        count("present", tally.alreadyPresent),
-                        count("added", tally.added),
-                        count("problems", tally.withProblems),
-                        flag("appOnly", mode == RestoreMode.APP_ONLY),
-                    )
+                    val fields =
+                        arrayOf(
+                            count("inFile", tally.inFile),
+                            count("present", tally.alreadyPresent),
+                            count("added", tally.added),
+                            count("problems", tally.withProblems),
+                            flag("appOnly", mode == RestoreMode.APP_ONLY),
+                        )
+                    if (dryRun) Diag.i(TAG, "restore dry run", *fields) else Diag.i(TAG, "restore finished", *fields)
                     tally.snapshot()
                 } finally {
                     tempDir.deleteRecursively()
