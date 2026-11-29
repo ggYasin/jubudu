@@ -93,12 +93,20 @@ class IranPackMergeTest {
         val added = pack.family("marketing")!!.phrases.filter { it.userAdded }
         assertThat(added.map { it.text }).containsExactly("dup phrase")
         assertThat(pack.family("marketing")!!.phrases.count { it.text == first.text }).isEqualTo(1)
-        assertThat(pack.overlayReport.dropped.single().reason).isEqualTo(DroppedOverlay.Reason.ALREADY_SHIPPED)
+        assertThat(
+            pack.overlayReport.dropped
+                .single()
+                .reason,
+        ).isEqualTo(DroppedOverlay.Reason.ALREADY_SHIPPED)
     }
 
     @Test
     fun unusableAddIsReportedAndUnknownActionsAreLeftAlone() {
-        val rows = listOf(OverlayRow("marketing", "add:00000000", "   ", OverlayRow.ACTION_ADD), OverlayRow("marketing", "future:1", "t", "FROBNICATE"))
+        val rows =
+            listOf(
+                OverlayRow("marketing", "add:00000000", "   ", OverlayRow.ACTION_ADD),
+                OverlayRow("marketing", "future:1", "t", "FROBNICATE"),
+            )
         val pack = merge(rows)
         assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.INVALID)
     }

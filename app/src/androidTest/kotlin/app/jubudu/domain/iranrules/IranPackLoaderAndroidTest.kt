@@ -30,7 +30,7 @@ class IranPackLoaderAndroidTest {
         val t1 = System.nanoTime()
         val compiled = pack.compileAll()
         val compileMs = (System.nanoTime() - t1) / 1_000_000
-        Log.i("IranPackLoad", "IRAN_PACK_LOAD parseMs=$parseMs compileAllMs=$compileMs patterns=$compiled")
+        Log.i("JubuduFacts", "IRAN_PACK_LOAD parseMs=$parseMs compileAllMs=$compileMs patterns=$compiled")
         println("IRAN_PACK_LOAD parseMs=$parseMs compileAllMs=$compileMs patterns=$compiled")
         assertTrue("patterns compiled: $compiled", compiled > 650)
         assertTrue("parse+convert took $parseMs ms", parseMs < 5_000)

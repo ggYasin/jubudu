@@ -387,7 +387,8 @@ object DataModule {
             BuildConfig.VERSION_NAME,
             RoomUserRuleStore(database, rulesRevision),
             RuleImporter(json),
-            app.jubudu.data.backup.RoomIranOverlayBackupStore(iranOverlay),
+            app.jubudu.data.backup
+                .RoomIranOverlayBackupStore(iranOverlay),
         )
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */

@@ -57,7 +57,7 @@ class IranOverlayRepositoryTest {
         text: String = assetText,
     ) = IranPackLoader(readAsset = { text }, overlay = repo, rulesRevision = revision, fingerprints = fingerprints)
 
-    private fun <T> run(block: suspend () -> T): T = runBlocking { withTimeout(60_000) { block() } }
+    private fun run(block: suspend () -> Unit) = runBlocking { withTimeout(60_000) { block() } }
 
     @Test
     fun editsAreAppliedAndEveryWriteRebuildsTheSnapshot() =
@@ -100,7 +100,16 @@ class IranOverlayRepositoryTest {
             val updated =
                 asset.copy(
                     fingerprint = "e".repeat(64),
-                    families = asset.families.map { f -> if (f.name == "marketing") f.copy(phrases = f.phrases.filter { it.id != vanish.id }) else f },
+                    families =
+                        asset.families.map { f ->
+                            if (f.name ==
+                                "marketing"
+                            ) {
+                                f.copy(phrases = f.phrases.filter { it.id != vanish.id })
+                            } else {
+                                f
+                            }
+                        },
                 )
             val text = Json.encodeToString(IranPackAsset.serializer(), updated)
             val pack = loader(text = text).get()
@@ -124,7 +133,11 @@ class IranOverlayRepositoryTest {
             val sameAgain = loader(store)
             sameAgain.get()
             assertThat(sameAgain.resortNeeded.value).isFalse()
-            val newer = loader(store, Json.encodeToString(IranPackAsset.serializer(), IranPackAsset.parse(assetText).copy(fingerprint = "a".repeat(64))))
+            val newer =
+                loader(
+                    store,
+                    Json.encodeToString(IranPackAsset.serializer(), IranPackAsset.parse(assetText).copy(fingerprint = "a".repeat(64))),
+                )
             newer.get()
             assertThat(newer.resortNeeded.value).isTrue()
             newer.markResorted()
@@ -136,7 +149,11 @@ class IranOverlayRepositoryTest {
     fun theAssetIsParsedOnceAndBrandIdsUseTheNormalizer() =
         run {
             var reads = 0
-            val loader = IranPackLoader(readAsset = { reads++; assetText }, overlay = repo, rulesRevision = revision)
+            val loader =
+                IranPackLoader(readAsset = {
+                    reads++
+                    assetText
+                }, overlay = repo, rulesRevision = revision)
             loader.get()
             repo.setFamilySwitch("vas", false)
             loader.get()
@@ -166,7 +183,9 @@ class IranOverlayRepositoryTest {
             assertThat(restored).isEqualTo(4)
             val after = repo.load()
             assertThat(after).isEqualTo(before)
-            assertThat(after.rows.map { it.action }).containsExactly(OverlayRow.ACTION_ADD, OverlayRow.ACTION_DISABLE, OverlayRow.ACTION_OUTCOME)
+            assertThat(
+                after.rows.map { it.action },
+            ).containsExactly(OverlayRow.ACTION_ADD, OverlayRow.ACTION_DISABLE, OverlayRow.ACTION_OUTCOME)
             // A second restore changes nothing (idempotent) and a row of an unknown action is ignored.
             store.restore(json.decodeFromString(IranOverlayBackup.serializer(), text))
             assertThat(repo.load()).isEqualTo(before)

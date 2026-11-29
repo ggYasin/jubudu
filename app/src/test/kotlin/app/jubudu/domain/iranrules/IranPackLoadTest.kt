@@ -59,7 +59,12 @@ class IranPackLoadTest {
         val keywords = pack.family("keywords")!!
         assertThat(keywords.weak.map { it.text }).contains("کد")
         // A codes keyword's `with` is ONE phrase, never split on commas.
-        assertThat(keywords.phrases.first { it.section.with.isNotEmpty() }.section.with.map { it.text }).containsExactly("بلیت امنیتی")
+        assertThat(
+            keywords.phrases
+                .first { it.section.with.isNotEmpty() }
+                .section.with
+                .map { it.text },
+        ).containsExactly("بلیت امنیتی")
     }
 
     @Test
@@ -78,8 +83,22 @@ class IranPackLoadTest {
         val notPlain = ids.filterNot { Regex("[A-Z0-9]+").matches(it) }
         assertThat(notPlain)
             .containsExactly(
-                "B.PASARGAD", "BANK SHAHR", "BANK MELLI", "BANK MELLAT", "BANK MASKAN", "MASKAN BANK", "V.MASKAN", "B.KARAFARIN",
-                "E-CHARGE", "ECHARGE APP", ".IRANCELL.", "MY_IRANCELL", "HAMRAH AVAL", "HAMRAH_AVAL", "HAMRAHE MAN", "ALIBABA.IR",
+                "B.PASARGAD",
+                "BANK SHAHR",
+                "BANK MELLI",
+                "BANK MELLAT",
+                "BANK MASKAN",
+                "MASKAN BANK",
+                "V.MASKAN",
+                "B.KARAFARIN",
+                "E-CHARGE",
+                "ECHARGE APP",
+                ".IRANCELL.",
+                "MY_IRANCELL",
+                "HAMRAH AVAL",
+                "HAMRAH_AVAL",
+                "HAMRAHE MAN",
+                "ALIBABA.IR",
             )
         assertThat(notPlain).hasSize(16)
         // A real sender written in another case finds its brand.

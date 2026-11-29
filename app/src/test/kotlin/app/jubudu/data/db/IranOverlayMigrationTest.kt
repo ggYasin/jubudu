@@ -33,7 +33,9 @@ class IranOverlayMigrationTest {
                 assertThat(it.getInt(0)).isEqualTo(0)
             }
         }
-        db.execSQL("INSERT INTO rule_overlay (family, phraseId, text, action, createdAt, outcome) VALUES ('marketing', 'marketing:00000000', 'x', 'DISABLE', 1, NULL)")
+        db.execSQL(
+            "INSERT INTO rule_overlay (family, phraseId, text, action, createdAt, outcome) VALUES ('marketing', 'marketing:00000000', 'x', 'DISABLE', 1, NULL)",
+        )
         db.execSQL("INSERT INTO family_switch (family, enabled, outcomeOverride) VALUES ('political', 0, 'PROMO')")
         db.query("SELECT enabled, outcomeOverride FROM family_switch WHERE family = 'political'").use {
             it.moveToFirst()

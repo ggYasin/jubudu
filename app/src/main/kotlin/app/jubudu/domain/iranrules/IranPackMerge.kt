@@ -133,8 +133,8 @@ object IranPackMerge {
     ): IranPack {
         val dropped = ArrayList<DroppedOverlay>()
         val moved = LinkedHashMap<String, String>()
-        fun resolve(name: String): String =
-            renamed[name]?.also { if (it != name) moved[name] = it } ?: name
+
+        fun resolve(name: String): String = renamed[name]?.also { if (it != name) moved[name] = it } ?: name
 
         val rowsByFamily = overlay.rows.groupBy { resolve(it.family) }
         val switchByFamily = LinkedHashMap<String, FamilySwitchRow>()
@@ -142,7 +142,11 @@ object IranPackMerge {
         val known = base.families.map { it.name }.toSet()
 
         for ((family, rows) in rowsByFamily) {
-            if (family !in known) rows.forEach { dropped += DroppedOverlay(family, it.phraseId, it.text, it.action, DroppedOverlay.Reason.FAMILY_GONE) }
+            if (family !in
+                known
+            ) {
+                rows.forEach { dropped += DroppedOverlay(family, it.phraseId, it.text, it.action, DroppedOverlay.Reason.FAMILY_GONE) }
+            }
         }
         val droppedSwitches = switchByFamily.keys.filter { it !in known }
 
@@ -196,20 +200,39 @@ object IranPackMerge {
         val added = LinkedHashMap<String, PackPhrase>()
         for (r in rows.sortedBy { it.createdAt }) {
             when (r.action) {
-                OverlayRow.ACTION_DISABLE ->
-                    if (r.phraseId in byId) disabled += r.phraseId else dropped += DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.TARGET_GONE)
-                OverlayRow.ACTION_OUTCOME ->
+                OverlayRow.ACTION_DISABLE -> {
+                    if (r.phraseId in
+                        byId
+                    ) {
+                        disabled += r.phraseId
+                    } else {
+                        dropped +=
+                            DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.TARGET_GONE)
+                    }
+                }
+
+                OverlayRow.ACTION_OUTCOME -> {
                     if (r.phraseId in byId) {
                         outcomes[r.phraseId] = PackOutcome.parse(r.outcome)
                     } else {
                         dropped += DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.TARGET_GONE)
                     }
+                }
+
                 OverlayRow.ACTION_ADD -> {
                     val text = OverlayPhrases.canonical(r.text)
                     val compiled = text?.let { runCatching { CompiledText.of(it).also { c -> c.compileNow() } }.getOrNull() }
                     when {
-                        text == null || compiled == null -> dropped += DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.INVALID)
-                        text in shippedTexts -> dropped += DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.ALREADY_SHIPPED)
+                        text == null || compiled == null -> {
+                            dropped +=
+                                DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.INVALID)
+                        }
+
+                        text in shippedTexts -> {
+                            dropped +=
+                                DroppedOverlay(f.name, r.phraseId, r.text, r.action, DroppedOverlay.Reason.ALREADY_SHIPPED)
+                        }
+
                         else -> {
                             val id = OverlayPhrases.addedId(text)
                             // Duplicate add (same canonical text under two ids): the first one stays.
@@ -227,8 +250,11 @@ object IranPackMerge {
                         }
                     }
                 }
+
                 // An action a newer app wrote: neither applied nor dropped, so a downgrade does not eat it.
-                else -> Unit
+                else -> {
+                    Unit
+                }
             }
         }
         val kept =
