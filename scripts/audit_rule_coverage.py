@@ -228,8 +228,11 @@ class RuleMatcher:
         if rx is None:
             try:
                 rx = re.compile(pattern)
-            except re.error:
+            except re.error as e:
                 rx = False  # invalid patterns are skipped, like the engine
+                # Python's re cannot compile every construct the app accepts (\p{L}, variable
+                # lookbehind): say so, so a skipped rule or a missed negative is not silent.
+                print(f"warning: Python re cannot compile {pattern[:60]!r} ({e}); rule skipped in this audit", file=sys.stderr)
             self._cache[pattern] = rx
         return rx or None
 
