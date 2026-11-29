@@ -158,8 +158,7 @@ object ShamsiText {
             when {
                 c.length == 4 && a.length <= 2 && b.length <= 2 -> JalaliDate(c.toInt(), b.toInt(), a.toInt())
                 a.length == 4 && b.length <= 2 && c.length <= 2 -> JalaliDate(a.toInt(), b.toInt(), c.toInt())
-                a.length == 2 && b.length <= 2 && c.length <= 2 ->
-                    JalaliDate(twoDigitYear(a.toInt(), referenceYear), b.toInt(), c.toInt())
+                a.length == 2 && b.length <= 2 && c.length <= 2 -> JalaliDate(twoDigitYear(a.toInt(), referenceYear), b.toInt(), c.toInt())
                 else -> return null
             }
         return date.takeIf { it.year in 1300..1499 && it.isValid }
