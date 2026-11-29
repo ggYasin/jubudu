@@ -179,9 +179,9 @@ jobs:
           if-no-files-found: error
 
       # The release body is the user-facing changelog for this versionCode.
-      # A missing file cannot break the
-      # release: the step writes a minimal stand-in instead of failing, and
-      # GitHub's generated commit list is appended either way.
+      # A missing file cannot break the release: the step writes a minimal
+      # stand-in instead of failing, and GitHub's generated commit list is
+      # appended either way.
       - name: Prepare release notes
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
