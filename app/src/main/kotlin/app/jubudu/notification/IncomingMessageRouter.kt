@@ -221,9 +221,10 @@ class IncomingMessageRouter
                 label("mode", settings.mode),
                 label("contact", contact),
                 flag("handled", actions.codeHandled),
-                label("effects", actions.order.joinToString(",")),
             )
             for (effect in actions.order) {
+                // One line per effect, in the order they run (the emulator scenario reads these; never the code).
+                Diag.i(TAG, "code effect", id("message", entity.id), label("effect", effect))
                 when (effect) {
                     CodeEffect.COPY -> codeEffects.copy(code)
                     CodeEffect.MARK_READ -> codeEffects.markRead(entity.id)
