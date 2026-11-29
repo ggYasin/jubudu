@@ -39,8 +39,7 @@ class ReceiveTraceContractTest {
         val trace = src.indexOfOrFail("\"deliver received\"")
         assertThat(trace).isLessThan(src.indexOfOrFail("extractParts(intent, receivedAtMs = receivedAtMs)"))
         assertThat(trace).isLessThan(src.indexOfOrFail("goAsync()"))
-        assertThat(trace).isLessThan(src.indexOfOrFail("telephonyWriter.writeInbox("))
-        assertThat(trace).isLessThan(src.indexOfOrFail("messageRepository.ingestIncoming("))
+        assertThat(trace).isLessThan(src.indexOfOrFail("incomingSmsPipeline.deliver("))
         // The action check is the only thing allowed before it.
         assertThat(src.indexOfOrFail("if (intent.action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return")).isLessThan(trace)
         // Content-free by construction: a PDU count and a SIM flag, no PDU.
@@ -52,9 +51,10 @@ class ReceiveTraceContractTest {
 
     @Test
     fun `sms outcome lines carry the delivery number and the elapsed time`() {
+        val pipeline = source("sms/IncomingSmsPipeline.kt")
         val src = source("receiver/SmsReceiver.kt")
-        val ingested = src.indexOfOrFail("\n            \"ingested\",")
-        val ingestedCall = src.substring(ingested, src.indexOf("flag(\"sim\", subscriptionId != null)", ingested))
+        val ingested = pipeline.indexOfOrFail("\n            \"ingested\",")
+        val ingestedCall = pipeline.substring(ingested, pipeline.indexOf("flag(\"sim\", subscriptionId != null)", ingested))
         assertThat(ingestedCall).contains("count(\"delivery\", delivery)")
         assertThat(ingestedCall).contains("count(\"elapsedMs\", System.currentTimeMillis() - receivedAtMs)")
         val failed = src.indexOfOrFail("\"incoming message failed\",\n")
