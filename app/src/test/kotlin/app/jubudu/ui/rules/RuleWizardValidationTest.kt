@@ -223,6 +223,8 @@ class RuleWizardValidationTest {
                 WizardValidationError.BODY_PATTERN_NOT_MATCHING to "rule_error_body_not_matching",
                 WizardValidationError.MUST_CONTAIN_MISSING to "rule_error_must_contain_missing",
                 WizardValidationError.MUST_NOT_CONTAIN_PRESENT to "rule_error_must_not_present",
+                WizardValidationError.INVALID_NEGATIVE_PATTERN to "rule_error_negative_invalid",
+                WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE to "rule_error_negative_matches_sample",
                 WizardValidationError.NO_SOURCE_MATCH to "rule_error_no_source_match",
             )
         assertThat(messageKeys.keys).containsExactlyElementsIn(WizardValidationError.entries)
@@ -244,6 +246,8 @@ class RuleWizardValidationTest {
                         WizardValidationError.SENDER_NOT_MATCHING,
                         WizardValidationError.MUST_CONTAIN_MISSING,
                         WizardValidationError.MUST_NOT_CONTAIN_PRESENT,
+                        WizardValidationError.INVALID_NEGATIVE_PATTERN,
+                        WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE,
                     )
             assertThat(quotesDetail).isEqualTo(hasDetail)
         }
