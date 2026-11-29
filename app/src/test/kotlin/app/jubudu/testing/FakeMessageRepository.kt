@@ -169,6 +169,19 @@ open class FakeMessageRepository : MessageRepository {
         read: Boolean,
     ) = Unit
 
+    /** Conversation count the "Mark all as read" dialog reports; tests set it. */
+    var unreadConversations = 0
+
+    /** Every pill [markCategoryRead] was asked for (null = whole inbox), in call order. */
+    val markCategoryReadCalls = mutableListOf<Category?>()
+
+    override suspend fun unreadConversationCount(category: Category?): Int = unreadConversations
+
+    override suspend fun markCategoryRead(category: Category?): Int {
+        markCategoryReadCalls += category
+        return unreadConversations
+    }
+
     override suspend fun setReadForThreads(
         threadIds: List<Long>,
         read: Boolean,
