@@ -96,6 +96,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /** One bubble in the conversation, mapped 1:1 from its persisted row. */
@@ -906,7 +907,7 @@ class ConversationViewModel
             }
         }
 
-        private val sendNowInFlight: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        private val sendNowInFlight: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
         /** Cancels a pending schedule (bubble disappears; nothing was sent). */
         fun cancelSchedule(messageId: Long) {
