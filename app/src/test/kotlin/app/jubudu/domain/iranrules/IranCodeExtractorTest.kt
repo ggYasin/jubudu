@@ -107,12 +107,17 @@ class IranCodeExtractorTest {
                 "کد 12345678901234567890-".repeat(500),
                 "123 456 to verify ".repeat(300),
             )
+        // Spec 6.2: 50 ms per adversarial message (the extractor caps bodies at 1,000 characters). Warmed-up median of 9 runs.
+        pathological.forEach { extractor.extract(it) }
         for (p in pathological) {
-            val t0 = System.nanoTime()
-            extractor.extract(p)
-            val ms = (System.nanoTime() - t0) / 1e6
-            println("pathological ${p.take(12).replace('\n', ' ')}... length ${p.length}: $ms ms")
-            assertThat(ms).isLessThan(1000.0)
+            val times = List(9) {
+                val t0 = System.nanoTime()
+                extractor.extract(p)
+                (System.nanoTime() - t0) / 1e6
+            }.sorted()
+            val median = times[times.size / 2]
+            println("pathological ${p.take(12).replace('\n', ' ')}... length ${p.length}: median $median ms, worst ${times.last()} ms")
+            assertWithMessage("median for ${p.take(12)}").that(median).isLessThan(50.0)
         }
     }
 }

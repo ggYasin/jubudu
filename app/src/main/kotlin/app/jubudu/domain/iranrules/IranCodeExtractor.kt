@@ -64,7 +64,7 @@ class IranCodeExtractor(
         vetoes =
             asset.families.filter { it.kind == "veto" && it.file.startsWith("codes/") }.map { f ->
                 val reach = f.header["reach"]
-                val limit = if (reach == null || reach == "any") Int.MAX_VALUE else reach.toInt()
+                val limit = if (reach == "any") Int.MAX_VALUE else reach?.toInt() ?: DEFAULT_VETO_REACH
                 Veto(f.name, limit, f.phrases.map { Pattern.compile(it.regex) })
             }
         withPatterns =
@@ -218,13 +218,13 @@ class IranCodeExtractor(
                 .useTransparentBounds(true)
                 .useAnchoringBounds(false)
 
-        /** Pair(isNonSecret, end of the qualifier) of the first qualifier right after [end]; non-secret wins over hand-over. */
+        /** Pair(isNonSecret, end of the qualifier) of the first qualifier right after [end]; hand-over wins over non-secret (as the lab). */
         private fun qualifierAfter(end: Int): Pair<Boolean, Int>? {
-            for (p in nonSecret) if (matcherAt(p, end).lookingAt()) return true to end
             for (p in handover) {
                 val m = matcherAt(p, end)
                 if (m.lookingAt()) return false to m.end()
             }
+            for (p in nonSecret) if (matcherAt(p, end).lookingAt()) return true to end
             return null
         }
 
@@ -234,9 +234,9 @@ class IranCodeExtractor(
                 val ch = c[i]
                 if (!(ch == ' ' || ch == '\t' || ch == '\n' || ch == '*' || ch == '<' || ch == '>' || ch == '#')) return false
             }
-            val colon = c.indexOf(':', km.end)
-            if (colon < 0) return false
-            val words = c.substring(km.end, colon).split(WS).count { it.isNotEmpty() }
+            val m = matcherAt(LABEL, km.end)
+            if (!m.lookingAt()) return false
+            val words = c.substring(km.end, m.end() - 1).split(WS).count { it.isNotEmpty() }
             return words <= LABEL_MAX_WORDS
         }
 
@@ -264,8 +264,33 @@ class IranCodeExtractor(
                 val reject = candidateReject(tok, strict)
                 if (reject == null) return Found(tok.text().replace("-", ""), tok.start, tok.end, CodeKind.CODE, CodeStep.KEYWORD_THEN_CODE)
                 note(reject)
-                if (lettersOnlyLabel && isLettersOnlyCode(tok) && (colonEnd || isLastToken(tok))) {
-                    return Found(tok.text(), tok.start, tok.end, CodeKind.CODE, CodeStep.KEYWORD_THEN_CODE)
+            }
+            return if (lettersOnlyLabel) findLettersOnly(start) else null
+        }
+
+        /**
+         * Second pass (the lab's `find_after`): only when no digit code was found. The first token without a digit
+         * decides: not a letters-only code ends the search; a letters-only code counts when the gap ends with ':' or it
+         * is the last token. Same window, keyword-in-gap and unknown-word limits as the digit scan.
+         */
+        private fun findLettersOnly(start: Int): Found? {
+            var idx = firstTokenFrom(start)
+            while (idx < tokens.size) {
+                val tok = tokens[idx++]
+                if (tok.start > start + window) return null
+                if (keywordInGap(start, tok.start)) return null
+                val gap = c.substring(start, tok.start)
+                val colonEnd = gap.trimEnd().endsWith(":")
+                val unknown = gap.replace(PUNCT, " ").split(WS).count { it.isNotEmpty() && it.lowercase() !in skipWords }
+                var limit = if (colonEnd) maxUnknownBeforeColon else maxUnknown
+                if (contextInGap(start, tok.start)) limit = maxOf(limit, maxUnknownWithContext)
+                if (unknown > limit) return null
+                if (tok.text().any { it in '0'..'9' }) continue
+                if (!isLettersOnlyCode(tok)) return null
+                return if (colonEnd || isLastToken(tok)) {
+                    Found(tok.text(), tok.start, tok.end, CodeKind.CODE, CodeStep.KEYWORD_THEN_CODE)
+                } else {
+                    null
                 }
             }
             return null
@@ -340,7 +365,7 @@ class IranCodeExtractor(
             if (DATE_HYPHEN.matcher(raw).matches()) return NoCodeReason.DATE_OR_TIME
             if (before == '@' || after == '@') return NoCodeReason.GLUED_TO_ADDRESS
             if (before == '.' && tok.start >= 2 && Character.isLetterOrDigit(c[tok.start - 2])) return NoCodeReason.GLUED_TO_ADDRESS
-            if (after == '.' && tok.end + 1 < c.length && Character.isLetter(c[tok.end + 1])) return NoCodeReason.GLUED_TO_ADDRESS
+            if (after == '.' && tok.end + 1 < c.length && (c[tok.end + 1] in 'a'..'z' || c[tok.end + 1] in 'A'..'Z')) return NoCodeReason.GLUED_TO_ADDRESS
             for (p in rejectAfter) if (matcherAt(p, tok.end).lookingAt()) return NoCodeReason.AMOUNT_LIKE
             if (precededByRejectBefore(tok.start)) return NoCodeReason.CARD_FRAGMENT
             if (digits == v.length) {
@@ -396,15 +421,16 @@ class IranCodeExtractor(
             return null
         }
 
-        /** The end of a keywords-after phrase that starts within 30 chars after [tok] (no digit and no ':' between), or null. */
+        /** The end of a keywords-after phrase that STARTS within 30 chars after [tok] (no digit and no ':' between), or null. */
         private fun keywordAfterCandidate(tok: Span): Int? {
-            val limit = minOf(c.length, tok.end + CODE_BEFORE_REACH)
+            val limit = minOf(c.length, tok.end + CODE_BEFORE_REACH + KEYWORD_MAX_LENGTH)
             var best: Span? = null
             for (p in keywordsAfter) {
                 val m = matcherAt(p, tok.end, limit)
                 if (m.find() && (best == null || m.start() < best.start)) best = Span(m.start(), m.end())
             }
             val b = best ?: return null
+            if (b.start - tok.end > CODE_BEFORE_REACH) return null
             for (i in tok.end until b.start) if (c[i] in '0'..'9' || c[i] == ':') return null
             return b.end
         }
@@ -431,7 +457,7 @@ class IranCodeExtractor(
                     val limit = if (v.reach == Int.MAX_VALUE) Int.MAX_VALUE else f.end + v.reach
                     for (p in v.patterns) {
                         val m = p.matcher(c)
-                        if (m.find() && m.start() <= limit) return CodeResult.None(NoCodeReason.VETO, v.file)
+                        if (m.find() && m.start() < limit) return CodeResult.None(NoCodeReason.VETO, v.file)
                     }
                 }
             }
@@ -444,11 +470,14 @@ class IranCodeExtractor(
 
     private companion object {
         const val LABEL_MAX_WORDS = 3
+        const val DEFAULT_VETO_REACH = 30
+        const val KEYWORD_MAX_LENGTH = 10
         const val CODE_BEFORE_REACH = 30
         const val MIN_TOKEN = 3
         const val MIN_LENGTH = 4
         const val MAX_DIGITS_ONLY = 10
         const val MAX_MIXED = 24
+        val LABEL: Pattern = Pattern.compile("[^:\\n0-9]{0,25}:")
         val WS: Regex = Regex("[ \\t\\n]+")
         val PUNCT: Regex = Regex("[:\\-|()«»\"'.,،؛!*؟?]")
         val TOKEN: Pattern = Pattern.compile("[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*")

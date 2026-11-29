@@ -237,13 +237,13 @@ longer word. What each list does:
 |---|---|
 | `keywords.txt` | words that introduce a code. The `weak=` word (bare "code") counts only with a context word or in the label form. A section `with="<phrase>"` makes its keywords count only when that phrase is in the message |
 | `context.txt` | words that enable the weak keyword and the code-before-keyword form |
-| `keywords-after.txt` | words that may follow a code (`<code> ... <word>`, within 30 characters) |
+| `keywords-after.txt` | words that may follow a code (`<code> ... <word>`; the word must START within 30 characters after the code) |
 | `skip.txt` | filler allowed between keyword and code; the header holds the gap limits |
 | `qualifier-nonsecret.txt` | words right after a keyword that name a non-secret number (tracking, national id ...): that keyword occurrence is skipped |
 | `qualifier-handover.txt` | delivery hand-over: the number is returned as a hand-over (copy chip, never auto-copied) |
 | `reject-after.txt`, `reject-before.txt` | a candidate directly followed (currency, size, percent) or preceded (card word) by one of these is not a code |
-| `veto-*.txt` | a veto phrase before the code, or within `reach` characters after it, cancels the code (`reach=any`: anywhere after) |
-| `cleanup.txt` | spans removed before matching (links, the web-OTP form, `<#>`, the Google `G-` prefix, a trailing app hash) |
+| `veto-*.txt` | a veto phrase before the code, or starting less than `reach` characters after it, cancels the code (`reach=any`: anywhere after; a list without a `reach` header uses 30) |
+| `cleanup.txt` | spans removed before matching (links, the web-OTP form, `<#>`, the Google `G-` prefix, a trailing app hash). Its `re:` lines are the one place with raw regexes: write letters that may be upper or lower case as explicit classes (`[Hh][Tt][Tt][Pp]`), never `(?i)` |
 
 To add a keyword or a veto phrase:
 
