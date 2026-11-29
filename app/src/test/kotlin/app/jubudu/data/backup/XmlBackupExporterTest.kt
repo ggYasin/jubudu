@@ -145,7 +145,7 @@ class XmlBackupExporterTest {
             val mms = records.filterIsInstance<XmlMms>().single()
             assertThat(mms.parts.any { it.dataLength == 5000L }).isTrue()
             // Categories travel in the extras (the XML cannot carry them).
-            assertThat(extras(extrasName()).count { it.category == "TRANSACTIONS" }).isEqualTo(3)
+            assertThat(extras(extrasName()).count { it.category == "IMPORTANT" }).isEqualTo(3)
         }
 
     @Test

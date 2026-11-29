@@ -215,8 +215,8 @@ class XmlBackupExporter
         ): Written {
             val messageDao = database.messageDao()
             val attachmentDao = database.attachmentDao()
-            val maxId = messageDao.maxId()
-            val total = messageDao.countCarriedByBackup(maxId, options.includeBin, options.otpCutoffMs)
+            val highestId = messageDao.highestRowId()
+            val total = messageDao.countCarriedByBackup(highestId, options.includeBin, options.otpCutoffMs)
             val xmlOut =
                 store.openForWrite(tmpXml, MIME_BINARY)
                     ?: throw BackupExportException(BackupFailure.FOLDER_UNAVAILABLE, "xml document")
@@ -241,7 +241,7 @@ class XmlBackupExporter
                     after = page.last().id
                     val rows =
                         page.filter {
-                            it.id <= maxId && (options.includeBin || it.deletedAt == null) && !isStaleOtp(it, options.otpCutoffMs)
+                            it.id <= highestId && (options.includeBin || it.deletedAt == null) && !isStaleOtp(it, options.otpCutoffMs)
                         }
                     val attachments = attachmentDao.forMessages(rows.map { it.id }).groupBy { it.messageId }
                     for (m in rows) {
