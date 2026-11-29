@@ -188,8 +188,8 @@ class BackupWorker
             } catch (e: CancellationException) {
                 // Stopped by the user (Cancel) or by the system: the exporter removed its temporary files.
                 notifications.cancel(NOTIFICATION_ID)
-                if (isStopped && stopReason != WorkInfo.STOP_REASON_CANCELLED_BY_APP) {
-                    withContext(NonCancellable) { recordInterrupted(now, prior) }
+                if (isStopped) {
+                    withContext(NonCancellable) { if (!cancelledByUser()) recordInterrupted(now, prior) }
                 }
                 throw e
             } catch (e: BackupExportException) {
@@ -229,6 +229,12 @@ class BackupWorker
                 ),
             )
         }
+
+        /** True when the work was cancelled through WorkManager (the Cancel action), not stopped by the system. */
+        private suspend fun cancelledByUser(): Boolean =
+            runCatching {
+                WorkManager.getInstance(applicationContext).getWorkInfoByIdFlow(id).first()?.state == WorkInfo.State.CANCELLED
+            }.getOrDefault(false)
 
         /** The system stopped the run: say so, keep the last success, and count it for the bounded retry. */
         private suspend fun recordInterrupted(
