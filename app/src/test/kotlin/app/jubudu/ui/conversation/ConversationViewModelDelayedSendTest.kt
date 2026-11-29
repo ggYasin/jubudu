@@ -34,6 +34,7 @@ import app.jubudu.notification.SenderIconFactory
 import app.jubudu.notification.TransactionNotifier
 import app.jubudu.sms.ContactsSource
 import app.jubudu.sms.OutgoingSendDispatcher
+import app.jubudu.sms.PendingSend
 import app.jubudu.sms.SimChoiceStore
 import app.jubudu.sms.SimInfo
 import app.jubudu.sms.SmsSender
@@ -366,9 +367,9 @@ class ConversationViewModelDelayedSendTest {
             vm.send("pending one")
             awaitUntil { dao.scheduledMessages().size == 1 }
             val row = dao.scheduledMessages().single()
-            assertThat(PendingSend.isPending(row, System.currentTimeMillis())).isTrue()
-            val planned = row.copy(scheduledAt = System.currentTimeMillis() + 3_600_000L)
-            assertThat(PendingSend.isPending(planned, System.currentTimeMillis())).isFalse()
+            assertThat(PendingSend.isPending(row)).isTrue()
+            // The marker, not the clock, decides: a planned schedule has none.
+            assertThat(PendingSend.isPending(row.copy(matchedRuleId = null))).isFalse()
         }
 
     @Test
@@ -421,7 +422,7 @@ class ConversationViewModelDelayedSendTest {
 
             // Process death: a brand-new scheduler (nothing in memory) re-arms from Room;
             // the delay has run out by then, so the message fires right away - after
-            // a reboot too (the chosen behaviour: the user pressed Send, so it is sent).
+            // a reboot too, as long as it is within the grace period (later it fails with Retry).
             val rebornPrefs = UiPrefs(PreferenceDataStoreFactory.create { File.createTempFile("ui_settings", ".preferences_pb") })
             val reborn = MessageScheduler(dao, smsSender, ScheduledSendAlarms(context), rebornPrefs, Dispatchers.Unconfined)
             reborn.rearmAll(nowMs = System.currentTimeMillis() + 60_000L)
@@ -456,7 +457,7 @@ class ConversationViewModelDelayedSendTest {
             val sender = SmsSender(context, dao, TelephonyWriter(context), uiPrefs, Dispatchers.Unconfined, gateway)
             val pendingId =
                 MessageScheduler(dao, sender, ScheduledSendAlarms(context), uiPrefs, Dispatchers.Unconfined)
-                    .schedule("+15550001234", "from the composer", null, System.currentTimeMillis() + 10_000L)
+                    .schedule("+15550001234", "from the composer", null, System.currentTimeMillis() + 10_000L, delayedSend = true)
             handOffs.stash(THREAD_ID, ComposerHandOff(delayedMessageId = pendingId))
 
             val vm = viewModel()
@@ -482,7 +483,7 @@ class ConversationViewModelDelayedSendTest {
             val sender = SmsSender(context, dao, TelephonyWriter(context), uiPrefs, Dispatchers.Unconfined, gateway)
             val pendingId =
                 MessageScheduler(dao, sender, ScheduledSendAlarms(context), uiPrefs, Dispatchers.Unconfined)
-                    .schedule("+15550001234", "already gone", null, System.currentTimeMillis() + 1_000L)
+                    .schedule("+15550001234", "already gone", null, System.currentTimeMillis() + 1_000L, delayedSend = true)
             assertThat(sender.sendScheduled(pendingId)).isTrue()
             handOffs.stash(THREAD_ID, ComposerHandOff(delayedMessageId = pendingId))
 

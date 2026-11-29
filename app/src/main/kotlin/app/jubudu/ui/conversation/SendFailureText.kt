@@ -44,6 +44,7 @@ object SendFailureText {
             SendFailureReason.NO_SERVICE -> R.string.send_failure_no_service
             SendFailureReason.SHORT_CODE_BLOCKED -> R.string.send_failure_short_code_blocked
             SendFailureReason.DISPATCH_FAILED -> R.string.send_failure_dispatch
+            SendFailureReason.APP_STOPPED -> R.string.send_failure_app_stopped
             SendFailureReason.UNKNOWN, null -> R.string.send_failure_unknown
         }
 
@@ -65,6 +66,7 @@ object SendFailureText {
             SendFailureReason.NO_SERVICE -> R.string.conversation_not_sent_no_service
             SendFailureReason.SHORT_CODE_BLOCKED -> R.string.conversation_not_sent_short_code_blocked
             SendFailureReason.DISPATCH_FAILED -> R.string.conversation_not_sent_dispatch
+            SendFailureReason.APP_STOPPED -> R.string.conversation_not_sent_app_stopped
             SendFailureReason.UNKNOWN, null -> R.string.conversation_not_sent
         }
 

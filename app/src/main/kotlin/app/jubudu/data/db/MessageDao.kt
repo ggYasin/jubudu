@@ -804,7 +804,7 @@ interface MessageDao {
     @Query(
         """
         UPDATE messages SET deliveryStatus = :sending, timestamp = :timestamp,
-            systemSmsId = :systemSmsId, scheduledAt = NULL, deliveredParts = 0
+            systemSmsId = :systemSmsId, scheduledAt = NULL, deliveredParts = 0, matchedRuleId = NULL
         WHERE id = :id AND deliveryStatus = :scheduled
         """,
     )
@@ -813,6 +813,27 @@ interface MessageDao {
         timestamp: Long,
         systemSmsId: Long?,
         sending: DeliveryStatus = DeliveryStatus.SENDING,
+        scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
+    ): Int
+
+    /**
+     * A pending send that is too late to go out (the phone was off or the app
+     * stopped past the grace period) becomes FAILED, still carrying its text
+     * for Retry. Same single-winner contest as [markDispatchedFromSchedule]:
+     * only a row that is still SCHEDULED changes; the delayed-send marker is
+     * cleared. Returns 1 when THIS call flipped it.
+     */
+    @Query(
+        """
+        UPDATE messages SET deliveryStatus = :failed, sendFailureReason = :reason, scheduledAt = NULL,
+            matchedRuleId = NULL
+        WHERE id = :id AND deliveryStatus = :scheduled
+        """,
+    )
+    suspend fun markFailedFromSchedule(
+        id: Long,
+        reason: String,
+        failed: DeliveryStatus = DeliveryStatus.FAILED,
         scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
     ): Int
 

@@ -48,6 +48,9 @@ class JubuduApplication :
     lateinit var senderKeyRegionGuard: SenderKeyRegionGuard
 
     @Inject
+    lateinit var scheduledSendRecovery: app.jubudu.work.ScheduledSendRecovery
+
+    @Inject
     lateinit var conversationShortcutPublisher: ConversationShortcutPublisher
 
     override fun onCreate() {
@@ -78,6 +81,9 @@ class JubuduApplication :
         // message received in the background (which starts this process)
         // refreshes it too. No-op below API 25.
         conversationShortcutPublisher.start()
+        // A force-stop clears every alarm and sends no boot broadcast: re-arm
+        // the pending sends here, and fail the delayed ones that are too late.
+        scheduledSendRecovery.onAppStart()
         // One-time provider backfills (SIM, then sent time): fill columns on
         // rows imported before the importer read them. Instant no-op once
         // the versioned passes have completed.

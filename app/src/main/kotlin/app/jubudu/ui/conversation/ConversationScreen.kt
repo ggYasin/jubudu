@@ -115,6 +115,7 @@ import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.mms.DataSimHint
 import app.jubudu.mms.SendFailureReason
 import app.jubudu.notification.OtpClipboard
+import app.jubudu.sms.PendingSend
 import app.jubudu.sms.SimInfo
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.HighlightTiming
@@ -1574,7 +1575,7 @@ private fun MessageBubble(
                                 val locale = rememberDisplayLocale()
                                 val calendar = LocalCalendarStyle.current
                                 val at = item.message?.scheduledAt ?: item.timestamp
-                                if (PendingSend.isPending(item.message, System.currentTimeMillis())) {
+                                if (PendingSend.isPending(item.message)) {
                                     // F20: a delayed send still waiting - the bar and its two actions.
                                     PendingSendBubbleBar(
                                         scheduledAtMs = at,

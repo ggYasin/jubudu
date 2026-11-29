@@ -1,4 +1,4 @@
-package app.jubudu.ui.conversation
+package app.jubudu.sms
 
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
@@ -11,6 +11,7 @@ class PendingSendTest {
         status: DeliveryStatus? = DeliveryStatus.SCHEDULED,
         at: Long? = 10_000L,
         outgoing: Boolean = true,
+        marker: String? = PendingSend.MARKER,
     ) = MessageEntity(
         threadId = 1L,
         sender = "+989000000001",
@@ -22,21 +23,29 @@ class PendingSendTest {
         isOutgoing = outgoing,
         deliveryStatus = status,
         scheduledAt = at,
+        matchedRuleId = marker,
     )
 
     @Test
-    fun `a scheduled outgoing row within the longest delay is pending`() {
-        assertThat(PendingSend.isPending(row(at = 10_000L), nowMs = 5_000L)).isTrue()
-        // A little late (alarm skew) still reads as pending until it flips to Sending.
-        assertThat(PendingSend.isPending(row(at = 10_000L), nowMs = 12_000L)).isTrue()
+    fun `a marked scheduled outgoing row is pending, whatever the clock says`() {
+        assertThat(PendingSend.isPending(row(at = 10_000L))).isTrue()
+        // Overdue, or hours away after a clock change: still the same pending send.
+        assertThat(PendingSend.isPending(row(at = 0L))).isTrue()
+        assertThat(PendingSend.isPending(row(at = 99_999_999_999L))).isTrue()
     }
 
     @Test
-    fun `a planned schedule far ahead, a sent row and an incoming row are not pending`() {
-        assertThat(PendingSend.isPending(row(at = 3_600_000L), nowMs = 0L)).isFalse()
-        assertThat(PendingSend.isPending(row(status = DeliveryStatus.SENDING), nowMs = 5_000L)).isFalse()
-        assertThat(PendingSend.isPending(row(outgoing = false), nowMs = 5_000L)).isFalse()
-        assertThat(PendingSend.isPending(null, nowMs = 5_000L)).isFalse()
+    fun `a message planned a few seconds ahead, or overdue, is a scheduled message not a pending send`() {
+        assertThat(PendingSend.isPending(row(at = 20_000L, marker = null))).isFalse()
+        assertThat(PendingSend.isPending(row(at = 1L, marker = null))).isFalse()
+    }
+
+    @Test
+    fun `a sent row, an incoming row and nothing are not pending`() {
+        assertThat(PendingSend.isPending(row(status = DeliveryStatus.SENDING))).isFalse()
+        assertThat(PendingSend.isPending(row(status = DeliveryStatus.FAILED))).isFalse()
+        assertThat(PendingSend.isPending(row(outgoing = false))).isFalse()
+        assertThat(PendingSend.isPending(null)).isFalse()
     }
 
     @Test

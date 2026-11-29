@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.sms.PendingSend
 import kotlinx.coroutines.delay
 
 /**

@@ -11,7 +11,7 @@ import app.jubudu.di.ApplicationScope
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.id
-import app.jubudu.sms.OutgoingSendDispatcher
+import app.jubudu.sms.SmsSender
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -33,11 +33,8 @@ class MessageActionReceiver : BroadcastReceiver() {
     @Inject
     lateinit var undoManager: UndoManager
 
-    // The notification reply follows the same send delay as the compose bar
-    // (F20), without any UI: a delayed reply is a pending row the scheduler
-    // fires when the delay ends.
     @Inject
-    lateinit var sendDispatcher: OutgoingSendDispatcher
+    lateinit var smsSender: SmsSender
 
     @Inject
     @ApplicationScope
@@ -99,7 +96,7 @@ class MessageActionReceiver : BroadcastReceiver() {
                 applicationScope.launch {
                     try {
                         if (text.isNotEmpty()) {
-                            sendDispatcher.send(destination, text, attachments = emptyList(), subscriptionId = null)
+                            smsSender.send(destination, text)
                             messageRepository.markRead(messageId)
                         }
                         // The shade shows a spinner until the notification is
