@@ -267,6 +267,10 @@ interface MessageDao {
     @Query("SELECT systemSmsId FROM messages WHERE id IN (:ids) AND systemSmsId IS NOT NULL")
     suspend fun systemSmsIdsFor(ids: List<Long>): List<Long>
 
+    /** Rows of the given threads that claim a provider row (body and timestamp feed the tombstone). */
+    @Query("SELECT * FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
+    suspend fun providerBackedRowsForThreads(threadIds: List<Long>): List<MessageEntity>
+
     @Query("SELECT systemSmsId FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
     suspend fun systemSmsIdsForThreads(threadIds: List<Long>): List<Long>
 
@@ -800,9 +804,14 @@ interface MessageDao {
     /**
      * Highest provider row id we have ever stored (satisfied by the unique
      * `systemSmsId` index); the catch-up gap probe compares it against the
-     * provider's own max `_id`.
+     * provider's own max `_id`. Tombstones count too: a hard-deleted newest
+     * message leaves its provider row behind (delete guard), and without the
+     * tombstone the probe would fire on every resume for ever.
      */
-    @Query("SELECT MAX(systemSmsId) FROM messages")
+    @Query(
+        "SELECT MAX(m) FROM (SELECT MAX(systemSmsId) AS m FROM messages " +
+            "UNION ALL SELECT MAX(systemSmsId) AS m FROM provider_tombstones)",
+    )
     suspend fun maxSystemSmsId(): Long?
 
     /**

@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.domain.model.Category
+import app.jubudu.data.repository.MessageRepository
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -24,6 +25,7 @@ class OtpAutoDeleteWorker
         @Assisted appContext: Context,
         @Assisted params: WorkerParameters,
         private val messageDao: MessageDao,
+        private val messageRepository: MessageRepository,
         private val settingsRepository: SettingsRepository,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
@@ -31,7 +33,10 @@ class OtpAutoDeleteWorker
             val cutoff = cutoffFor(policy, System.currentTimeMillis()) ?: return Result.success()
             val stale = messageDao.messagesOlderThan(Category.OTP, cutoff)
             if (stale.isNotEmpty()) {
-                messageDao.deleteByIds(stale.map { it.id })
+                // Through the repository: its hard delete also tombstones the
+                // provider rows the delete guard keeps, so the catch-up import
+                // cannot bring an auto-deleted code back.
+                messageRepository.deleteMessages(stale.map { it.id })
             }
             return Result.success()
         }
