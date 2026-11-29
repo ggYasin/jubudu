@@ -90,8 +90,8 @@ internal class SettingsContext(
         section: SettingsSection,
         title: String,
         summary: String,
-        enabled: Boolean = true,
         onClick: () -> Unit,
+        enabled: Boolean = true,
     ) = SettingsRowEntry(section, title, summary) { leadingIcon ->
         SettingRow(title = title, subtitle = summary, onClick = onClick, leadingIcon = leadingIcon, enabled = enabled)
     }

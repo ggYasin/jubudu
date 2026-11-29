@@ -95,21 +95,33 @@ internal fun SettingsContext.inboxRow(
         }
 
         SettingsItem.SWIPE_RIGHT -> {
-            row(section, title, swipeActionLabel(state.swipeActionStart), enabled = state.swipeActionsEnabled) {
-                openDialog(SettingsDialog.SWIPE_START)
-            }
+            row(
+                section,
+                title,
+                swipeActionLabel(state.swipeActionStart),
+                onClick = { openDialog(SettingsDialog.SWIPE_START) },
+                enabled = state.swipeActionsEnabled,
+            )
         }
 
         SettingsItem.SWIPE_LEFT -> {
-            row(section, title, swipeActionLabel(state.swipeActionEnd), enabled = state.swipeActionsEnabled) {
-                openDialog(SettingsDialog.SWIPE_END)
-            }
+            row(
+                section,
+                title,
+                swipeActionLabel(state.swipeActionEnd),
+                onClick = { openDialog(SettingsDialog.SWIPE_END) },
+                enabled = state.swipeActionsEnabled,
+            )
         }
 
         SettingsItem.SWIPE_DEAD_ZONE -> {
-            row(section, title, swipeDeadZoneSummary(state.swipeDeadZone), enabled = state.swipeActionsEnabled) {
-                openDialog(SettingsDialog.SWIPE_DEAD_ZONE)
-            }
+            row(
+                section,
+                title,
+                swipeDeadZoneSummary(state.swipeDeadZone),
+                onClick = { openDialog(SettingsDialog.SWIPE_DEAD_ZONE) },
+                enabled = state.swipeActionsEnabled,
+            )
         }
 
         else -> {
