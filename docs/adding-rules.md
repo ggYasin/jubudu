@@ -274,6 +274,8 @@ Each file is a document with a `version` and a list of `rules`:
 | `match.body_pattern` | no | Regex matched against the message body; capture groups feed `extract` |
 | `match.body_must_contain` | no | All strings must be present (case-sensitive) |
 | `match.body_must_not_contain` | no | None of these strings may be present |
+| `match.body_must_not_match` | no | Regexes (default none); the rule does not apply if ANY of them is found in the body. Negative counterpart of `body_pattern`, same limits (512 characters, no leading `.*` wrapper), same normalisation of pattern and text. Use it for what substrings cannot say, e.g. `(?<![0-9])[0-9]{5}(?![0-9])` to exclude a message carrying a bare code. An invalid regex skips the rule, logged |
+| `match.sender_must_not_match` | no | Regexes (default none), none of which may be found in the normalised sender; same rules as `body_must_not_match` |
 | `match.guards_none` | no | Named guards that must NOT match the body - the rule does not apply if any listed guard fires. Ids come from `rules/guards.json` or `rules/rule_guards.json` (e.g. `otp_mention`, `settled_payment`); a rule naming an unknown id is skipped with a logged warning |
 | `action.category` | yes | `important` \| `promotional` \| `personal` \| `otp` \| `unknown` \| `spam` |
 | `action.sub_category` | no | e.g. `transaction`, `otp`, `bill`, `bank_alert`, `delivery`, `offer`, `scam`, `recharge`, `government`, `investment` |
@@ -293,6 +295,14 @@ extracted transaction out of `spam` exactly as it does out of `promotional`.
 | `created_at` | no | ISO-8601 timestamp |
 
 Keys are **snake_case**, exactly as shown.
+
+Regex policy (see `docs/regex-facts.md`): in every pattern field, including
+the two `*_must_not_match` lists, avoid `\d \w \b \s` (Unicode-aware on
+Android, ASCII on the JVM), unbounded lookbehind and `\p{IsArabic}`; write
+explicit classes (`[0-9]`, `[\u0600-\u06FF]`, `\p{L}`) instead. The app
+reports these as warnings when a user imports a rules file; for bundled rules
+under `rules/iran/` they are ERRORS (asset tests and
+`scripts/build_default_rules.py` fail).
 
 #### Typed extracts
 

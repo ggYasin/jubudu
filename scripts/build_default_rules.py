@@ -19,6 +19,7 @@ skipped. Format: json.dumps(indent=2, ensure_ascii=False), no trailing newline.
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,57 @@ def rule_files():
         yield path
 
 
+POLICY_FIELDS = ("sender_pattern", "body_pattern", "body_must_not_match", "sender_must_not_match")
+# \d \w \b \s (and negations), \p{IsArabic}; the source is scanned token by token so `\\d` is not flagged.
+POLICY_TOKEN = re.compile(r"\\(?:[dDwWbBsS]|[pP]\{IsArabic\})|\\.|\(\?<[=!]")
+
+
+def policy_violations(pattern):
+    """Regex policy findings (docs/regex-facts.md) for one pattern source."""
+    found = []
+    for tok in POLICY_TOKEN.finditer(pattern):
+        text = tok.group(0)
+        if text.startswith("(?<"):
+            # Unbounded lookbehind: * + or {n,} inside the group.
+            depth, i, in_class = 1, tok.end(), False
+            while i < len(pattern) and depth:
+                ch = pattern[i]
+                if ch == "\\":
+                    i += 2
+                    continue
+                if in_class:
+                    in_class = ch != "]"
+                elif ch == "[":
+                    in_class = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+                elif ch in "*+" or re.match(r"\{[0-9]+,\}", pattern[i:]):
+                    found.append("unbounded lookbehind")
+                    break
+                i += 1
+        elif len(text) > 2 or text[1] in "dDwWbBsS":
+            found.append("uses " + text)
+    return found
+
+
+def check_policy(found):
+    """Bundled rules under rules/iran/ must follow the regex policy: errors, not warnings."""
+    errors = []
+    for path, _, rule in found:
+        if not path.startswith("rules/iran/"):
+            continue
+        match = rule.get("match", {})
+        for field in POLICY_FIELDS:
+            value = match.get(field)
+            for pattern in [value] if isinstance(value, str) else (value or []):
+                for problem in policy_violations(pattern):
+                    errors.append(f"{path}: rule {rule['id']!r} {field}: {problem}")
+    if errors:
+        raise SystemExit("regex policy violations (docs/regex-facts.md):\n  " + "\n  ".join(errors))
+
+
 def collect():
     found = []  # (sort key parts, rule)
     for path in rule_files():
@@ -47,6 +99,7 @@ def collect():
             raise SystemExit(f"{path}: no top-level 'rules' list")
         for index, rule in enumerate(doc["rules"]):
             found.append((path.relative_to(ROOT).as_posix(), index, rule))
+    check_policy(found)
     ids = [r["id"] for _, _, r in found]
     dupes = sorted({i for i in ids if ids.count(i) > 1})
     if dupes:

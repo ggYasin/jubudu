@@ -165,6 +165,19 @@ class RuleWizardValidationTest {
     }
 
     @Test
+    fun `a negative regex found in the sample is quoted and an invalid one is reported`() {
+        val vm = viewModel()
+        vm.onBodyMustNotMatchChange("debit[a-z]+")
+        assertThat(vm.uiState.value.validationError).isEqualTo(WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE)
+        assertThat(vm.uiState.value.validationDetail).isEqualTo("debit[a-z]+")
+        vm.onBodyMustNotMatchChange("(")
+        assertThat(vm.uiState.value.validationError).isEqualTo(WizardValidationError.INVALID_NEGATIVE_PATTERN)
+        vm.onBodyMustNotMatchChange("refund")
+        vm.onSenderMustNotMatchChange("^AD-")
+        assertThat(vm.uiState.value.validationError).isNull()
+    }
+
+    @Test
     fun `a pattern that compiles but misses the sample is told apart from a broken one`() {
         val vm = viewModel()
         // Drop the extracts first so the only remaining complaint is the mismatch.
