@@ -149,7 +149,9 @@ class SmsBackupXmlWriter(
         }
     }
 
-    private class CountingStream(out: OutputStream) : FilterOutputStream(out) {
+    private class CountingStream(
+        out: OutputStream,
+    ) : FilterOutputStream(out) {
         var bytes = 0L
 
         override fun write(b: Int) {

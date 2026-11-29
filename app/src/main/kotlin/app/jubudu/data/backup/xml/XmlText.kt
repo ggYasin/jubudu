@@ -18,20 +18,47 @@ import java.io.Writer
  * - Everything else is written literally (Persian text stays readable).
  */
 internal object XmlText {
-    fun writeAttributeValue(out: Writer, value: String) {
+    fun writeAttributeValue(
+        out: Writer,
+        value: String,
+    ) {
         var i = 0
         val n = value.length
         while (i < n) {
             val c = value[i]
             when {
-                c == '&' -> out.write("&amp;")
-                c == '<' -> out.write("&lt;")
-                c == '>' -> out.write("&gt;")
-                c == '"' -> out.write("&quot;")
-                c == '\t' -> out.write("&#9;")
-                c == '\n' -> out.write("&#10;")
-                c == '\r' -> out.write("&#13;")
-                c.code < 0x20 -> Unit
+                c == '&' -> {
+                    out.write("&amp;")
+                }
+
+                c == '<' -> {
+                    out.write("&lt;")
+                }
+
+                c == '>' -> {
+                    out.write("&gt;")
+                }
+
+                c == '"' -> {
+                    out.write("&quot;")
+                }
+
+                c == '\t' -> {
+                    out.write("&#9;")
+                }
+
+                c == '\n' -> {
+                    out.write("&#10;")
+                }
+
+                c == '\r' -> {
+                    out.write("&#13;")
+                }
+
+                c.code < 0x20 -> {
+                    Unit
+                }
+
                 Character.isHighSurrogate(c) -> {
                     if (i + 1 < n && Character.isLowSurrogate(value[i + 1])) {
                         out.write("&#")
@@ -40,9 +67,18 @@ internal object XmlText {
                         i++
                     }
                 }
-                Character.isLowSurrogate(c) -> Unit
-                c == '￾' || c == '￿' -> Unit
-                else -> out.write(c.code)
+
+                Character.isLowSurrogate(c) -> {
+                    Unit
+                }
+
+                c == '￾' || c == '￿' -> {
+                    Unit
+                }
+
+                else -> {
+                    out.write(c.code)
+                }
             }
             i++
         }
@@ -113,7 +149,9 @@ internal object XmlText {
     }
 
     /** Incremental base64 decoder: feed characters, receive bytes. Whitespace and padding are tolerated. */
-    class Base64Decoder(private val sink: java.io.OutputStream) {
+    class Base64Decoder(
+        private val sink: java.io.OutputStream,
+    ) {
         private var acc = 0
         private var bits = 0
         var bytesWritten = 0L

@@ -66,8 +66,20 @@ data class XmlSms(
         /** Names of the 14 documented attributes. */
         val CORE_ATTRIBUTES: Set<String> =
             setOf(
-                "protocol", "address", "date", "type", "subject", "body", "toa", "sc_toa",
-                "service_center", "read", "status", "locked", "date_sent", "sub_id",
+                "protocol",
+                "address",
+                "date",
+                "type",
+                "subject",
+                "body",
+                "toa",
+                "sc_toa",
+                "service_center",
+                "read",
+                "status",
+                "locked",
+                "date_sent",
+                "sub_id",
             )
 
         /** Builds an [XmlSms] from parsed attributes; absent attributes become the literal null. */

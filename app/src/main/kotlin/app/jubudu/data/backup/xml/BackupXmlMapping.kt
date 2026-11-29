@@ -164,7 +164,8 @@ object BackupXmlMapping {
             else -> RestoredBox.SENT // 2, and 4/5/6 which must never be re-sent
         }
 
-    private fun splitAddresses(v: String?): List<String> = nullable(v)?.split('~')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+    private fun splitAddresses(v: String?): List<String> =
+        nullable(v)?.split('~')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 
     fun toRestored(sms: XmlSms): RestoredMessage =
         RestoredMessage(
@@ -172,11 +173,19 @@ object BackupXmlMapping {
             addresses = splitAddresses(sms.address),
             body = nullable(sms.body) ?: "",
             date = sms.date.trim().toLongOrNull() ?: 0L,
-            dateSent = sms.dateSent.trim().toLongOrNull()?.takeIf { it > 0 },
+            dateSent =
+                sms.dateSent
+                    .trim()
+                    .toLongOrNull()
+                    ?.takeIf { it > 0 },
             box = boxOf(sms.type),
             read = sms.read.trim() == "1",
             locked = sms.locked.trim() == "1",
-            subscriptionId = sms.subId.trim().toIntOrNull()?.takeIf { it >= 0 },
+            subscriptionId =
+                sms.subId
+                    .trim()
+                    .toIntOrNull()
+                    ?.takeIf { it >= 0 },
             serviceCenter = nullable(sms.serviceCenter),
             protocol = sms.protocol.trim().toIntOrNull(),
             toa = nullable(sms.toa),

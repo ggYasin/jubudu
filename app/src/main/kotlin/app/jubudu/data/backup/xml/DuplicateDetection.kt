@@ -123,6 +123,7 @@ object DuplicateDetection {
         b: String,
     ): Boolean {
         if (a == b) return true
+
         fun rest(s: String) = s.removePrefix("proto:").removePrefix("smsbr-")
         val bothPrefixed = (a.startsWith("proto:") || a.startsWith("smsbr-")) && (b.startsWith("proto:") || b.startsWith("smsbr-"))
         return bothPrefixed && rest(a) == rest(b)
@@ -136,7 +137,10 @@ object DuplicateDetection {
  * keeps a 64-bit body hash and an interned address, not the body.
  */
 class SmsDuplicateIndex {
-    private class Entry(val bodyHash: Long, val address: String)
+    private class Entry(
+        val bodyHash: Long,
+        val address: String,
+    )
 
     private val byDate = HashMap<Long, MutableList<Entry>>()
     private val addressPool = HashMap<String, String>()

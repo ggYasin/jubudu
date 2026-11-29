@@ -9,7 +9,9 @@ import java.io.OutputStream
 import java.io.Reader
 
 /** The input ended inside an element (a file cut short). */
-class TruncatedBackupException(message: String) : IOException(message)
+class TruncatedBackupException(
+    message: String,
+) : IOException(message)
 
 /**
  * Streaming pull reader for the SMS Backup & Restore XML format. It has its
@@ -124,17 +126,22 @@ class SmsBackupXmlReader(
                             return null
                         }
                     }
+
                     tag.name == "sms" -> {
                         if (tag.kind == Kind.START) skipElement("sms")
                         recordCount++
                         return XmlSms.fromAttributes(tag.attrs)
                     }
+
                     tag.name == "mms" -> {
                         val mms = readMms(tag)
                         recordCount++
                         return mms
                     }
-                    else -> if (tag.kind == Kind.START) skipElement(tag.name)
+
+                    else -> {
+                        if (tag.kind == Kind.START) skipElement(tag.name)
+                    }
                 }
             }
         } catch (e: IOException) {
@@ -158,7 +165,10 @@ class SmsBackupXmlReader(
                     "parts", "addrs" -> {
                         if (tag.kind == Kind.START) readGroup(tag.name, parts, addrs)
                     }
-                    else -> if (tag.kind == Kind.START) skipElement(tag.name)
+
+                    else -> {
+                        if (tag.kind == Kind.START) skipElement(tag.name)
+                    }
                 }
             }
         }
@@ -181,6 +191,7 @@ class SmsBackupXmlReader(
                     parts += tag.toPart()
                     if (tag.kind == Kind.START) skipElement("part")
                 }
+
                 "addr" -> {
                     addrs +=
                         XmlAddr(
@@ -190,7 +201,10 @@ class SmsBackupXmlReader(
                         )
                     if (tag.kind == Kind.START) skipElement("addr")
                 }
-                else -> if (tag.kind == Kind.START) skipElement(tag.name)
+
+                else -> {
+                    if (tag.kind == Kind.START) skipElement(tag.name)
+                }
             }
         }
     }
@@ -284,25 +298,32 @@ class SmsBackupXmlReader(
                     pos += 3
                     skipUntil("-->")
                 }
+
                 startsWith("![CDATA[") -> {
                     pos += 8
                     skipUntil("]]>")
                 }
+
                 startsWith("?") -> {
                     pos += 1
                     skipUntil("?>")
                 }
+
                 startsWith("!") -> {
                     pos += 1
                     skipDeclaration()
                 }
+
                 startsWith("/") -> {
                     pos += 1
                     val name = readName()
                     skipUntil(">")
                     return Tag(name, Kind.END, emptyMap())
                 }
-                else -> return readStartTag()
+
+                else -> {
+                    return readStartTag()
+                }
             }
         }
     }
@@ -347,7 +368,11 @@ class SmsBackupXmlReader(
             if (c == '/'.code) {
                 pos++
                 skipWhitespace()
-                if (peek() == '>'.code) pos++ else if (peek() < 0) throw TruncatedBackupException("file ends inside <$name>")
+                if (peek() == '>'.code) {
+                    pos++
+                } else if (peek() < 0) {
+                    throw TruncatedBackupException("file ends inside <$name>")
+                }
                 return finish(Tag(name, Kind.EMPTY, attrs), hadData, data, dataLength)
             }
             val attrName = readName()

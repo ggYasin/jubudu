@@ -124,7 +124,10 @@ class SmsBackupXmlWriterTest {
                         linkedMapOf("date" to "1767200100000", "msg_box" to "1", "address" to "+989000000001"),
                         listOf(
                             XmlPart(linkedMapOf("seq" to "0", "ct" to "text/plain", "text" to "hi")),
-                            XmlPart(linkedMapOf("seq" to "1", "ct" to "image/jpeg", "cl" to "x.jpg"), dataSource = { payload.inputStream() }),
+                            XmlPart(
+                                linkedMapOf("seq" to "1", "ct" to "image/jpeg", "cl" to "x.jpg"),
+                                dataSource = { payload.inputStream() },
+                            ),
                         ),
                         listOf(XmlAddr("+989000000001", "137")),
                     ),
@@ -213,7 +216,9 @@ class SmsBackupXmlWriterTest {
         return d.digest()
     }
 
-    private class Counting(private val inner: OutputStream) : OutputStream() {
+    private class Counting(
+        private val inner: OutputStream,
+    ) : OutputStream() {
         var total = 0L
         var maxChunk = 0
 
@@ -236,7 +241,9 @@ class SmsBackupXmlWriterTest {
         override fun close() = inner.close()
     }
 
-    private class CountingIn(private val inner: InputStream) : InputStream() {
+    private class CountingIn(
+        private val inner: InputStream,
+    ) : InputStream() {
         var total = 0L
         var maxRequest = 0
 
