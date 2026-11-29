@@ -363,10 +363,12 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // F18: master switch for the swipe rows.
+                "Swipe actions",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 31 additions = 64 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
