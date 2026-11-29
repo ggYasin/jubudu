@@ -38,3 +38,4 @@ device_corpus.jsonl
 
 !/testdata/persian/corpus.jsonl
 !/testdata/persian/codes/fixtures.jsonl
+!/testdata/persian/spam/decisions.jsonl
