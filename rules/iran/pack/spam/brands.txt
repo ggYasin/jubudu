@@ -45,14 +45,14 @@ okala | shop | اکالا, okala | okala.com, okala.ir |
 banimode | shop | بانی مد, banimode | banimode.com, bnmod.ir, bnmd.ir, bnmd.org |
 hyperstar | shop | هایپراستار, hyperstar | hyperstar.ir |
 ofoqkourosh | shop | افق کوروش | okcs.com, okcs.ir | ofoqkourosh
-igap | app | آیگپ, آی گپ, igap | igap.net | igap
-rubika | platform | روبیکا | rubika.ir | rubika
+igap | app | آیگپ, آی گپ, igap |  | igap
+rubika | platform | روبیکا |  | rubika
 iranketab | shop | ایران کتاب, iranketab | iranketab.ir |
 fidibo | app | فیدیبو | fidibo.com |
 basalam | shop | «باسلام» | basalam.ir, basalam.com, bslm.ir | basalam
 divar | app | اپلیکیشن دیوار, کد تایید دیوار | divar.ir | divar
-bale | platform | «بله», پیام رسان بله | bale.ai |
-eitaa | platform | ایتا, eitaa | eitaa.com | eitaa
+bale | platform | «بله», پیام رسان بله |  |
+eitaa | platform | ایتا, eitaa |  | eitaa
 hostiran | app | هاست ایران, hostiran | hostiran.net |
 hamrahmechanic | app | همراه مکانیک | hamrah-mechanic.com |
 meghdad | shop | مقداد آی تی, مقدادآی تی | meghdadit.com |

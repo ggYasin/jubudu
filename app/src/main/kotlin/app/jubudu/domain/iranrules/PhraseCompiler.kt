@@ -85,7 +85,7 @@ object PhraseCompiler {
                 Kind.EOL -> out.append(WS).append("*$")
                 Kind.SPACE -> out.append(WS).append('+')
                 Kind.OPT -> out.append(WS).append('*')
-                Kind.NUM -> out.append("[0-9]+")
+                Kind.NUM -> out.append("(?<![0-9])[0-9]+")
                 Kind.GAP -> out.append("[^\\n]{0,25}?")
                 Kind.LIT -> out.append(escape(t.text))
             }

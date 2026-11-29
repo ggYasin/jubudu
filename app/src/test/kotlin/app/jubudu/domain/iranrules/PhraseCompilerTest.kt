@@ -64,7 +64,7 @@ class PhraseCompilerTest {
 
     @Test
     fun digitsGapAndAnchors() {
-        assertThat(PhraseCompiler.compile("{n}").regex).isEqualTo("[0-9]+")
+        assertThat(PhraseCompiler.compile("{n}").regex).isEqualTo("(?<![0-9])[0-9]+")
         assertThat(PhraseCompiler.compile("{gap}").regex).isEqualTo("[^\\n]{0,25}?")
         assertThat(PhraseCompiler.compile("^x$").regex).isEqualTo("^[ \\t\\n]*[xX][ \\t\\n]*$")
     }

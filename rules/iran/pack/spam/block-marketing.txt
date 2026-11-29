@@ -61,7 +61,6 @@
 ویژه شما
 مشاوره رایگان
 کاشت مو
-دعوتید
 استخدام
 پرسشنامه
 #! section role=marker purpose="Iranian bulk-SMS opt-out footers (send N to cancel): a marketing marker, never a SPAM decision alone"

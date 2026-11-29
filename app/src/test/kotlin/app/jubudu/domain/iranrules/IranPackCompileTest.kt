@@ -24,7 +24,7 @@ class IranPackCompileTest {
     @Test
     fun everyPatternFollowsTheRegexPolicy() {
         for (regex in IranPackTestSupport.allRegexes()) {
-            for (bad in listOf("\\d", "\\w", "\\b", "\\s", "(?i", "\\p{IsArabic}")) {
+            for (bad in listOf("\\d", "\\w", "\\b", "\\s", "\\D", "\\W", "\\B", "\\S", "(?i", "\\p{IsArabic}")) {
                 assertWithMessage("pattern %s", regex).that(regex).doesNotContain(bad)
             }
             for (m in Regex("\\(\\?<[!=]").findAll(regex)) {

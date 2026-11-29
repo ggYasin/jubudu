@@ -28,10 +28,6 @@ ROOT = Path(__file__).resolve().parent.parent
 PACK_DIR = ROOT / "rules/iran/pack"
 ASSET = ROOT / "app/src/main/assets/rules/iran/pack.json"
 DOC_FILES = {"codes/rules.md"}
-# Data findings the maintainers have not fixed yet: one ERROR text per line (without the "ERROR " prefix).
-# A listed error is printed as KNOWN and does not fail the build; a listed error that no longer occurs
-# does fail the build (delete the line). Empty is the goal.
-KNOWN_ISSUES = ROOT / "scripts/iran_rules_known_issues.txt"
 
 # ---------------------------------------------------------------- file kinds and header keys
 
@@ -183,7 +179,7 @@ def compile_phrase(phrase):
         elif kind == "opt":
             out.append(WS + "*")
         elif kind == "num":
-            out.append("[0-9]+")
+            out.append("(?<![0-9])[0-9]+")
         elif kind == "gap":
             out.append("[^\\n]{0,25}?")
         else:
@@ -346,10 +342,11 @@ def read_pack_file(rel, rep):
         if line.startswith("#!"):
             rep.error(w, "unknown #! line (only the header and '#! section' exist)")
             continue
-        if line.startswith("#") or line.strip() == "":
+        if line.startswith("#"):
+            if re.search(r"[0-9]{4,}", normalise_digits(line)):
+                rep.error(w, "comment line contains a digit run of 4 or more")
             continue
-        if sf.kind in ("brands", "link-hosts-generic"):
-            sf.lines.append((no, line))
+        if line.strip() == "":
             continue
         if sf.kind == "settings":
             rep.error(w, "settings.txt holds header keys only")
@@ -360,9 +357,13 @@ def read_pack_file(rel, rep):
         if idx >= 0:
             note = text[idx + 3:]
             text = text[:idx]
-        text = text.strip(" ")
         if note is not None and re.search(r"[0-9]{4,}", normalise_digits(note)):
             rep.error(w, "note contains a digit run of 4 or more")
+        if sf.kind in ("brands", "link-hosts-generic"):
+            if text.strip(" "):
+                sf.lines.append((no, text.rstrip(" ")))
+            continue
+        text = text.strip(" ")
         if text:
             current.phrases.append((no, text))
     # check 11 on purposes
@@ -378,7 +379,7 @@ def normalise_digits(s):
 
 # ---------------------------------------------------------------- checks on one phrase
 
-FORBIDDEN_RAW = [r"\\d", r"\\w", r"\\b", r"\\s", r"\(\?[a-zA-Z-]*[a-zA-Z]", r"\\p\{IsArabic\}"]
+FORBIDDEN_RAW = [r"\\[dwbsDWBS]", r"\(\?[a-zA-Z-]*[a-zA-Z]", r"\\p\{IsArabic\}"]
 
 
 def check_regex_policy(where, regex, rep):
@@ -663,6 +664,9 @@ def build_family(sf, rep):
                 if not check_phrase_text(w, text, rep):
                     continue
                 regex, literal = compile_phrase(text)
+                if literal == "":
+                    rep.error(w, "phrase %r has no literal character (it would match almost every message)" % text)
+                    continue
                 check_regex_policy(w, regex, rep)
                 entry["regex"] = regex
                 entry["literal"] = literal
@@ -688,7 +692,13 @@ def check_block_phrase(sf, sec, where, text, rep):
 
 def warn_contained(sf, sec, rep):
     texts = [t for _, t in sec.phrases if not t.startswith("re:")]
-    seqs = [(t, " " + " ".join(phrase_words(t)) + " ") for t in texts]
+    seqs = []
+    for t in texts:
+        if "^" in t or "$" in t:
+            continue
+        # {n} and {gap} stay in the sequence as word tokens: they are not covered by plain words
+        t2 = t.strip("*").replace("{n}", " {n} ").replace("{gap}", " {gap} ").replace("~", " ")
+        seqs.append((t, " " + " ".join(w for w in t2.split(" ") if w) + " "))
     for a, sa in seqs:
         for b, sb in seqs:
             if a != b and sa in sb:
@@ -815,22 +825,6 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 1 if a check fails or the asset is stale")
     args = ap.parse_args()
     rep, text = build()
-    known = set()
-    if KNOWN_ISSUES.exists():
-        known = {l.strip() for l in KNOWN_ISSUES.read_text(encoding="utf-8").splitlines()
-                 if l.strip() and not l.startswith("#")}
-    remaining = []
-    hit = set()
-    for line in rep.errors:
-        msg = line[len("ERROR "):]
-        if msg in known:
-            hit.add(msg)
-            rep.warnings.append("KNOWN " + msg)
-        else:
-            remaining.append(line)
-    rep.errors = remaining
-    for msg in sorted(known - hit):
-        rep.errors.append("ERROR %s: listed in %s but no longer occurs (delete the line)" % (msg[:60], KNOWN_ISSUES.name))
     for line in rep.warnings:
         print(line, file=sys.stderr)
     for line in rep.errors:

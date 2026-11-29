@@ -1,4 +1,4 @@
-#! kind=block outcome=setting setting=state_broadcast default=OK escalate=spam strength=medium purpose="state and public broadcasts: slogans, commemorations, official-week greetings, leaders' quotes, state warnings. Outcome is the user setting state_broadcast (settings.txt). A topic cue together with a call to act (ceremony, time and place, join, register) is a campaign and decides SPAM like a strong family."
+#! kind=block outcome=setting setting=state_broadcast default=PROMO escalate=spam strength=medium purpose="state and public broadcasts: slogans, commemorations, official-week greetings, leaders' quotes, state warnings. Outcome is the user setting state_broadcast (settings.txt). A topic cue together with a call to act (ceremony, time and place, join, register) is a campaign and decides SPAM like a strong family."
 # Jubudu Persian (Iran) rules pack: block family: state and public broadcasts (outcome is a user setting).
 # Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
 # no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.

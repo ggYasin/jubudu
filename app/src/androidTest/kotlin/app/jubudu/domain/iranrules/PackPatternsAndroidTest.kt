@@ -50,6 +50,12 @@ class PackPatternsAndroidTest {
                 assertEquals(p.text, p.regex, PhraseCompiler.compile(p.text).regex)
             }
         }
+        for (b in asset.brands) {
+            for (n in b.names) assertEquals(n.text, n.regex, PhraseCompiler.compile(n.text).regex)
+        }
+        for (n in asset.relationship.notEvidence) {
+            assertEquals(n.text, n.regex, PhraseCompiler.compile(n.text).regex)
+        }
     }
 
     @Test

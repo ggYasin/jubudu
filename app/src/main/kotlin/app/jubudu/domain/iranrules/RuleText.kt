@@ -1,5 +1,6 @@
 package app.jubudu.domain.iranrules
 
+import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.text.PersianText
 
 /**
@@ -11,8 +12,8 @@ import app.jubudu.domain.text.PersianText
  * offsets back to the original text (for highlighting).
  */
 object RuleText {
-    /** Same cap as `MessageCategorizer.MAX_EVAL_BODY_LENGTH`. */
-    const val MAX_LENGTH = 1000
+    /** The evaluation cap shared with the categoriser. */
+    const val MAX_LENGTH = MessageCategorizer.MAX_EVAL_BODY_LENGTH
 
     /** The rule text of [body]: first [MAX_LENGTH] chars, normalised, then folded. */
     fun of(body: String): String = fold(PersianText.normalizeText(body.take(MAX_LENGTH)))
