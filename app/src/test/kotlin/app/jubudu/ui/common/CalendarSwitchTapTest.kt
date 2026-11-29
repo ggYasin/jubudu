@@ -81,8 +81,8 @@ class CalendarSwitchTapTest {
     @Test
     fun `with the tap switch off tapping does nothing`() {
         setContent(tapEnabled = false)
-        compose.onNodeWithTag("time").performClick()
-        compose.onNodeWithTag("time").assertTextEquals("21 Mar 2025")
+        compose.onNodeWithTag("time", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("time", useUnmergedTree = true).assertTextEquals("21 Mar 2025")
     }
 
     @Test
@@ -105,9 +105,9 @@ class CalendarSwitchTapTest {
     @Test
     fun `with the tap switch off a long press on the time still reaches the parent`() {
         setContent(tapEnabled = false)
-        compose.onNodeWithTag("time").performTouchInput { longClick() }
+        compose.onNodeWithTag("time", useUnmergedTree = true).performTouchInput { longClick() }
         assertThat(parentLongClicks).isEqualTo(1)
-        compose.onNodeWithTag("time").assertTextEquals("21 Mar 2025")
+        compose.onNodeWithTag("time", useUnmergedTree = true).assertTextEquals("21 Mar 2025")
     }
 
     @Test
