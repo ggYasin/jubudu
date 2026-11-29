@@ -707,9 +707,6 @@ fun MessageSelectionAction.labelRes(): Int =
         MessageSelectionAction.COPY_OTP -> R.string.action_copy_otp
         MessageSelectionAction.ADD_RULE -> R.string.action_add_rule
         MessageSelectionAction.SAVE_ATTACHMENT -> R.string.action_save_attachment
-        MessageSelectionAction.MARK_SPAM -> R.string.verdict_mark_spam
-        MessageSelectionAction.NOT_SPAM -> R.string.verdict_not_spam
-        MessageSelectionAction.CLEAR_CHOICE -> R.string.verdict_clear_choice
     }
 
 /** Row summary: the actions that sit in the bar, in order ("Copy message, Delete, More details"). */

@@ -1094,7 +1094,6 @@ private fun ConversationSelectionBar(
             singleMessage = singleItem != null,
             hasOtp = singleItem?.message?.extractedOtp != null,
             hasAttachment = singleItem != null && singleItemAttachments.isNotEmpty(),
-            hasChoice = hasChoice,
         )
 
     @Composable
@@ -1159,18 +1158,6 @@ private fun ConversationSelectionBar(
                     icon = Icons.Outlined.AddCircleOutline,
                     onClick = { singleItem?.let { onCreateRule(it.body) } },
                 )
-            }
-
-            MessageSelectionAction.MARK_SPAM -> {
-                SelectionActionSpec(stringResource(R.string.verdict_mark_spam), Icons.Outlined.Report, onMarkSpam)
-            }
-
-            MessageSelectionAction.NOT_SPAM -> {
-                SelectionActionSpec(stringResource(R.string.verdict_not_spam), Icons.Outlined.CheckCircleOutline, onNotSpam)
-            }
-
-            MessageSelectionAction.CLEAR_CHOICE -> {
-                SelectionActionSpec(stringResource(R.string.verdict_clear_choice), Icons.Outlined.Clear, onClearChoice)
             }
 
             MessageSelectionAction.SAVE_ATTACHMENT -> {
@@ -1238,6 +1225,33 @@ private fun ConversationSelectionBar(
                         onClick = {
                             menuOpen = false
                             spec.onClick()
+                        },
+                    )
+                }
+                // Manual verdicts: fixed entries, outside the configurable action order.
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_mark_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMarkSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_not_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onNotSpam()
+                    },
+                )
+                if (hasChoice) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.verdict_clear_choice)) },
+                        leadingIcon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onClearChoice()
                         },
                     )
                 }
