@@ -207,8 +207,6 @@
     <string name="rules_new_rule">Neue Regel</string>
     <string name="rules_import">Regeln importieren</string>
     <string name="rules_export">Regeln exportieren</string>
-    <string name="rules_share">Regeln mit Entwickler teilen</string>
-    <string name="rules_share_subject">Regelbeitrag für Jubudu</string>
     <string name="rules_import_success">Regeln importiert</string>
     <string name="rules_import_failed">Diese Datei ist kein gültiges Regeldokument</string>
     <string name="rule_wizard_title">Regel erstellen</string>
@@ -461,7 +459,7 @@
         <item quantity="other">%d deaktivierte Regeln konnten nicht gelesen werden und werden nicht angezeigt</item>
     </plurals>
     <string name="settings_manage_rules">Regeln verwalten</string>
-    <string name="settings_manage_rules_summary">Regeln anzeigen, erstellen, importieren, exportieren und teilen</string>
+    <string name="settings_manage_rules_summary">Regeln anzeigen, erstellen, importieren und exportieren</string>
     <string name="settings_section_signature">Signatur</string>
     <string name="settings_signature">SMS-Signatur</string>
     <string name="settings_signature_disabled">Deaktiviert</string>
@@ -482,10 +480,6 @@
     <string name="settings_source_code">Quellcode</string>
     <string name="settings_source_code_summary">Projekt auf GitHub ansehen</string>
     <string name="settings_section_support">Unterstützen</string>
-    <string name="settings_donate_paypal">Paypal</string>
-    <string name="settings_donate_paypal_summary">Wenn die App Ihnen nützt, können Sie sie per PayPal unterstützen</string>
-    <string name="settings_donate_upi">UPI</string>
-    <string name="settings_donate_upi_summary">App-Entwicklung mit einer UPI-Zahlung unterstützen</string>
     <string name="settings_star_on_github">Auf GitHub mit Stern markieren</string>
     <string name="settings_star_on_github_summary">Kostenlos und in einer Sekunde erledigt - Sterne helfen anderen, die App zu finden</string>
     <string name="settings_link_no_handler">Keine App zum Öffnen dieses Links gefunden</string>
@@ -527,7 +521,7 @@
     <string name="privacy_backups_title">Backups gehören Ihnen</string>
     <string name="privacy_backups_body">Backups sind einfache lokale Dateien, gespeichert an einem Ort Ihrer Wahl. Sie werden nie automatisch irgendwohin gesendet.</string>
     <string name="privacy_rules_title">Transparente Regeln</string>
-    <string name="privacy_rules_body">Jede Kategorisierungsregel ist lesbares JSON, das Sie einsehen, bearbeiten, exportieren und an die Community zurückgeben können. Regeln mit dem Entwickler zu teilen ist immer eine ausdrückliche Aktion über Ihre E-Mail-App.</string>
+    <string name="privacy_rules_body">Jede Kategorisierungsregel ist lesbares JSON, das Sie einsehen, bearbeiten, exportieren und an die Community zurückgeben können.</string>
     <string name="licenses_app">Apache License 2.0 - frei und Open Source.</string>
     <string name="licenses_apache2">Apache License 2.0</string>
     <string name="perm_sms_body">SMS lesen und empfangen, damit Nachrichten angezeigt und kategorisiert werden können.</string>

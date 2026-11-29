@@ -191,8 +191,7 @@ def render(total, rows):
     if not rows:
         lines.append(
             "No translations yet - the app ships in English only, with "
-            "%d translatable strings (each plural counted once). "
-            "See [docs/translating.md](docs/translating.md) to add one." % total
+            "%d translatable strings (each plural counted once)." % total
         )
         return "\n".join(lines)
     lines.append("| Language | Code | Translated | Coverage |")

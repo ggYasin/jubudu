@@ -1,6 +1,5 @@
 package app.jubudu.ui.rules
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -61,7 +59,7 @@ import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.displayName
 
-/** Rule management: builtin/user groups, enable toggles, SAF import/export, share. */
+/** Rule management: builtin/user groups, enable toggles, SAF import/export. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RulesScreen(
@@ -78,7 +76,6 @@ fun RulesScreen(
     var pendingExport by remember { mutableStateOf<String?>(null) }
     val importFailed = stringResource(R.string.rules_import_failed)
     val importSucceeded = stringResource(R.string.rules_import_success)
-    val shareSubject = stringResource(R.string.rules_share_subject)
 
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -105,17 +102,6 @@ fun RulesScreen(
                 is RulesEvent.ExportReady -> {
                     pendingExport = event.json
                     exportLauncher.launch("jubudu-rules.json")
-                }
-
-                is RulesEvent.ShareReady -> {
-                    val intent =
-                        Intent(Intent.ACTION_SEND).apply {
-                            type = "message/rfc822"
-                            putExtra(Intent.EXTRA_EMAIL, arrayOf("rules@clearsms.app"))
-                            putExtra(Intent.EXTRA_SUBJECT, shareSubject)
-                            putExtra(Intent.EXTRA_TEXT, event.json)
-                        }
-                    context.startActivity(Intent.createChooser(intent, shareSubject))
                 }
 
                 is RulesEvent.ImportFinished -> {
@@ -146,11 +132,6 @@ fun RulesScreen(
                         label = stringResource(R.string.rules_export),
                         onClick = viewModel::export,
                         icon = Icons.Outlined.FileUpload,
-                    )
-                    TooltipIconButton(
-                        label = stringResource(R.string.rules_share),
-                        onClick = viewModel::shareWithDeveloper,
-                        icon = Icons.Outlined.Share,
                     )
                 },
             )

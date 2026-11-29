@@ -289,24 +289,6 @@ class BackupWorkerTest {
         }
 
     @Test
-    fun `legacy app-private exports are deleted`() =
-        runBlocking {
-            uiPrefs.setBackupFrequency(BackupFrequency.DAILY)
-            val internalLegacy =
-                File(File(context.filesDir, BackupWorker.LEGACY_BACKUP_DIR), BackupWorker.LEGACY_BACKUP_FILE_NAME)
-            internalLegacy.parentFile!!.mkdirs()
-            internalLegacy.writeText("""{"old":"internal export"}""")
-            val externalLegacy =
-                File(context.getExternalFilesDir(BackupWorker.LEGACY_BACKUP_DIR)!!, BackupWorker.LEGACY_BACKUP_FILE_NAME)
-            externalLegacy.writeText("""{"old":"plaintext export"}""")
-
-            buildWorker().doWork()
-
-            assertThat(internalLegacy.exists()).isFalse()
-            assertThat(externalLegacy.exists()).isFalse()
-        }
-
-    @Test
     fun `applyFrequency OFF schedules nothing and cancels existing work`() {
         BackupWorker.applyFrequency(context, BackupFrequency.OFF)
         shadowOf(Looper.getMainLooper()).idle()

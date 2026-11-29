@@ -752,6 +752,36 @@ class SettingsBackupManagerTest {
         }
 
     @Test
+    fun `a settings backup as upstream ClearSMS writes it imports in full`() =
+        runBlocking {
+            val dataStore = newDataStore("upstream")
+            val upstream =
+                """
+                {"type":"clearsms-settings","formatVersion":2,"appVersion":"0.26.0","createdAt":1,
+                 "settings":{"theme":"DARK","inbox_pill_order":"OTP,PERSONAL","blocked_senders":["SYNTHAD"]},
+                 "rules":{"version":"1.0","rules":[{"id":"user_upstream","name":"Synthetic","priority":900,
+                   "match":{"sender_pattern":"^SYNTHBANK$"},"action":{"category":"important"}}]},
+                 "disabledRuleIds":["user_upstream"]}
+                """.trimIndent()
+
+            val result = restore(dataStore, upstream)
+
+            assertThat(result).isEqualTo(SettingsRestoreResult(applied = 3, skipped = 0, rules = 1))
+            assertThat(SettingsRepositoryImpl(dataStore).theme.first()).isEqualTo(ThemeMode.DARK)
+            val restored = ruleStore.rows.values.single()
+            assertThat(restored.enabled).isFalse()
+        }
+
+    @Test
+    fun `an unrelated document type is still rejected`() {
+        val dataStore = newDataStore("foreign")
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { restore(dataStore, """{"type":"other-settings","formatVersion":2,"settings":{"theme":"DARK"}}""") }
+        }
+        runBlocking { assertThat(dataStore.data.first().asMap()).isEmpty() }
+    }
+
+    @Test
     fun `a 0-20-0 preferences-only backup (format 1, no rules) restores cleanly`() =
         runBlocking {
             val dataStore = newDataStore("legacy")

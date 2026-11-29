@@ -445,8 +445,8 @@ private fun SettingsRowsHost(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
 
-    // Source code / Support rows (UPI, PayPal, Star on GitHub): hand the URL to
-    // whatever app claims it; a missing handler (no browser, no UPI app)
+    // Source code / Support rows (Star on GitHub): hand the URL to
+    // whatever app claims it; a missing handler (no browser)
     // surfaces a snackbar, never a crash.
     val linkNoHandler = stringResource(R.string.settings_link_no_handler)
     val openLink: (String) -> Unit = { url ->
@@ -1824,16 +1824,6 @@ private fun settingsRowEntries(
 
                 SettingsItem.SHARE_LOGS -> {
                     row(section, title, stringResource(R.string.settings_share_logs_summary), onShareLogs)
-                }
-
-                SettingsItem.UPI -> {
-                    val url = stringResource(R.string.url_donate_upi)
-                    row(section, title, stringResource(R.string.settings_donate_upi_summary)) { onOpenLink(url) }
-                }
-
-                SettingsItem.PAYPAL -> {
-                    val url = stringResource(R.string.url_donate_paypal)
-                    row(section, title, stringResource(R.string.settings_donate_paypal_summary)) { onOpenLink(url) }
                 }
 
                 SettingsItem.STAR_ON_GITHUB -> {

@@ -248,8 +248,6 @@
     <string name="rules_new_rule">New rule</string>
     <string name="rules_import">Import rules</string>
     <string name="rules_export">Export rules</string>
-    <string name="rules_share">Share rules with developer</string>
-    <string name="rules_share_subject">Jubudu rules contribution</string>
     <string name="rules_import_success">Rules imported</string>
     <string name="rules_import_failed">That file is not a valid rules document</string>
 
@@ -515,7 +513,7 @@
         <item quantity="other">%d disabled rules could not be read and are not shown</item>
     </plurals>
     <string name="settings_manage_rules">Manage rules</string>
-    <string name="settings_manage_rules_summary">View, create, import, export and share rules</string>
+    <string name="settings_manage_rules_summary">View, create, import and export rules</string>
     <string name="settings_section_signature">Signature</string>
     <string name="settings_signature">SMS signature</string>
     <string name="settings_signature_disabled">Disabled</string>
@@ -536,10 +534,6 @@
     <string name="settings_source_code">Source code</string>
     <string name="settings_source_code_summary">View the project on GitHub</string>
     <string name="settings_section_support">Support</string>
-    <string name="settings_donate_paypal">Paypal</string>
-    <string name="settings_donate_paypal_summary">If the app is useful to you, you can support it via PayPal</string>
-    <string name="settings_donate_upi">UPI</string>
-    <string name="settings_donate_upi_summary">Support app development with a UPI payment</string>
     <string name="settings_star_on_github">Star on GitHub</string>
     <string name="settings_star_on_github_summary">Free and takes a second - stars help other people find the app</string>
     <string name="settings_link_no_handler">No app found to open this link</string>
@@ -585,7 +579,7 @@
     <string name="privacy_backups_title">Backups are yours</string>
     <string name="privacy_backups_body">Backups are plain local files saved where you choose. They are never sent anywhere automatically.</string>
     <string name="privacy_rules_title">Transparent rules</string>
-    <string name="privacy_rules_body">Every categorization rule is human-readable JSON you can inspect, edit, export and contribute back to the community. Sharing rules with the developer is always an explicit action that uses your email app.</string>
+    <string name="privacy_rules_body">Every categorization rule is human-readable JSON you can inspect, edit, export and contribute back to the community.</string>
 
     <!-- Licenses content -->
     <string name="licenses_app">Apache License 2.0 - free and open source.</string>

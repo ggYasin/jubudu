@@ -38,6 +38,9 @@ python3 scripts/demo/seed.py --wipe --yes-i-know
 python3 scripts/demo/seed.py --backfill --live 5
 ```
 
+`--wipe` clears the debug build (`app.jubudu.debug`); pass
+`--package app.jubudu` to clear a release build instead.
+
 Open the app: the inbox, Finance dashboard and Alerts view populate from
 the seeded corpus (a catch-up import runs when the app holds the SMS role).
 

@@ -8,7 +8,7 @@ import java.io.File
  *
  * WHY: tests used to hardcode `File("src/main/res/values/strings_ui.xml")`
  * and friends, so re-splitting the files broke sixteen of them at once. The
- * split is by TRANSLATABILITY, not by feature (see `docs/translating.md`):
+ * split is by TRANSLATABILITY, not by feature:
  * `strings.xml` is everything user-facing, `strings_platform.xml` the text
  * Android itself shows (notification channels and the like), and
  * `strings_notranslate.xml` the product name and URLs. Which file a string

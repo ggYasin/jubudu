@@ -47,6 +47,27 @@ android {
         }
     }
 
+    // Optional stable debug key (CI). Without all four variables the default
+    // debug key is used.
+    val debugKeystoreFile: String? = System.getenv("DEBUG_KEYSTORE_FILE")
+    val debugKeystorePassword: String? = System.getenv("DEBUG_KEYSTORE_PASSWORD")
+    val debugKeyAliasName: String? = System.getenv("DEBUG_KEY_ALIAS")
+    val debugKeyPasswordValue: String? = System.getenv("DEBUG_KEY_PASSWORD")
+    if (!debugKeystoreFile.isNullOrBlank() &&
+        !debugKeystorePassword.isNullOrBlank() &&
+        !debugKeyAliasName.isNullOrBlank() &&
+        !debugKeyPasswordValue.isNullOrBlank()
+    ) {
+        signingConfigs {
+            getByName("debug") {
+                storeFile = file(debugKeystoreFile)
+                storePassword = debugKeystorePassword
+                keyAlias = debugKeyAliasName
+                keyPassword = debugKeyPasswordValue
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Installs next to a release build, with its own label and
@@ -59,14 +80,13 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // Reproducible builds (F-Droid verifies our APK byte-for-byte against
-            // its own rebuild from source - see docs/publishing-fdroid.md):
+            // Reproducible builds (a rebuild from the same source should give
+            // the same APK byte-for-byte):
             //
             // 1. AGP otherwise embeds META-INF/version-control-info.textproto
-            //    containing the git revision and the checkout path. F-Droid
-            //    patches build.gradle.kts before building, so the recorded VCS
-            //    state cannot be relied on to match - and the path leaks the
-            //    build machine's layout.
+            //    containing the git revision and the checkout path. A builder
+            //    that patches build.gradle.kts first cannot match the recorded
+            //    VCS state - and the path leaks the build machine's layout.
             vcsInfo {
                 include = false
             }

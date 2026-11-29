@@ -258,6 +258,39 @@ class BackupRestoreSafetyTest {
         }
 
     @Test
+    fun `a message backup as upstream ClearSMS writes it imports in full`() =
+        runBlocking {
+            // The messages document carries no brand marker; this pins that a
+            // file written by upstream (format 1, every field encoded) loads.
+            val upstream =
+                """
+                {"formatVersion":1,"createdAt":1,
+                 "messages":[{"id":1,"threadId":1,"sender":"SYNTHBANK","normalizedSender":"SYNTHBANK",
+                   "body":"synthetic body","timestamp":1,"isRead":true,"isArchived":false,"category":"IMPORTANT",
+                   "subCategory":null,"extractedOtp":null,"extractedDataJson":null,"isBlockedSender":false}],
+                 "accounts":[{"id":1,"accountNumber":"1234","bankName":"B","type":"SAVINGS","lastKnownBalance":null,
+                   "creditLimit":null,"lastUpdated":1,"currency":"INR"}],
+                 "transactions":[],
+                 "rules":[{"id":"user:upstream","name":"Synthetic","priority":900,
+                   "matchJson":"{\"sender_pattern\":\"^SYNTHBANK$\"}",
+                   "actionJson":"{\"category\":\"important\"}",
+                   "isUserDefined":true,"source":"user","createdAt":1}],
+                 "reminders":[],
+                 "pins":[{"normalizedSender":"SYNTHBANK","pinnedAt":2}]}
+                """.trimIndent()
+
+            val result = manager.importFrom(document(upstream))
+
+            assertThat(result.messages).isEqualTo(1)
+            assertThat(result.accounts).isEqualTo(1)
+            assertThat(result.defaultedValues).isEqualTo(0)
+            assertThat(result.skippedRows).isEqualTo(0)
+            assertThat(db.messageDao().getAll()).hasSize(1)
+            assertThat(db.threadPinDao().getAll()).hasSize(1)
+            assertThat(db.ruleDao().getBySource(RuleSources.USER)).hasSize(1)
+        }
+
+    @Test
     fun `export contains only user rules`() =
         runBlocking {
             db.ruleDao().insert(builtinRule())

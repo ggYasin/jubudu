@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Translation policy (see docs/translating.md).
+  Translation policy.
 
   MissingTranslation is deliberately a WARNING, not the default error.
   Community translations arrive incomplete and grow over several pull

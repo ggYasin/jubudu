@@ -18,7 +18,6 @@ import app.jubudu.ui.common.UiPrefs
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
-import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -60,8 +59,6 @@ class BackupWorker
         private val documentStoreFactory: BackupDocumentStore.Factory,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
-            deleteLegacyLocalBackups(applicationContext)
-
             val frequency = uiPrefs.backupFrequency.first()
             if (frequency == BackupFrequency.OFF) {
                 // The user turned automatic backups off: produce nothing and
@@ -113,11 +110,7 @@ class BackupWorker
             }
         }
 
-        /**
-         * Removes the exports previous app versions wrote to app-private
-         * internal and external storage - automatic backups now live only in
-         * the user-chosen directory.
-         */
+        /** Keeps the [KEEP_PER_KIND] newest automatic backups of each kind. */
         private fun pruneOldBackups(store: BackupDocumentStore) {
             val names = store.listFileNames()
             for (prefix in listOf(BackupFileNames.AUTO_MESSAGES_PREFIX, BackupFileNames.AUTO_SETTINGS_PREFIX)) {
@@ -129,23 +122,11 @@ class BackupWorker
             }
         }
 
-        private fun deleteLegacyLocalBackups(context: Context) {
-            val internalDir = File(context.filesDir, LEGACY_BACKUP_DIR)
-            File(internalDir, LEGACY_BACKUP_FILE_NAME).delete()
-            File(internalDir, "$LEGACY_BACKUP_FILE_NAME.tmp").delete()
-            context.getExternalFilesDir(LEGACY_BACKUP_DIR)?.let { legacyDir ->
-                File(legacyDir, LEGACY_BACKUP_FILE_NAME).delete()
-                File(legacyDir, "$LEGACY_BACKUP_FILE_NAME.tmp").delete()
-            }
-        }
-
         companion object {
             const val WORK_NAME = "periodic_backup"
 
             /** Automatic backups retained per kind after a successful run. */
             const val KEEP_PER_KIND = 3
-            const val LEGACY_BACKUP_DIR = "backups"
-            const val LEGACY_BACKUP_FILE_NAME = "jubudu-backup.json"
             private const val TAG = "BackupWorker"
 
             /** WEEKLY runs skip the export while the last one is younger than ~6.5 days. */

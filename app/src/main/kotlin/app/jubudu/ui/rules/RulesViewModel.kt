@@ -81,10 +81,6 @@ sealed interface RulesEvent {
         val json: String,
     ) : RulesEvent
 
-    data class ShareReady(
-        val json: String,
-    ) : RulesEvent
-
     data class ImportFinished(
         val success: Boolean,
     ) : RulesEvent
@@ -228,12 +224,6 @@ class RulesViewModel
         fun export() {
             viewModelScope.launch(ioDispatcher) {
                 events.emit(RulesEvent.ExportReady(ruleRepository.exportUserRules()))
-            }
-        }
-
-        fun shareWithDeveloper() {
-            viewModelScope.launch(ioDispatcher) {
-                events.emit(RulesEvent.ShareReady(ruleRepository.exportUserRules()))
             }
         }
 

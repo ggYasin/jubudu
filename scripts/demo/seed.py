@@ -18,7 +18,8 @@ against a real phone must be impossible, even deliberately.
 
 Idempotence: the SMS provider has no unique key, so re-running duplicates
 every row. For a clean slate use `--wipe --yes-i-know`, which clears the app
-(pm clear app.jubudu) and deletes all provider SMS rows first.
+(pm clear <package>) and deletes all provider SMS rows first. The package
+defaults to the debug build; change it with --package.
 
 Requires only python3 and adb. No other dependencies.
 """
@@ -31,7 +32,7 @@ import sys
 import time
 from pathlib import Path
 
-APP_PACKAGE = "app.jubudu"
+DEFAULT_PACKAGE = "app.jubudu.debug"
 DEFAULT_CORPUS = Path(__file__).resolve().parent / "messages.jsonl"
 
 
@@ -77,9 +78,9 @@ def load_corpus(path):
     return rows
 
 
-def wipe(serial):
-    print(f"[wipe] pm clear {APP_PACKAGE}")
-    adb(serial, "shell", "pm", "clear", APP_PACKAGE)
+def wipe(serial, package):
+    print(f"[wipe] pm clear {package}")
+    adb(serial, "shell", "pm", "clear", package)
     print("[wipe] deleting all rows from content://sms (needs root)")
     adb(serial, "root")
     time.sleep(2)  # adb restarts as root
@@ -128,6 +129,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--serial", default="emulator-5554",
                    help="emulator serial (default: emulator-5554)")
+    p.add_argument("--package", default=DEFAULT_PACKAGE,
+                   help=f"app package that --wipe clears (default: {DEFAULT_PACKAGE})")
     p.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS,
                    help="path to messages.jsonl")
     p.add_argument("--live", type=int, metavar="N", default=0,
@@ -150,7 +153,7 @@ def main():
         if not args.yes_i_know:
             sys.exit("--wipe destroys ALL SMS data on the emulator and "
                      "clears the app. Re-run with --yes-i-know to confirm.")
-        wipe(args.serial)
+        wipe(args.serial, args.package)
 
     if not args.live and not args.backfill:
         if args.wipe:

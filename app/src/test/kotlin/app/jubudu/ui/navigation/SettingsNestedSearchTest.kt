@@ -91,19 +91,19 @@ class SettingsNestedSearchTest {
 
     @Test
     fun `Star on GitHub is found inside the Support sub-screen and routes there with the row flashed`() {
-        // The new row lives on the Support (ex-Donate) sub-screen, so it is a
+        // The new row lives on the Support sub-screen, so it is a
         // NESTED hit: search must find it by title and by its section name,
         // attribute it to Support, and land on that sub-screen flashing it.
         val hits = search("star on github")
         assertThat(hits).containsExactly(SettingsItem.STAR_ON_GITHUB)
-        assertThat(hits.single().section).isEqualTo(SettingsSection.DONATE)
+        assertThat(hits.single().section).isEqualTo(SettingsSection.SUPPORT)
         assertThat(sectionTitle(hits.single().section)).isEqualTo("Support")
         assertThat(hits.single().nested).isTrue()
-        assertThat(search("support")).containsAtLeast(SettingsItem.UPI, SettingsItem.STAR_ON_GITHUB)
+        assertThat(search("support")).contains(SettingsItem.STAR_ON_GITHUB)
 
         val target = Routes.settingsPath(SettingsItem.STAR_ON_GITHUB).last()
         val (section, highlight) = parseSectionRoute(target)
-        assertThat(section).isEqualTo("DONATE")
+        assertThat(section).isEqualTo("SUPPORT")
         assertThat(highlight).isEqualTo("STAR_ON_GITHUB")
     }
 

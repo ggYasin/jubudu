@@ -209,8 +209,6 @@
     <string name="rules_new_rule">Nueva regla</string>
     <string name="rules_import">Importar reglas</string>
     <string name="rules_export">Exportar reglas</string>
-    <string name="rules_share">Compartir reglas con el desarrollador</string>
-    <string name="rules_share_subject">Contribución de reglas para Jubudu</string>
     <string name="rules_import_success">Reglas importadas</string>
     <string name="rules_import_failed">Ese archivo no es un documento de reglas válido</string>
     <string name="rule_wizard_title">Crear regla</string>
@@ -465,7 +463,7 @@
         <item quantity="other">%d reglas desactivadas no se pudieron leer y no se muestran</item>
     </plurals>
     <string name="settings_manage_rules">Gestionar reglas</string>
-    <string name="settings_manage_rules_summary">Ver, crear, importar, exportar y compartir reglas</string>
+    <string name="settings_manage_rules_summary">Ver, crear, importar y exportar reglas</string>
     <string name="settings_section_signature">Firma</string>
     <string name="settings_signature">Firma de SMS</string>
     <string name="settings_signature_disabled">Desactivada</string>
@@ -486,10 +484,6 @@
     <string name="settings_source_code">Código fuente</string>
     <string name="settings_source_code_summary">Ver el proyecto en GitHub</string>
     <string name="settings_section_support">Apoyo</string>
-    <string name="settings_donate_paypal">Paypal</string>
-    <string name="settings_donate_paypal_summary">Si la app le resulta útil, puede apoyarla a través de PayPal</string>
-    <string name="settings_donate_upi">UPI</string>
-    <string name="settings_donate_upi_summary">Apoye el desarrollo de la app con un pago por UPI</string>
     <string name="settings_star_on_github">Dar una estrella en GitHub</string>
     <string name="settings_star_on_github_summary">Es gratis y toma un segundo: las estrellas ayudan a que otras personas encuentren la app</string>
     <string name="settings_link_no_handler">No se encontró ninguna app para abrir este enlace</string>
@@ -531,7 +525,7 @@
     <string name="privacy_backups_title">Las copias de seguridad son suyas</string>
     <string name="privacy_backups_body">Las copias de seguridad son archivos locales simples guardados donde usted elija. Nunca se envían a ningún lugar automáticamente.</string>
     <string name="privacy_rules_title">Reglas transparentes</string>
-    <string name="privacy_rules_body">Cada regla de categorización es JSON legible que puede inspeccionar, editar, exportar y aportar a la comunidad. Compartir reglas con el desarrollador es siempre una acción explícita que usa su app de correo.</string>
+    <string name="privacy_rules_body">Cada regla de categorización es JSON legible que puede inspeccionar, editar, exportar y aportar a la comunidad.</string>
     <string name="licenses_app">Apache License 2.0: libre y de código abierto.</string>
     <string name="licenses_apache2">Apache License 2.0</string>
     <string name="perm_sms_body">Leer y recibir SMS para poder mostrar y categorizar los mensajes.</string>

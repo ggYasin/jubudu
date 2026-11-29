@@ -211,8 +211,6 @@
     <string name="rules_new_rule">Nowa reguła</string>
     <string name="rules_import">Importuj reguły</string>
     <string name="rules_export">Eksportuj reguły</string>
-    <string name="rules_share">Udostępnij reguły deweloperowi</string>
-    <string name="rules_share_subject">Zgłoszenie reguł Jubudu</string>
     <string name="rules_import_success">Reguły zaimportowano</string>
     <string name="rules_import_failed">Ten plik nie jest prawidłowym dokumentem reguł</string>
     <string name="rule_wizard_title">Utwórz regułę</string>
@@ -469,7 +467,7 @@
         <item quantity="other">Nie udało się odczytać %d wyłączonej reguły - nie jest pokazywana</item>
     </plurals>
     <string name="settings_manage_rules">Zarządzaj regułami</string>
-    <string name="settings_manage_rules_summary">Przeglądaj, twórz, importuj, eksportuj i udostępniaj reguły</string>
+    <string name="settings_manage_rules_summary">Przeglądaj, twórz, importuj i eksportuj reguły</string>
     <string name="settings_section_signature">Podpis</string>
     <string name="settings_signature">Podpis SMS</string>
     <string name="settings_signature_disabled">Wyłączone</string>
@@ -490,10 +488,6 @@
     <string name="settings_source_code">Kod źródłowy</string>
     <string name="settings_source_code_summary">Zobacz projekt na GitHubie</string>
     <string name="settings_section_support">Wsparcie</string>
-    <string name="settings_donate_paypal">Paypal</string>
-    <string name="settings_donate_paypal_summary">Jeśli aplikacja jest dla Ciebie przydatna, możesz ją wesprzeć przez PayPal</string>
-    <string name="settings_donate_upi">UPI</string>
-    <string name="settings_donate_upi_summary">Wesprzyj rozwój aplikacji płatnością UPI</string>
     <string name="settings_star_on_github">Gwiazdka na GitHubie</string>
     <string name="settings_star_on_github_summary">Za darmo i zajmuje sekundę - gwiazdki pomagają innym znaleźć aplikację</string>
     <string name="settings_link_no_handler">Nie znaleziono aplikacji do otwarcia tego linku</string>
@@ -535,7 +529,7 @@
     <string name="privacy_backups_title">Kopie zapasowe należą do Ciebie</string>
     <string name="privacy_backups_body">Kopie zapasowe to zwykłe pliki lokalne zapisywane tam, gdzie wybierzesz. Nigdy nie są nigdzie wysyłane automatycznie.</string>
     <string name="privacy_rules_title">Przejrzyste reguły</string>
-    <string name="privacy_rules_body">Każda reguła kategoryzacji to czytelny dla człowieka plik JSON, który możesz przejrzeć, edytować, wyeksportować i przekazać społeczności. Udostępnienie reguł deweloperowi jest zawsze Twoim wyraźnym działaniem i korzysta z Twojej aplikacji e-mail.</string>
+    <string name="privacy_rules_body">Każda reguła kategoryzacji to czytelny dla człowieka plik JSON, który możesz przejrzeć, edytować, wyeksportować i przekazać społeczności.</string>
     <string name="licenses_app">Licencja Apache 2.0 - wolne i otwarte oprogramowanie.</string>
     <string name="licenses_apache2">Licencja Apache 2.0</string>
     <string name="perm_sms_body">Odczyt i odbieranie SMS, aby wiadomości mogły być wyświetlane i kategoryzowane.</string>

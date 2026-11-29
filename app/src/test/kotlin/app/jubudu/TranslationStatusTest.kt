@@ -162,7 +162,7 @@ class TranslationStatusTest {
         if (rows.isEmpty()) {
             lines +=
                 "No translations yet - the app ships in English only, with $total translatable strings " +
-                "(each plural counted once). See [docs/translating.md](docs/translating.md) to add one."
+                "(each plural counted once)."
             return lines.joinToString("\n")
         }
         lines += "| Language | Code | Translated | Coverage |"

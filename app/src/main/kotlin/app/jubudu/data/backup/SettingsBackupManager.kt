@@ -316,7 +316,7 @@ class SettingsBackupManager(
             }
         val type = (document["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val settings = document["settings"] as? JsonObject
-        if (type != DOCUMENT_TYPE || settings == null) {
+        if (type !in IMPORTABLE_DOCUMENT_TYPES || settings == null) {
             throw IllegalArgumentException("Not a settings backup file")
         }
 
@@ -381,6 +381,15 @@ class SettingsBackupManager(
     companion object {
         /** Marker distinguishing settings backups from database backups. */
         const val DOCUMENT_TYPE = "jubudu-settings"
+
+        /**
+         * The marker upstream ClearSMS writes. Accepted on import only, so a
+         * user moving from ClearSMS can restore their settings; the document
+         * is otherwise identical. Exports always use [DOCUMENT_TYPE].
+         */
+        const val UPSTREAM_DOCUMENT_TYPE = "clearsms-settings"
+
+        private val IMPORTABLE_DOCUMENT_TYPES = setOf(DOCUMENT_TYPE, UPSTREAM_DOCUMENT_TYPE)
 
         /**
          * Current settings backup document format. 1 = preferences only

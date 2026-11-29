@@ -11,7 +11,7 @@ import org.junit.Test
 /**
  * Two guarantees in one:
  *
- * 1. The "share rules with developer" payload is structurally incapable of
+ * 1. The rule export payload is structurally incapable of
  *    carrying message content - [RuleDocument] has no field for message
  *    bodies, timestamps or senders' inbox data; only rule patterns.
  * 2. kotlinx.serialization round-trips the app's own @Serializable models -
@@ -54,7 +54,7 @@ class RuleSharePayloadTest {
     }
 
     @Test
-    fun `share payload has no fields that can carry message content`() {
+    fun `export payload has no fields that can carry message content`() {
         val fields =
             listOf(
                 RuleDocument::class.java,

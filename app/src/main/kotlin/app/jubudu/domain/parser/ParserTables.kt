@@ -8,7 +8,7 @@ import java.util.logging.Logger
 
 /**
  * Bundled lookup tables for the domain parsers, loaded once from classpath
- * resources compiled straight out of `rules/tables/` (see CONTRIBUTING.md).
+ * resources compiled straight out of `rules/tables/` (see docs/adding-rules.md).
  *
  * The tables are pure pattern CONTENT - merchant keywords, courier names,
  * biller sender ids - community-editable JSON. The algorithms that consume

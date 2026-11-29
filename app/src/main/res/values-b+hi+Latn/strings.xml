@@ -217,8 +217,6 @@
     <string name="rules_new_rule">Naya rule</string>
     <string name="rules_import">Rules import karein</string>
     <string name="rules_export">Rules export karein</string>
-    <string name="rules_share">Developer ke saath rules share karein</string>
-    <string name="rules_share_subject">Jubudu rules contribution</string>
     <string name="rules_import_success">Rules import ho gaye</string>
     <string name="rules_import_failed">Yeh file valid rules document nahi hai</string>
     <string name="rule_wizard_title">Rule banayein</string>
@@ -471,7 +469,7 @@
         <item quantity="other">%d disabled rules read nahi ho sake, isliye nahi dikhaye gaye</item>
     </plurals>
     <string name="settings_manage_rules">Rules manage karein</string>
-    <string name="settings_manage_rules_summary">Rules dekhein, banayein, import, export aur share karein</string>
+    <string name="settings_manage_rules_summary">Rules dekhein, banayein, import aur export karein</string>
     <string name="settings_section_signature">Signature</string>
     <string name="settings_signature">SMS signature</string>
     <string name="settings_signature_disabled">Disabled</string>
@@ -492,10 +490,6 @@
     <string name="settings_source_code">Source code</string>
     <string name="settings_source_code_summary">Project GitHub par dekhein</string>
     <string name="settings_section_support">Support</string>
-    <string name="settings_donate_paypal">Paypal</string>
-    <string name="settings_donate_paypal_summary">Agar app aapke kaam aata hai, to aap PayPal se support kar sakte hain</string>
-    <string name="settings_donate_upi">UPI</string>
-    <string name="settings_donate_upi_summary">UPI payment se app development ko support karein</string>
     <string name="settings_star_on_github">GitHub par star karein</string>
     <string name="settings_star_on_github_summary">Free hai aur ek second lagta hai - stars se doosre log app dhundh paate hain</string>
     <string name="settings_link_no_handler">Yeh link kholne ke liye koi app nahi mila</string>
@@ -537,7 +531,7 @@
     <string name="privacy_backups_title">Backup aapke hain</string>
     <string name="privacy_backups_body">Backup simple local file hain, jo aapki chuni jagah par save hoti hain. Yeh kabhi apne aap kahin nahi bheji jaati.</string>
     <string name="privacy_rules_title">Transparent rules</string>
-    <string name="privacy_rules_body">Har categorization rule human-readable JSON hai, jise aap dekh, edit, export aur community ko wapas contribute kar sakte hain. Developer ke saath rules share karna hamesha aapka explicit action hota hai, jo aapke email app se hota hai.</string>
+    <string name="privacy_rules_body">Har categorization rule human-readable JSON hai, jise aap dekh, edit, export aur community ko wapas contribute kar sakte hain.</string>
     <string name="licenses_app">Apache License 2.0 - free aur open source.</string>
     <string name="licenses_apache2">Apache License 2.0</string>
     <string name="perm_sms_body">SMS padhne aur receive karne ke liye, taaki message dikhaye aur categorize kiye ja sakein.</string>
