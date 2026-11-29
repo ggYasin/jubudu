@@ -200,6 +200,34 @@ public brand names.
 
 All of these are plain JSON with a bundled asset copy kept identical by a test.
 
+## The Persian (Iran) pack
+
+Spam families and verification-code word lists for Iranian messages are plain text, not JSON rules.
+
+- **Where:** `rules/iran/pack/` (`spam/` for the block families, protect classes, brands, link hosts and settings;
+  `codes/` for the code lists; `PACK` for the identity). `rules/iran/README.md` explains each file and the line
+  format; the full specification is the rules port specification (sections 1 and 2).
+- **The asset:** `scripts/build_iran_rules.py` compiles the folder into `app/src/main/assets/rules/iran/pack.json`
+  and runs the checks (format, duplicates, single everyday words in strong families, regex policy, header fields).
+  The pack never feeds `default_rules.json`.
+
+To add a phrase:
+
+1. Write it as it looks after normalisation: Persian yeh and keheh, ASCII digits, no ZWNJ (a space, or `~` where both
+   joined and split spellings occur), lower-case Latin letters. A space is one or more spaces, `~` an optional space,
+   `*` at the start or end lets the word continue, `{n}` is a digit run, `{gap}` up to 25 characters. No `( ) [ ] | \`:
+   phrases are not regular expressions.
+2. Put it in the file and section whose purpose matches. Prefer multi-word phrases; a single word in a strong (Spam)
+   family needs a `single=reviewed` section and a lab measurement in the pull request description.
+3. Rebuild and check: `python3 scripts/build_iran_rules.py` (rewrites the asset), then
+   `python3 scripts/build_iran_rules.py --check` (exit code 1 on a failed check or a stale asset; CI runs it).
+   Commit the data file and the regenerated asset together.
+4. Run the unit tests `app.jubudu.domain.iranrules.*`; they compile every pattern, compare the Kotlin phrase
+   compiler with the script's output and test spacing and word boundaries. The emulator workflow compiles every
+   pattern on Android, whose regex engine differs from the JVM (`docs/regex-facts.md`).
+
+---
+
 ## What is *not* data
 
 Some things deliberately stay in Kotlin, and a rule cannot change them: the

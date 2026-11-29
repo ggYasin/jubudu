@@ -42,6 +42,7 @@ import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeMessageRepository
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.FakeSmsGateway
+import app.jubudu.testing.GregorianCalendarProvider
 import app.jubudu.testing.ViewModelDatabaseFixture
 import app.jubudu.ui.common.ComposerHandOff
 import app.jubudu.ui.common.ComposerHandOffs
@@ -188,7 +189,15 @@ class ConversationViewModelDelayedSendTest {
                 settings,
                 OtpNotifier(context, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
                 MessageNotifier(context, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
-                TransactionNotifier(context, json, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
+                TransactionNotifier(
+                    context,
+                    json,
+                    resolver,
+                    iconFactory,
+                    NotificationSectionGate(settings),
+                    MutedSenderGate(settings),
+                    GregorianCalendarProvider,
+                ),
                 MutedSenderGate(settings),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
             )

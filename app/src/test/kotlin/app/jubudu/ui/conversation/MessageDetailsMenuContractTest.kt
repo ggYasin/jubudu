@@ -85,8 +85,8 @@ class MessageDetailsMenuContractTest {
         val dialog = source("ui/conversation/MessageDetailsDialog.kt")
         // A recorded acknowledgement is shown as the bare time, nothing appended.
         assertThat(dialog).contains("row.acknowledgedAtMs != null ->")
-        assertThat(dialog).contains("preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale)\n")
-        assertThat(dialog).doesNotContain("preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale) +")
+        assertThat(dialog).contains("preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale, calendar = calendar)\n")
+        assertThat(dialog).doesNotContain("preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale, calendar = calendar) +")
         // MMS can only ever render through the unsupported string.
         assertThat(dialog).containsMatch("""DeliveryKnowledge\.UNSUPPORTED_MMS ->\s*\{?\s*R\.string\.message_details_delivered_mms""")
     }

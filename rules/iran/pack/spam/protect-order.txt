@@ -1,0 +1,47 @@
+#! kind=protect level=hard purpose="order, delivery, booking, appointment status; v2 adds purchase receipts and points credited for an order"
+# Jubudu Persian (Iran) rules pack: protect class: orders, deliveries, bookings, receipts, points credited for a purchase.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+سفارش شما
+سفارشتان
+سفارش تان
+سفارشتون
+سفارشت
+شماره سفارش
+مرسوله
+کد تحویل
+تحویل پیک
+به پیک
+پیک سفارش
+در مسیر است
+آماده ارسال
+تحویل داده شد
+نوبت شما
+نوبت دارید
+کد رهگیری
+کد پیگیری
+#! section purpose="purchase receipts"
+رسید خرید
+رسید پرداخت
+خرید شما با موفقیت
+پرداخت شما با موفقیت
+با موفقیت پرداخت
+با تشکر از پرداخت
+پیش فاکتور
+فاکتور خرید
+بلیط شما
+بلیت شما
+رزرو شما
+#! section purpose="points credited for a purchase (transactional)"
+امتیاز{gap}به حساب{gap}اضافه شد
+بابت استفاده از سفارش
+#! section needs=amount reach=30 with="شماره مرجع,کد مرجع,شماره پیگیری,کد پیگیری,کد رهگیری,شماره رهگیری,شماره رسید,شماره تراکنش" purpose="v2.2: receipt or confirmation of a payment or donation the user made: a paid or received amount (an amount right after the cue) plus a receipt, tracking or reference cue anywhere in the message; protects before the charity family can hide it"
+واریز مبلغ
+پرداخت مبلغ
+دریافت مبلغ
+مبلغ پرداخت*
+مبلغ واریزی
+مبلغ دریافتی

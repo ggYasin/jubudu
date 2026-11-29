@@ -27,7 +27,8 @@ def build_command(serial, row, no_provider_write):
     """adb joins its arguments and the device shell splits them again, so the
     remote command is sent as ONE quoted string (a sender such as "Bank Shahr"
     must survive)."""
-    remote = ["am", "broadcast", "-a", ACTION,
+    # Explicit component: since Android 8 an implicit broadcast does not reach a manifest receiver.
+    remote = ["am", "broadcast", "-n", "app.jubudu.debug/app.jubudu.debug.InjectSmsReceiver", "-a", ACTION,
               "--es", "sender", row["sender"],
               "--es", "body_b64", base64.b64encode(row["body"].encode("utf-8")).decode("ascii")]
     if no_provider_write:

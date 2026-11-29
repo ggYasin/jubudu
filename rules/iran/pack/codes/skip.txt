@@ -1,0 +1,87 @@
+#! kind=skip max_unknown_words=3 max_unknown_words_before_colon=8 max_unknown_words_with_context=6 window=70 purpose="words allowed between a keyword and its code; up to max_unknown_words other words (brand names) are tolerated, more when the gap ends with a colon"
+# Jubudu Persian (Iran) rules pack: codes: filler words allowed between a keyword and its code; the header holds the gap limits.
+# Content: generic Persian SMS vocabulary and public facts about national companies only. No message text,
+# no names of private persons, no phone, account or reference numbers, no counts from anyone's inbox.
+# Format (rules/iran/README.md; rules-port-spec 1.2): line 1 is the #! header; "#! section" lines set keys
+# for the phrases below them; one phrase per line, optional " # note"; phrase syntax: space, ~, *, {n},
+# {gap}, ^, $. Phrases are literal Persian/ASCII text, never regular expressions.
+تایید
+تائید
+تاییدیه
+ورود
+شما
+یکبار
+یک
+بار
+مصرف
+یکبارمصرف
+پویا
+پویای
+فعالسازی
+فعال
+سازی
+عبور
+جدید
+موقت
+امنیتی
+اعتبارسنجی
+اعتبار
+سنجی
+احراز
+هویت
+شناسایی
+دسترسی
+به
+برای
+جهت
+در
+سامانه
+حساب
+کاربری
+اختصاصی
+پیامکی
+عضویت
+ثبت
+نام
+محرمانه
+برابر
+است
+با
+می
+باشد
+میباشد
+شماره
+موبایل
+تلفن
+همراه
+اپلیکیشن
+پنل
+و
+این
+پیام
+ارسالی
+زیر
+عدد
+رمز
+کد
+code
+is
+your
+verification
+login
+security
+the
+تعیین
+بازیابی
+تغییر
+عملیات
+را
+وارد
+نمایید
+کنید
+مورد
+نظر
+سایت
+از
+دریافت
+عبارت

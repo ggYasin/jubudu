@@ -8,6 +8,7 @@ import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +58,16 @@ class MutedSenderRoutingTest {
             settingsRepository = settings,
             otpNotifier = OtpNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
             messageNotifier = MessageNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
-            transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate),
+            transactionNotifier =
+                TransactionNotifier(
+                    context,
+                    json,
+                    rawResolver,
+                    iconFactory,
+                    sectionGate,
+                    mutedGate,
+                    GregorianCalendarProvider,
+                ),
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
         )
@@ -214,7 +224,8 @@ class MutedSenderRoutingTest {
             settings.setMutedSenders(setOf("TESTBK", "9876543210"))
             val messageNotifier = MessageNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate)
             val otpNotifier = OtpNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate)
-            val transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate)
+            val transactionNotifier =
+                TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate, GregorianCalendarProvider)
 
             messageNotifier.notify(message(20, "9876543210", Category.PERSONAL))
             otpNotifier.notify(

@@ -16,16 +16,18 @@ import androidx.core.content.ContextCompat
 import app.jubudu.ConversationDeepLink
 import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.StartDestination
+import app.jubudu.ui.common.AppCalendar
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -72,6 +74,8 @@ class TransactionNotifier
         private val iconFactory: SenderIconFactory,
         private val sectionGate: NotificationSectionGate,
         private val mutedSenderGate: MutedSenderGate,
+        /** Warm-cache read of the user's calendar for due dates (F13); waits for the first emission on a cold start. */
+        private val calendarStyleProvider: CalendarStyleProvider,
     ) {
         /**
          * Posts a parsed-transaction notification for [message].
@@ -95,7 +99,7 @@ class TransactionNotifier
             // is deliberate: false would let the router fall through to the
             // plain message notification, re-notifying a muted sender.
             if (!mutedSenderGate.allows(message.sender)) return true
-            val notification = buildNotification(message, selected) ?: return false
+            val notification = buildNotification(message, selected, calendarStyleProvider.current()) ?: return false
             try {
                 val manager = NotificationManagerCompat.from(context)
                 manager.notify(notificationId(message.id), notification)
@@ -113,6 +117,7 @@ class TransactionNotifier
         internal fun buildNotification(
             message: MessageEntity,
             selected: Set<NotificationAction>,
+            calendar: CalendarStyle,
         ): Notification? {
             val details = decodeDetails(message.extractedDataJson) ?: return null
             val content =
@@ -123,6 +128,7 @@ class TransactionNotifier
                     dueDateFormat = context.getString(R.string.transaction_bill_due),
                     minDueFormat = context.getString(R.string.transaction_bill_min_due),
                     requestLabel = context.getString(R.string.transaction_payment_request),
+                    calendar = calendar,
                 ) ?: return null
             Channels.ensureCreated(context)
 
@@ -291,6 +297,7 @@ class TransactionNotifier
                 dueDateFormat: String = "Due %s",
                 minDueFormat: String = "Min due %s",
                 requestLabel: String = "Payment request",
+                calendar: CalendarStyle,
             ): Content? {
                 // The details map holds the pipeline's OWN rendering of each
                 // figure (Double.toString(): "1299.0"), never the SMS text, so
@@ -352,7 +359,7 @@ class TransactionNotifier
                 val text =
                     if (billAmount != null) {
                         listOfNotNull(
-                            formatDueDate(details["due_date"])?.let { String.format(dueDateFormat, it) },
+                            formatDueDate(details["due_date"], calendar = calendar)?.let { String.format(dueDateFormat, it) },
                             details["merchant"] ?: details["label"],
                             details["account_last4"]?.let { String.format(accountFormat, it) },
                             details["bank"],
@@ -386,12 +393,11 @@ class TransactionNotifier
             internal fun formatDueDate(
                 iso: String?,
                 locale: Locale = Locale.getDefault(),
+                calendar: CalendarStyle,
             ): String? {
                 if (iso == null) return null
                 return try {
-                    LocalDate
-                        .parse(iso)
-                        .format(DateTimeFormatter.ofPattern("d MMM", locale))
+                    AppCalendar.dayMonth(LocalDate.parse(iso), calendar, locale)
                 } catch (_: Exception) {
                     null
                 }

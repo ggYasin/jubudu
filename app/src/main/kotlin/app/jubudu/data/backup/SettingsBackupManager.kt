@@ -177,6 +177,11 @@ internal object SettingsBackupCatalog {
             // text size exactly like the theme.
             SettingsBackupEntry.StringEntry("message_text_size"),
             SettingsBackupEntry.StringEntry("time_format"),
+            // Appearance (F13): calendar choice and its Shamsi display options.
+            SettingsBackupEntry.StringEntry("calendar_system"),
+            SettingsBackupEntry.BooleanEntry("date_tap_switches_calendar"),
+            SettingsBackupEntry.StringEntry("shamsi_month_names"),
+            SettingsBackupEntry.StringEntry("shamsi_digits"),
             // endregion
             // region Inbox
             SettingsBackupEntry.StringEntry("inbox_pill_order"),
