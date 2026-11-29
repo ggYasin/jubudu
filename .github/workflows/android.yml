@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, 'wo/**']
+    branches: [main]
     tags: ['v*']
   pull_request:
 
@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same ref cancels the older run.
+# A newer push to the same ref cancels the older run; tag runs (releases) are
+# never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   check:
@@ -114,8 +115,8 @@ jobs:
   release:
     name: Build release APKs
     needs: check
-    # Not for wo/** pushes or pull requests against other branches: release
-    # builds run on main, on v* tags and on pull requests against main.
+    # Not for pull requests against other branches: release builds run on main,
+    # on v* tags and on pull requests against main.
     if: >-
       github.ref == 'refs/heads/main' ||
       startsWith(github.ref, 'refs/tags/v') ||
