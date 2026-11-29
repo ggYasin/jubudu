@@ -1,5 +1,6 @@
 package app.jubudu.ui.restore
 
+import android.net.Uri
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,7 +38,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.net.Uri
 import app.jubudu.R
 import app.jubudu.data.backup.restore.RestoreMode
 import app.jubudu.data.backup.restore.RestoreReport
@@ -111,7 +111,11 @@ fun RestoreScreen(
                     Problems(phase.report)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(onClick = viewModel::reset) { Text(stringResource(R.string.restore_cancel)) }
-                        Button(onClick = viewModel::confirm, enabled = phase.report.toAdd + phase.report.scheduledRestored + phase.report.scheduledAsDraft > 0) {
+                        Button(
+                            onClick = viewModel::confirm,
+                            enabled =
+                                phase.report.toAdd + phase.report.scheduledRestored + phase.report.scheduledAsDraft > 0,
+                        ) {
                             Text(stringResource(R.string.restore_confirm))
                         }
                     }
@@ -136,7 +140,10 @@ fun RestoreScreen(
                         },
                     )
                     if (phase.total > 0) {
-                        LinearProgressIndicator(progress = { (phase.done.toFloat() / phase.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(
+                            progress = { (phase.done.toFloat() / phase.total).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     } else {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
@@ -177,9 +184,20 @@ private fun StartPart(
     Text(stringResource(R.string.restore_intro), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.restore_found_title), style = MaterialTheme.typography.titleMedium)
     when {
-        !state.hasFolder -> Text(stringResource(R.string.restore_no_folder), style = MaterialTheme.typography.bodySmall)
-        state.backups.isEmpty() && !state.listing -> Text(stringResource(R.string.restore_found_none), style = MaterialTheme.typography.bodySmall)
-        else -> state.backups.forEach { FoundRow(it, onPickFound) }
+        !state.hasFolder -> {
+            Text(stringResource(R.string.restore_no_folder), style = MaterialTheme.typography.bodySmall)
+        }
+
+        state.backups.isEmpty() && !state.listing -> {
+            Text(
+                stringResource(R.string.restore_found_none),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        else -> {
+            state.backups.forEach { FoundRow(it, onPickFound) }
+        }
     }
     Button(onClick = onPickFile) { Text(stringResource(R.string.restore_pick_file)) }
     Text(stringResource(R.string.restore_pick_extras_hint), style = MaterialTheme.typography.bodySmall)
@@ -205,7 +223,10 @@ private fun FoundRow(
     val details =
         buildList {
             found.count?.let { add(stringResource(R.string.restore_found_messages, it)) }
-            add(android.text.format.Formatter.formatShortFileSize(context, found.sizeBytes.coerceAtLeast(0L)))
+            add(
+                android.text.format.Formatter
+                    .formatShortFileSize(context, found.sizeBytes.coerceAtLeast(0L)),
+            )
             if (found.format == BackupFormat.JSON) add(stringResource(R.string.restore_found_old_format))
             if (found.hasExtras) add(stringResource(R.string.restore_found_with_extras))
         }.joinToString(" · ")

@@ -320,7 +320,9 @@ class XmlBackupRestorerTest {
     fun `a binned message in the app is not brought back by a restore`() =
         timed {
             val env = Env("bin")
-            env.db.messageDao().insert(existing(1, "deleted text", 1_700_000_001_000L, "+989000000001").copy(deletedAt = 1_700_000_900_000L))
+            env.db.messageDao().insert(
+                existing(1, "deleted text", 1_700_000_001_000L, "+989000000001").copy(deletedAt = 1_700_000_900_000L),
+            )
 
             val report = env.restorer.restore(source(xml(smsXml(1_700_000_001_000L, "+989000000001", "deleted text"))), now)
 
@@ -352,7 +354,13 @@ class XmlBackupRestorerTest {
             assertThat(first.scheduledAsDraft).isEqualTo(1)
             assertThat(scheduled.single().second).isEqualTo("later")
             val second = env.restorer.restore(source(xml(), extras), now)
-            val draftCount = (0L..5L).count { env.db.draftDao().forThread(it)?.text == "too late" }
+            val draftCount =
+                (0L..5L).count {
+                    env.db
+                        .draftDao()
+                        .forThread(it)
+                        ?.text == "too late"
+                }
             assertThat(draftCount).isEqualTo(1)
             // The mock scheduler wrote no row, so only the draft is seen as present on the second run.
             assertThat(second.scheduledAsDraft).isEqualTo(0)
@@ -382,7 +390,9 @@ class XmlBackupRestorerTest {
         timed {
             val env = Env("golden")
             val text =
-                checkNotNull(javaClass.classLoader).getResourceAsStream("backupxml/golden-original-style.xml")!!.readBytes()
+                checkNotNull(javaClass.classLoader)
+                    .getResourceAsStream("backupxml/golden-original-style.xml")!!
+                    .readBytes()
                     .toString(Charsets.UTF_8)
 
             val report = env.restorer.restore(source(text), now)
@@ -420,7 +430,9 @@ class XmlBackupRestorerTest {
             val id =
                 src.db.messageDao().insert(existing(7, "caption of the picture").copy(mmsStatus = MmsStatus.DOWNLOADED))
             val bytes = ByteArray(5000) { (it * 7).toByte() }
-            src.db.attachmentDao().insertAll(listOf(AttachmentEntity(messageId = id, mimeType = "image/jpeg", fileName = "0-photo.jpg", sizeBytes = 5000)))
+            src.db.attachmentDao().insertAll(
+                listOf(AttachmentEntity(messageId = id, mimeType = "image/jpeg", fileName = "0-photo.jpg", sizeBytes = 5000)),
+            )
             File(File(context.filesDir, "mms"), id.toString()).apply { mkdirs() }.let { File(it, "0-photo.jpg").writeBytes(bytes) }
             val store = MemoryBackupDocumentStore()
             XmlBackupExporter(src.db, AttachmentStore(context)).export(store, BackupOptions(nowMs = now))
@@ -436,7 +448,11 @@ class XmlBackupRestorerTest {
             assertThat(report.mmsAdded).isEqualTo(1)
             assertThat(again.added).isEqualTo(0)
             val row = rows(dst).single()
-            val att = dst.db.attachmentDao().forMessage(row.id).single()
+            val att =
+                dst.db
+                    .attachmentDao()
+                    .forMessage(row.id)
+                    .single()
             assertThat(att.sizeBytes).isEqualTo(5000L)
             assertThat(AttachmentStore(context).fileFor(row.id, att.fileName).readBytes()).isEqualTo(bytes)
         }

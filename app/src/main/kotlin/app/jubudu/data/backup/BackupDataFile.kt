@@ -78,6 +78,7 @@ class BackupDataFile
             nowMs: Long = System.currentTimeMillis(),
         ) {
             val messages = database.messageDao()
+
             suspend fun keyOf(id: Long): String? = messages.getById(id)?.let { ExtrasKey.forSms(it.timestamp, it.sender, it.body) }
             val doc =
                 DataFileDocument(
@@ -94,7 +95,11 @@ class BackupDataFile
         @OptIn(ExperimentalSerializationApi::class)
         fun read(input: InputStream): DataFileDocument? =
             try {
-                json.decodeFromStream(DataFileDocument.serializer(), input).takeIf { it.format == DataFileDocument.FORMAT && it.version <= 1 }
+                json
+                    .decodeFromStream(
+                        DataFileDocument.serializer(),
+                        input,
+                    ).takeIf { it.format == DataFileDocument.FORMAT && it.version <= 1 }
             } catch (e: Exception) {
                 null
             }

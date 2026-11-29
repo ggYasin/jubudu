@@ -132,13 +132,37 @@ class XmlBackupRestorer
             val problems = ArrayList<String>()
 
             fun problem(text: String) {
-                if (problems.size < MAX_PROBLEMS) problems += text else if (problems.size == MAX_PROBLEMS) problems += "more problems not listed"
+                if (problems.size <
+                    MAX_PROBLEMS
+                ) {
+                    problems += text
+                } else if (problems.size == MAX_PROBLEMS) {
+                    problems += "more problems not listed"
+                }
             }
 
             fun snapshot() =
                 RestoreReport(
-                    dryRun, mode, inFile, alreadyPresent, toAdd, added, smsAdded, mmsAdded, phone, drafts, withProblems, blocked,
-                    extras, scheduled, scheduledDraft, scheduledPresent, attachmentsLost, hadExtras, truncated, cancelled,
+                    dryRun,
+                    mode,
+                    inFile,
+                    alreadyPresent,
+                    toAdd,
+                    added,
+                    smsAdded,
+                    mmsAdded,
+                    phone,
+                    drafts,
+                    withProblems,
+                    blocked,
+                    extras,
+                    scheduled,
+                    scheduledDraft,
+                    scheduledPresent,
+                    attachmentsLost,
+                    hadExtras,
+                    truncated,
+                    cancelled,
                     problems.toList(),
                     dataInFile = dataInFile,
                     dataAccounts = dataAccounts,
@@ -617,11 +641,16 @@ class XmlBackupRestorer
                             database.draftDao().upsert(DraftEntity(thread, s.body, nowMs))
                             tally.scheduledDraft++
                         }
-                        current.text == s.body -> tally.scheduledPresent++
-                        else ->
+
+                        current.text == s.body -> {
+                            tally.scheduledPresent++
+                        }
+
+                        else -> {
                             tally.problem(
                                 "a scheduled message to ${s.sender} (time passed) was not restored: the chat has a draft. Its text: ${s.body}",
                             )
+                        }
                     }
                 }
             }
