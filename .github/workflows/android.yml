@@ -2,10 +2,14 @@ name: Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'wo/**']
     tags: ['v*']
   pull_request:
-    branches: [main]
+
+# A newer push to the same ref cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -43,9 +47,74 @@ jobs:
             app/build/reports/
           retention-days: 7
 
+  debug-apk:
+    name: Build debug APK
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      # True only when all four debug signing secrets are configured. Without
+      # them the build uses the default debug key of the runner.
+      HAS_DEBUG_SECRETS: >-
+        ${{
+          secrets.DEBUG_KEYSTORE_BASE64 != '' &&
+          secrets.DEBUG_KEYSTORE_PASSWORD != '' &&
+          secrets.DEBUG_KEY_ALIAS != '' &&
+          secrets.DEBUG_KEY_PASSWORD != ''
+        }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Decode debug keystore
+        if: env.HAS_DEBUG_SECRETS == 'true'
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+
+      - name: Assemble debug APK
+        env:
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
+        run: |
+          if [ "$HAS_DEBUG_SECRETS" = "true" ]; then
+            export DEBUG_KEYSTORE_FILE="$RUNNER_TEMP/debug.keystore"
+          fi
+          ./gradlew assembleDebug
+
+      # Non-blocking for now: assets/sender_ids.db is still packaged and is
+      # removed by a later work order. Delete continue-on-error then.
+      - name: Check APK contents
+        continue-on-error: true
+        run: bash scripts/ci/check_apk_contents.sh app/build/outputs/apk/debug/Jubudu-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: jubudu-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     name: Build release APKs
     needs: check
+    # Not for wo/** pushes or pull requests against other branches: release
+    # builds run on main, on v* tags and on pull requests against main.
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     # Creating a GitHub Release writes to the repository, which the default
     # GITHUB_TOKEN cannot do (workflow tokens are read-only by default).
@@ -78,7 +147,9 @@ jobs:
 
       - name: Decode release keystore
         if: env.HAS_SIGNING_SECRETS == 'true'
-        run: printf '%s' "${{ secrets.SIGNING_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
 
       - name: Assemble release APKs
         env:
@@ -103,15 +174,12 @@ jobs:
       - name: Upload release APKs
         uses: actions/upload-artifact@v7
         with:
-          name: clearsms-release
-          path: app/build/outputs/apk/release/*.apk
+          name: jubudu-release
+          path: app/build/outputs/apk/release/Jubudu.apk
+          if-no-files-found: error
 
-      # Sender logo artwork is bundled in the APK's assets (committed under
-      # app/src/main/assets/logos/, regenerated via
-      # scripts/build_logo_pack.py --bundle), so releases no longer build
-      # or attach a separate logo-pack zip.
-      # The release body is the SAME user-facing changelog F-Droid shows, so
-      # the two never tell different stories. A missing file cannot break the
+      # The release body is the user-facing changelog for this versionCode.
+      # A missing file cannot break the
       # release: the step writes a minimal stand-in instead of failing, and
       # GitHub's generated commit list is appended either way.
       - name: Prepare release notes
@@ -131,41 +199,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: app/build/outputs/apk/release/Jubudu.apk
           body_path: release-notes.md
           generate_release_notes: true
-
-  # Redeploys the website so its Download buttons point at the APK just
-  # published by the `release` job above. A release created with GITHUB_TOKEN
-  # starts no other workflow's `release` event, but a workflow_dispatch does.
-  # Its own job, so the third-party release action above never holds
-  # `actions: write`.
-  redeploy-site:
-    name: Redeploy website
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      # The REST call needs only `actions: write` (the job has nothing else).
-      # It passes the tag, so the deploy waits for GitHub to list this release
-      # as the latest. curl retries only transient failures (timeouts, 408,
-      # 429, 5xx); a refused call fails the job, which leaves the release as
-      # published: run "Deploy website" by hand then (the daily run also
-      # catches up).
-      - name: Start the Deploy website workflow on main
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          jq -n --arg tag "$TAG" '{ref: "main", inputs: {tag: $tag}}' > dispatch.json
-          curl -sS --fail-with-body --retry 3 -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/dispatches" \
-            --data-binary @dispatch.json
-          echo "Started Deploy website on main for $TAG." >> "$GITHUB_STEP_SUMMARY"
