@@ -180,7 +180,13 @@ class FinanceSummaryBannerTest {
             val today = java.time.LocalDate.now(zone)
             val jalaliDay = Jalali.fromGregorian(today).day
             val firstOfMonth = today.minusDays(jalaliDay - 1L)
-            fun noon(date: java.time.LocalDate) = date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+
+            fun noon(date: java.time.LocalDate) =
+                date
+                    .atTime(12, 0)
+                    .atZone(zone)
+                    .toInstant()
+                    .toEpochMilli()
             finance.transactions.value =
                 listOf(
                     tx(1, 100.0, TransactionType.DEBIT, noon(firstOfMonth)),

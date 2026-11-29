@@ -176,7 +176,10 @@ class AppCalendarTest {
 
     // Time zone and midnight (the device zone decides the day, with zone rules).
 
-    private fun instant(iso: String): Long = java.time.Instant.parse(iso).toEpochMilli()
+    private fun instant(iso: String): Long =
+        java.time.Instant
+            .parse(iso)
+            .toEpochMilli()
 
     @Test
     fun `23-30 on the last day of Esfand stays in Esfand and the next half hour is Farvardin`() {

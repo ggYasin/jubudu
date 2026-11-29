@@ -6,11 +6,11 @@ import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import app.jubudu.ui.components.BrandCategory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -109,7 +109,7 @@ class NotifierLargeIconTest {
                 iconFactory,
                 NotificationSectionGate(FakeSettingsRepository()),
                 MutedSenderGate(FakeSettingsRepository()),
-                CalendarStyleProvider { CalendarStyle() },
+                GregorianCalendarProvider,
             ).buildNotification(
                 message.copy(extractedDataJson = """{"amount":"500.0","type":"debit","bank":"HDFC Bank"}"""),
                 MessageNotifier.DEFAULT_SELECTED,

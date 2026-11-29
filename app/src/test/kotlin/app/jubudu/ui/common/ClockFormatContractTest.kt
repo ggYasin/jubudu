@@ -157,8 +157,9 @@ class ClockFormatContractTest {
         assertThat(Regex("""val is24Hour = rememberIs24Hour\(\)""").findAll(conversation).count()).isEqualTo(2)
         // The remembered label is keyed on the flag, so a change repaints it.
         assertThat(
-            Regex("""remember\(item\.id, locale, is24Hour, calendar\) \{\s*MessageMetadata\.timestampLabel\(item\.timestamp, is24Hour, locale = locale, calendar = calendar\)""")
-                .containsMatchIn(conversation),
+            Regex(
+                """remember\(item\.id, locale, is24Hour, calendar\) \{\s*MessageMetadata\.timestampLabel\(item\.timestamp, is24Hour, locale = locale, calendar = calendar\)""",
+            ).containsMatchIn(conversation),
         ).isTrue()
         assertThat(source("ui/conversation/MessageDetailsDialog.kt")).contains("val is24Hour = rememberIs24Hour()")
         assertThat(source("ui/components/ScheduleTimePicker.kt")).contains("rememberTimePickerState(is24Hour = rememberIs24Hour())")

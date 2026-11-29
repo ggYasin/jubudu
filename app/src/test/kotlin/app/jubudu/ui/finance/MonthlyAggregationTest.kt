@@ -60,7 +60,13 @@ class MonthlyAggregationTest {
                 tx(2026, 6, 30, 999.0, TransactionType.DEBIT),
             )
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 2, endMonth = YearMonth.of(2026, 7), zone = zone, calendar = CalendarStyle())
+            MonthlyAggregation.lastMonths(
+                transactions,
+                months = 2,
+                endMonth = YearMonth.of(2026, 7),
+                zone = zone,
+                calendar = CalendarStyle(),
+            )
         val june = result[0]
         val july = result[1]
         assertThat(june.debits).isEqualTo(999.0)
@@ -73,7 +79,13 @@ class MonthlyAggregationTest {
     fun `transactions outside the window are ignored`() {
         val transactions = listOf(tx(2025, 1, 1, 100.0, TransactionType.DEBIT))
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 6, endMonth = YearMonth.of(2026, 7), zone = zone, calendar = CalendarStyle())
+            MonthlyAggregation.lastMonths(
+                transactions,
+                months = 6,
+                endMonth = YearMonth.of(2026, 7),
+                zone = zone,
+                calendar = CalendarStyle(),
+            )
         assertThat(result.sumOf { it.debits }).isEqualTo(0.0)
     }
 

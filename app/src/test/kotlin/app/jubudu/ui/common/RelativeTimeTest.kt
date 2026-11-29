@@ -26,13 +26,34 @@ class RelativeTimeTest {
     private val now = ms(2026, 7, 27, 15, 30)
 
     /** What `RelativeTime.Strings.from(context, timeFormat)` resolves to on an English 24-hour device. */
-    private val english = RelativeTime.Strings(today = "Today", yesterday = "Yesterday", locale = Locale.ENGLISH, is24Hour = true, calendar = CalendarStyle())
+    private val english =
+        RelativeTime.Strings(
+            today = "Today",
+            yesterday = "Yesterday",
+            locale = Locale.ENGLISH,
+            is24Hour = true,
+            calendar = CalendarStyle(),
+        )
 
     /** The same device with the clock resolved to 12-hour (phone setting or the app's own preference). */
-    private val english12 = RelativeTime.Strings(today = "Today", yesterday = "Yesterday", locale = Locale.ENGLISH, is24Hour = false, calendar = CalendarStyle())
+    private val english12 =
+        RelativeTime.Strings(
+            today = "Today",
+            yesterday = "Yesterday",
+            locale = Locale.ENGLISH,
+            is24Hour = false,
+            calendar = CalendarStyle(),
+        )
 
     /** The Hindi resources, with the Hindi locale for day and month names. */
-    private val hindi = RelativeTime.Strings(today = "आज", yesterday = "कल", locale = Locale.forLanguageTag("hi-IN"), is24Hour = true, calendar = CalendarStyle())
+    private val hindi =
+        RelativeTime.Strings(
+            today = "आज",
+            yesterday = "कल",
+            locale = Locale.forLanguageTag("hi-IN"),
+            is24Hour = true,
+            calendar = CalendarStyle(),
+        )
 
     @Test
     fun `same day shows time`() {

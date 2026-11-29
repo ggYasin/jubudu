@@ -122,6 +122,12 @@ class CalendarSwitchTapTest {
     @Test
     fun `with the tap switch off there is no custom action`() {
         setContent(tapEnabled = false)
-        assertThat(compose.onNodeWithTag("bubble").fetchSemanticsNode().config.contains(SemanticsActions.CustomActions)).isFalse()
+        assertThat(
+            compose
+                .onNodeWithTag("bubble")
+                .fetchSemanticsNode()
+                .config
+                .contains(SemanticsActions.CustomActions),
+        ).isFalse()
     }
 }

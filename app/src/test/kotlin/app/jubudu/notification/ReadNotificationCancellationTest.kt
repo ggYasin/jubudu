@@ -13,14 +13,13 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -72,7 +71,7 @@ class ReadNotificationCancellationTest {
             iconFactory,
             NotificationSectionGate(FakeSettingsRepository()),
             MutedSenderGate(FakeSettingsRepository()),
-            CalendarStyleProvider { CalendarStyle() },
+            GregorianCalendarProvider,
         )
     private val messageNotifier =
         MessageNotifier(

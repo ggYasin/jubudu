@@ -63,7 +63,13 @@ class MonthlyBucketingYearBoundaryTest {
                 tx(2026, 1, 1, 5_000.0, TransactionType.CREDIT),
             )
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 3, endMonth = YearMonth.of(2026, 2), zone = zone, calendar = CalendarStyle())
+            MonthlyAggregation.lastMonths(
+                transactions,
+                months = 3,
+                endMonth = YearMonth.of(2026, 2),
+                zone = zone,
+                calendar = CalendarStyle(),
+            )
         val december = result.first { it.month == YearMonth.of(2025, 12) }
         val january = result.first { it.month == YearMonth.of(2026, 1) }
         assertThat(december.debits).isEqualTo(800.0)

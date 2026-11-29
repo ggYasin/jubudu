@@ -12,8 +12,6 @@ import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.mms.AttachmentStore
@@ -43,6 +41,7 @@ import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeMessageRepository
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.FakeSmsGateway
+import app.jubudu.testing.GregorianCalendarProvider
 import app.jubudu.testing.ViewModelDatabaseFixture
 import app.jubudu.ui.common.ComposerHandOffs
 import app.jubudu.ui.common.ScheduleTipGate
@@ -196,7 +195,7 @@ class ConversationViewModelScheduleTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
-                    CalendarStyleProvider { CalendarStyle() },
+                    GregorianCalendarProvider,
                 ),
                 MutedSenderGate(FakeSettingsRepository()),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),

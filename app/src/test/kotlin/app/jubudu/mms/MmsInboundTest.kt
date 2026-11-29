@@ -12,8 +12,6 @@ import app.jubudu.data.db.MmsStatus
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -27,6 +25,7 @@ import app.jubudu.notification.OtpNotifier
 import app.jubudu.notification.SenderIconFactory
 import app.jubudu.notification.TransactionNotifier
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +144,7 @@ class MmsInboundTest {
                         iconFactory,
                         NotificationSectionGate(FakeSettingsRepository()),
                         MutedSenderGate(FakeSettingsRepository()),
-                        CalendarStyleProvider { CalendarStyle() },
+                        GregorianCalendarProvider,
                     ),
                 mutedSenderGate = MutedSenderGate(FakeSettingsRepository()),
                 applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),

@@ -6,11 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.notification.TransactionNotifier.Content
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
 import org.junit.Test
@@ -41,7 +41,7 @@ class TransactionNotifierCustomViewTest {
             SenderIconFactory(context),
             NotificationSectionGate(FakeSettingsRepository()),
             MutedSenderGate(FakeSettingsRepository()),
-            CalendarStyleProvider { CalendarStyle() },
+            GregorianCalendarProvider,
         )
 
     private fun message(extracted: String) =

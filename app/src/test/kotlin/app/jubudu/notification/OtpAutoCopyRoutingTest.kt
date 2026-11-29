@@ -5,11 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +60,16 @@ class OtpAutoCopyRoutingTest {
             settingsRepository = settings,
             otpNotifier = OtpNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
             messageNotifier = MessageNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
-            transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate, CalendarStyleProvider { CalendarStyle() }),
+            transactionNotifier =
+                TransactionNotifier(
+                    context,
+                    json,
+                    rawResolver,
+                    iconFactory,
+                    sectionGate,
+                    mutedGate,
+                    GregorianCalendarProvider,
+                ),
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
         )

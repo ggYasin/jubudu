@@ -102,6 +102,8 @@ class BillNotificationContentTest {
         assertThat(TransactionNotifier.formatDueDate("03-Jul-26", calendar = CalendarStyle())).isNull()
         assertThat(TransactionNotifier.formatDueDate("2026-07-03", Locale.ENGLISH, calendar = CalendarStyle())).isEqualTo("3 Jul")
         // Notification text follows the app language: the month name is the locale's.
-        assertThat(TransactionNotifier.formatDueDate("2026-07-03", Locale.forLanguageTag("hi-IN"), calendar = CalendarStyle())).containsMatch("[\\u0900-\\u097F]")
+        assertThat(
+            TransactionNotifier.formatDueDate("2026-07-03", Locale.forLanguageTag("hi-IN"), calendar = CalendarStyle()),
+        ).containsMatch("[\\u0900-\\u097F]")
     }
 }

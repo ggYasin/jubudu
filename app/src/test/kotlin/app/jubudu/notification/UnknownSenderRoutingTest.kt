@@ -4,13 +4,12 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.SubCategory
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +52,15 @@ class UnknownSenderRoutingTest {
     private val messageNotifier = MessageNotifier(context, rawResolver, iconFactory, gate, mutedGate)
     private val otpNotifier = OtpNotifier(context, rawResolver, iconFactory, gate, mutedGate)
     private val transactionNotifier =
-        TransactionNotifier(context, Json { ignoreUnknownKeys = true }, rawResolver, iconFactory, gate, mutedGate, CalendarStyleProvider { CalendarStyle() })
+        TransactionNotifier(
+            context,
+            Json { ignoreUnknownKeys = true },
+            rawResolver,
+            iconFactory,
+            gate,
+            mutedGate,
+            GregorianCalendarProvider,
+        )
 
     private val router =
         IncomingMessageRouter(
