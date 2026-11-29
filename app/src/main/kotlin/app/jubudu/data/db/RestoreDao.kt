@@ -55,6 +55,10 @@ interface RestoreDao {
         limit: Int,
     ): List<MmsIndexRow>
 
+    /** Messages with exactly this time, to find the row a data-file item belongs to. */
+    @Query("SELECT id, timestamp, sender, body FROM messages WHERE timestamp = :timestamp")
+    suspend fun messagesAtTimestamp(timestamp: Long): List<SmsIndexRow>
+
     /** Smallest stored `systemSmsId` (restored rows of a non-default phone count down below zero). */
     @Query("SELECT MIN(systemSmsId) FROM messages")
     suspend fun minSystemSmsId(): Long?

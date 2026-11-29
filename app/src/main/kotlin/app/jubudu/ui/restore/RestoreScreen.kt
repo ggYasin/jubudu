@@ -266,6 +266,9 @@ private fun DonePart(
     if (r.scheduledRestored + r.scheduledAsDraft > 0) {
         Text(stringResource(R.string.restore_count_scheduled, r.scheduledRestored + r.scheduledAsDraft, r.scheduledAsDraft))
     }
+    if (r.dataInFile > 0) {
+        Text(stringResource(R.string.restore_done_data, r.dataAccounts, r.dataTransactions, r.dataReminders, r.dataPins))
+    }
     Problems(r)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onAgain) { Text(stringResource(R.string.restore_again)) }

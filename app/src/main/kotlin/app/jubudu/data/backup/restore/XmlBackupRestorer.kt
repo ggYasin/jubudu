@@ -3,6 +3,7 @@ package app.jubudu.data.backup.restore
 import android.content.Context
 import android.net.Uri
 import android.provider.Telephony
+import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.xml.BackupXmlMapping
 import app.jubudu.data.backup.xml.DuplicateDetection
 import app.jubudu.data.backup.xml.ExtrasIndex
@@ -82,6 +83,7 @@ class XmlBackupRestorer
         private val telephonyWriter: TelephonyWriter,
         private val attachmentStore: AttachmentStore,
         private val scheduleSink: RestoreScheduleSink,
+        private val dataFile: BackupDataFile,
     ) {
         /** The mode a run started now would use. */
         fun currentMode(): RestoreMode =
@@ -120,6 +122,11 @@ class XmlBackupRestorer
             var scheduledPresent = 0
             var attachmentsLost = 0
             var hadExtras = false
+            var dataInFile = 0
+            var dataAccounts = 0
+            var dataTransactions = 0
+            var dataReminders = 0
+            var dataPins = 0
             var truncated = false
             var cancelled = false
             val problems = ArrayList<String>()
@@ -133,6 +140,11 @@ class XmlBackupRestorer
                     dryRun, mode, inFile, alreadyPresent, toAdd, added, smsAdded, mmsAdded, phone, drafts, withProblems, blocked,
                     extras, scheduled, scheduledDraft, scheduledPresent, attachmentsLost, hadExtras, truncated, cancelled,
                     problems.toList(),
+                    dataInFile = dataInFile,
+                    dataAccounts = dataAccounts,
+                    dataTransactions = dataTransactions,
+                    dataReminders = dataReminders,
+                    dataPins = dataPins,
                 )
         }
 
@@ -258,6 +270,7 @@ class XmlBackupRestorer
                         tally.problem("the file says $total records, ${reader.recordCount} were found")
                     }
                     if (extrasIndex != null) restoreScheduled(extrasIndex, nowMs, tally)
+                    source.openData?.let { restoreData(it, tally) }
                     progress()
                     Diag.i(
                         TAG,
@@ -538,6 +551,33 @@ class XmlBackupRestorer
             }
             applyExtras(entity.id, m, e, nowMs, tally)
             return syntheticId - 1
+        }
+
+        // endregion
+
+        // region data file
+
+        private suspend fun restoreData(
+            open: () -> java.io.InputStream,
+            tally: Tally,
+        ) {
+            val doc =
+                try {
+                    open().use { dataFile.read(it) }
+                } catch (e: IOException) {
+                    null
+                }
+            if (doc == null) {
+                tally.problem("the data file (accounts, transactions, reminders, pinned chats) could not be read")
+                return
+            }
+            tally.dataInFile = dataFile.countOf(doc)
+            if (tally.dryRun) return
+            val r = dataFile.restore(doc)
+            tally.dataAccounts = r.accounts
+            tally.dataTransactions = r.transactions
+            tally.dataReminders = r.reminders
+            tally.dataPins = r.pins
         }
 
         // endregion

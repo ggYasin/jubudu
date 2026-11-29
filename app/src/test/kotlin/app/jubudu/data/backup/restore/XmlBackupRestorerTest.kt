@@ -5,22 +5,30 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.BackupOptions
 import app.jubudu.data.backup.XmlBackupExporter
 import app.jubudu.data.backup.xml.ExtrasKey
 import app.jubudu.data.backup.xml.JubuduExtrasWriter
 import app.jubudu.data.backup.xml.MessageExtras
 import app.jubudu.data.backup.xml.ScheduledExtra
+import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.data.db.ReminderEntity
+import app.jubudu.data.db.ThreadPinEntity
+import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.domain.categorizer.MessageCategorizer
+import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.ReminderType
+import app.jubudu.domain.model.TransactionType
 import app.jubudu.mms.AttachmentStore
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.MemoryBackupDocumentStore
@@ -94,10 +102,12 @@ class XmlBackupRestorerTest {
                 repository,
                 TelephonyWriter(context),
                 AttachmentStore(context),
-            ) { dest, body, _, at ->
-                scheduled += Triple(dest, body, at)
-                1L
-            }
+                { dest, body, _, at ->
+                    scheduled += Triple(dest, body, at)
+                    1L
+                },
+                BackupDataFile(db, json),
+            )
     }
 
     @Before
@@ -446,6 +456,55 @@ class XmlBackupRestorerTest {
 
             assertThat(rows(dst)).hasSize(40)
             assertThat(fingerprint(rows(dst))).isEqualTo(fingerprint(rows(src)))
+        }
+
+    @Test
+    fun `the data file brings back accounts, pins, a transaction and a reminder once`() =
+        timed {
+            val src = Env("data-src")
+            val msgId = src.db.messageDao().insert(existing(3, "invented statement text", 1_700_000_003_000L, "+989000000003"))
+            src.db.accountDao().insert(
+                AccountEntity(accountNumber = "1234", bankName = "Bank Example", type = AccountType.SAVINGS, lastUpdated = now),
+            )
+            src.db.transactionDao().insert(
+                TransactionEntity(
+                    amount = 50.0,
+                    type = TransactionType.DEBIT,
+                    accountNumber = "1234",
+                    bankName = "Bank Example",
+                    timestamp = 1_700_000_003_000L,
+                    rawSmsId = msgId,
+                ),
+            )
+            src.db.reminderDao().insert(ReminderEntity(type = ReminderType.OTHER, dueDate = now, rawSmsId = msgId, createdAt = now))
+            src.db.threadPinDao().upsertAll(listOf(ThreadPinEntity("n3", now)))
+            val store = MemoryBackupDocumentStore()
+            XmlBackupExporter(src.db, AttachmentStore(context)).export(store, BackupOptions(nowMs = now))
+            val xmlName = store.listFileNames().single { it.endsWith(".xml") }
+            val dataName = "jubudu-data-test.json"
+            store.openForWrite(dataName, "application/json")!!.use { BackupDataFile(src.db, json).write(it, now) }
+
+            val dst = Env("data-dst")
+            val rs =
+                RestoreSource(
+                    "t",
+                    { store.openForRead(xmlName)!! },
+                    null,
+                    { store.openForRead(store.listFileNames().single { it.startsWith("jubudu-data") })!! },
+                )
+            val dry = dst.restorer.dryRun(rs)
+            val first = dst.restorer.restore(rs, now)
+            val again = dst.restorer.restore(rs, now)
+
+            assertThat(dry.dataInFile).isEqualTo(4)
+            assertThat(first.dataAccounts).isEqualTo(1)
+            assertThat(first.dataTransactions).isEqualTo(1)
+            assertThat(first.dataReminders).isEqualTo(1)
+            assertThat(first.dataPins).isEqualTo(1)
+            val newId = rows(dst).single().id
+            assertThat(dst.db.transactionDao().findByRawSmsId(newId)).isNotNull()
+            assertThat(again.dataAccounts + again.dataTransactions + again.dataReminders + again.dataPins).isEqualTo(0)
+            assertThat(dst.db.transactionDao().getAll()).hasSize(1)
         }
 
     @Test

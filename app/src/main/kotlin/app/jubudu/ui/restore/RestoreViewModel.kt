@@ -47,6 +47,8 @@ data class FoundBackup(
     /** Messages the file says it holds; null for the old format or when unreadable. */
     val count: Int?,
     val hasExtras: Boolean,
+    /** The `jubudu-data` file of the same backup is in the folder. */
+    val hasData: Boolean = false,
 )
 
 /** What the user picked to restore. */
@@ -55,6 +57,7 @@ class RestorePick(
     val format: BackupFormat,
     val openMain: () -> InputStream?,
     val openExtras: (() -> InputStream)?,
+    val openData: (() -> InputStream)? = null,
 )
 
 sealed interface RestorePhase {
@@ -172,6 +175,7 @@ class RestoreViewModel
                         sizeBytes = store.sizeOf(name),
                         count = count,
                         hasExtras = xmlBase != null && BackupFileNames.extrasFile(xmlBase) in names,
+                        hasData = xmlBase != null && BackupFileNames.dataFor(name) in names,
                     )
             }
             return out.sortedByDescending { it.fileName }
@@ -189,6 +193,10 @@ class RestoreViewModel
                         format = found.format,
                         openMain = { store.openForRead(found.fileName) },
                         openExtras = extrasName?.let { n -> { requireNotNull(store.openForRead(n)) } },
+                        openData =
+                            BackupFileNames.dataFor(found.fileName).takeIf { found.hasData }?.let { n ->
+                                { requireNotNull(store.openForRead(n)) }
+                            },
                     ),
                 )
             }
@@ -308,6 +316,7 @@ class RestoreViewModel
                 label = p.label,
                 openXml = { requireNotNull(p.openMain()) { "file not readable" } },
                 openExtras = p.openExtras,
+                openData = p.openData,
             )
 
         override fun onCleared() {

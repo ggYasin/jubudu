@@ -38,6 +38,7 @@
     <string name="restore_done_app_only">Added to the app only (the phone\'s message store was not written).</string>
     <string name="restore_done_extras">Got categories and choices from the side file: %1$d</string>
     <string name="restore_done_block_list">Kept out by your block list: %1$d</string>
+    <string name="restore_done_data">Added from the data file: %1$d accounts, %2$d transactions, %3$d reminders, %4$d pinned chats.</string>
     <string name="restore_done_old">Restored %1$d messages, %2$d transactions, %3$d accounts, %4$d rules, %5$d reminders.</string>
     <string name="restore_problems_title">Problems</string>
     <string name="restore_problems_copy">Copy the problems</string>

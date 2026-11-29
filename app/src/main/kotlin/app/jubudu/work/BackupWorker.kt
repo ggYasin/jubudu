@@ -27,7 +27,7 @@ import app.jubudu.R
 import app.jubudu.data.backup.BackupExportException
 import app.jubudu.data.backup.BackupFailure
 import app.jubudu.data.backup.BackupFileNames
-import app.jubudu.data.backup.BackupManager
+import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.BackupOptions
 import app.jubudu.data.backup.BackupOutcome
 import app.jubudu.data.backup.SettingsBackupManager
@@ -62,12 +62,11 @@ import java.util.concurrent.TimeUnit
  * The exporter is atomic (temporary names, read-back verification, rename), so a failed run
  * leaves the older backups untouched and no half file. The settings of the export (backups to
  * keep, attachments, bin) are read from [SettingsRepository] at the start of the run.
- * Old `jubudu-backup-messages-*.json` files of earlier versions are no longer written and no
- * TRANSITIONAL (TODO restore work order for the XML format): every run also writes the old-format
- * JSON file `jubudu-backup-messages-<yyyyMMddHHmm>.json` (messages, accounts, transactions, reminders,
- * pins) next to the XML, because this app's Restore reads only that format and the XML + extras do not
- * carry accounts, transactions, reminders or pins. XML + extras + JSON are pruned as one backup set.
- * A failed JSON step keeps the verified XML and is reported as LEGACY_JSON_FAILED.
+ * Old `jubudu-backup-messages-*.json` files of earlier versions are no longer written (Restore still reads them).
+ * Every run also writes the small `jubudu-data-<yyyyMMddHHmm>.json` ([BackupDataFile]: accounts, transactions,
+ * reminders and pinned chats, no messages) next to the XML, because the XML and the extras do not carry
+ * them. XML + extras + data file are pruned as one backup set. A failed data-file step keeps the verified
+ * XML and is reported as LEGACY_JSON_FAILED (the name is kept: it is stored in the status).
  *
  * Progress is a low-importance notification (foreground for the expedited manual run, like
  * [InitialSyncWorker]) with a Cancel action; the result is a final notification with the counts
@@ -88,7 +87,7 @@ class BackupWorker
         @Assisted appContext: Context,
         @Assisted params: WorkerParameters,
         private val exporter: XmlBackupExporter,
-        private val backupManager: BackupManager,
+        private val dataFile: BackupDataFile,
         private val settingsBackupManager: SettingsBackupManager,
         private val uiPrefs: UiPrefs,
         private val settingsRepository: SettingsRepository,
@@ -163,7 +162,7 @@ class BackupWorker
                         notifyQuietly(notifications, PROGRESS_NOTIFICATION_ID, progressNotification(done, total))
                     }
                 val keep = settingsRepository.backupKeep.first()
-                val legacyOk = writeLegacyJson(store, outcome.fileName, keep, otpCutoffMs)
+                val legacyOk = writeDataFile(store, outcome.fileName, keep, now)
                 if (!manual) writeSettingsBackup(store, now)
                 uiPrefs.setBackupDirectoryError(false)
                 if (!manual) uiPrefs.setLastAutoBackupMs(now)
@@ -256,39 +255,38 @@ class BackupWorker
             }
 
         /**
-         * TRANSITIONAL (TODO restore work order): the old-format JSON next to the XML, so the
-         * existing Restore has a current file and accounts, transactions, reminders and pins are
-         * still backed up. Written under a temporary name and renamed; the sets of XML, extras and
-         * JSON are pruned to [keep] together. Returns false when it failed (the XML stays).
+         * The data file next to the XML (accounts, transactions, reminders, pins). Written under a temporary
+         * name and renamed; the sets of XML, extras and data file are pruned to [keep] together.
+         * Returns false when it failed (the XML stays).
          */
-        private suspend fun writeLegacyJson(
+        private suspend fun writeDataFile(
             store: BackupDocumentStore,
             xmlName: String,
             keep: BackupKeep,
-            otpCutoffMs: Long?,
+            now: Long,
         ): Boolean {
-            val finalName = BackupFileNames.legacyJsonFor(xmlName)
+            val finalName = BackupFileNames.dataFor(xmlName)
             val tmpName = finalName + BackupFileNames.TEMP_SUFFIX
             var ok = false
             try {
-                store.listFileNames().filter(BackupFileNames::isLegacyJsonTemp).forEach { store.delete(it) }
+                store.listFileNames().filter(BackupFileNames::isDataTemp).forEach { store.delete(it) }
                 val out = store.openForWrite(tmpName, "application/json") ?: return false
-                out.use { backupManager.exportTo(it, otpCutoffMs = otpCutoffMs) }
+                out.use { dataFile.write(it, now) }
                 // Two backups in the same minute share the name: the newer one replaces the older one.
                 if (finalName in store.listFileNames()) store.delete(finalName)
                 ok = store.rename(tmpName, finalName)
-                if (ok) pruneLegacyJson(store, keep, finalName)
+                if (ok) pruneDataFiles(store, keep, finalName)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Diag.w(TAG, "old-format backup failed", e)
+                Diag.w(TAG, "data file failed", e)
             } finally {
                 if (!ok) withContext(NonCancellable) { store.delete(tmpName) }
             }
             return ok
         }
 
-        private fun pruneLegacyJson(
+        private fun pruneDataFiles(
             store: BackupDocumentStore,
             keep: BackupKeep,
             protect: String,
@@ -296,7 +294,7 @@ class BackupWorker
             val limit = keep.count ?: return
             store
                 .listFileNames()
-                .filter { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }
+                .filter { BackupFileNames.matches(BackupFileNames.DATA_PREFIX, it) }
                 .sortedDescending()
                 .drop(limit)
                 .filter { it != protect }

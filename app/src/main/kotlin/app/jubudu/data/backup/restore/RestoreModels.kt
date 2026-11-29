@@ -10,6 +10,8 @@ class RestoreSource(
     val label: String,
     val openXml: () -> InputStream,
     val openExtras: (() -> InputStream)? = null,
+    /** The `jubudu-data` file (accounts, transactions, reminders, pins) of the same backup, when there is one. */
+    val openData: (() -> InputStream)? = null,
 )
 
 /** Where restored messages go. */
@@ -58,6 +60,12 @@ data class RestoreReport(
     val truncated: Boolean = false,
     val cancelled: Boolean = false,
     val problems: List<String> = emptyList(),
+    /** Items in the data file (accounts, transactions, reminders, pinned chats). */
+    val dataInFile: Int = 0,
+    val dataAccounts: Int = 0,
+    val dataTransactions: Int = 0,
+    val dataReminders: Int = 0,
+    val dataPins: Int = 0,
 )
 
 /** Progress callback payload: [report] is a snapshot of the counts so far; [total] is the file's own count or -1. */
