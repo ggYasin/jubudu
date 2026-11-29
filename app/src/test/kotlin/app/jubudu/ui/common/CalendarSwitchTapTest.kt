@@ -22,6 +22,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
@@ -36,6 +37,9 @@ import java.util.Locale
 @OptIn(ExperimentalFoundationApi::class)
 @RunWith(RobolectricTestRunner::class)
 class CalendarSwitchTapTest {
+    @get:Rule
+    val timeout: Timeout = Timeout.seconds(120)
+
     @get:Rule
     val compose = createComposeRule()
 

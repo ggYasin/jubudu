@@ -60,7 +60,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -72,6 +74,9 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 class ConversationViewModelDateTapTest {
+    @get:Rule
+    val timeout: Timeout = Timeout.seconds(120)
+
     private lateinit var context: Context
     private lateinit var db: JubuduDatabase
     private val fixture = ViewModelDatabaseFixture()
@@ -284,7 +289,8 @@ class ConversationViewModelDateTapTest {
         runBlocking<Unit> {
             val vm = viewModel()
             val seen = mutableListOf<CalendarSystem>()
-            collectJob = launch { vm.calendarSwitched.collect { seen += it } }
+            // The collector never completes on its own: cancel it or runBlocking waits forever.
+            val collector = launch { vm.calendarSwitched.collect { seen += it } }
 
             vm.onDateTapped()
             awaitUntil { seen.size == 1 }
@@ -299,6 +305,7 @@ class ConversationViewModelDateTapTest {
             vm.onDateTapped()
             awaitUntil { seen.size == 3 }
             assertThat(seen).containsExactly(CalendarSystem.SHAMSI, CalendarSystem.SHAMSI, CalendarSystem.GREGORIAN).inOrder()
+            collector.cancel()
         }
 
     companion object {
