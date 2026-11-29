@@ -39,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +46,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -55,8 +53,6 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,6 +63,7 @@ import app.jubudu.domain.rules.RuleSuggester
 import app.jubudu.domain.rules.SenderRule
 import app.jubudu.domain.rules.SuggestedToken
 import app.jubudu.domain.rules.TokenKind
+import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.displayName
 import app.jubudu.ui.components.extractKeyLabel
 
@@ -601,7 +598,7 @@ private fun TestStep(
 }
 
 /**
- * Regex entry: monospace, left-to-right text and layout, so a pattern mixing
+ * Regex entry: monospace, left-to-right text ([MessageTextDirection.patternStyle]), so a pattern mixing
  * Persian letters and ASCII symbols reads in the order it is written.
  */
 @Composable
@@ -612,21 +609,15 @@ private fun RegexTextField(
     isError: Boolean,
     minLines: Int = 1,
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(label) },
-            textStyle =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    textDirection = TextDirection.Ltr,
-                ),
-            isError = isError,
-            minLines = minLines,
-        )
-    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        textStyle = MaterialTheme.typography.bodySmall.merge(MessageTextDirection.patternStyle),
+        isError = isError,
+        minLines = minLines,
+    )
 }
 
 /** Step 6: name + priority (defaults into the user band) + validation errors. */

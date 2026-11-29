@@ -38,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,18 +46,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.ui.components.EmptyState
+import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.displayName
@@ -412,12 +409,7 @@ private fun DetailField(
     value: String,
     pattern: Boolean = false,
 ) {
-    // Regexes read left to right whatever the locale: layout and text direction forced.
-    CompositionLocalProvider(
-        LocalLayoutDirection provides if (pattern) LayoutDirection.Ltr else LocalLayoutDirection.current,
-    ) {
-        DetailFieldContent(label, value, pattern)
-    }
+    DetailFieldContent(label, value, pattern)
 }
 
 @Composable
@@ -435,10 +427,10 @@ private fun DetailFieldContent(
         Text(
             text = value,
             style =
-                MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                    textDirection = if (pattern) TextDirection.Ltr else TextDirection.Content,
-                ),
+                MaterialTheme.typography.bodySmall.let {
+                    // Regexes read left to right whatever the locale.
+                    if (pattern) it.merge(MessageTextDirection.patternStyle) else it.copy(fontFamily = FontFamily.Monospace)
+                },
         )
     }
 }
