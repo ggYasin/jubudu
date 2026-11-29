@@ -62,6 +62,11 @@ scenario() { # <name> <code> <effects list> <expect code notification yes|no> <m
   if shade | grep -q "$(spaced "$code")"; then has_notif=yes; fi
   if [ "$has_notif" != "$expect_notif" ]; then
     echo "FAIL [$name]: code notification present=$has_notif, expected $expect_notif" >&2
+    echo "--- notifications of the app (invented test content only) ---" >&2
+    shade | grep -E "pkg=$package|android.title|android.text|channel|importance" | head -40 >&2 || true
+    adb shell cmd notification get_approved_listeners >&2 || true
+    adb shell dumpsys package "$package" | grep -E "POST_NOTIFICATIONS" >&2 || true
+    adb logcat -d -s Router:V NotificationService:W >&2 || true
     exit 1
   fi
   local flag
