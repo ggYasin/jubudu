@@ -43,9 +43,14 @@ object CodeFixtures {
                 expectNone = e.str("none"),
                 expectVeto = e.str("veto"),
                 rules = (o.getValue("rules") as JsonArray).map { it.jsonPrimitive.content },
-                neverRetrieveCodes = o["flags"]?.jsonObject?.get("neverRetrieveCodes")?.jsonPrimitive?.boolean ?: false,
+                neverRetrieveCodes = flag(o),
             )
         }
+
+    private fun flag(o: JsonObject): Boolean {
+        val flags = o["flags"] as? JsonObject ?: return false
+        return (flags["neverRetrieveCodes"] as? JsonPrimitive)?.boolean ?: false
+    }
 
     private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.content
 

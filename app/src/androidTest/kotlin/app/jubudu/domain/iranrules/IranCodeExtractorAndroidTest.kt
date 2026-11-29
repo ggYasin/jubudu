@@ -20,7 +20,8 @@ class IranCodeExtractorAndroidTest {
     }
 
     private val fixtures: List<CodeFixtures.Fixture> by lazy {
-        val text = instrumentation.context.assets.open("fixtures.jsonl").use { it.readBytes().toString(Charsets.UTF_8) }
+        val assets = instrumentation.context.assets
+        val text = assets.open("fixtures.jsonl").use { it.readBytes().toString(Charsets.UTF_8) }
         CodeFixtures.parse(text)
     }
 
