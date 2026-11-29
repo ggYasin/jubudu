@@ -27,8 +27,13 @@ internal object XmlText {
         millis: Long,
         zone: java.time.ZoneId,
     ): String {
-        val t = java.time.Instant.ofEpochMilli(millis).atZone(zone)
+        val t =
+            java.time.Instant
+                .ofEpochMilli(millis)
+                .atZone(zone)
+
         fun two(n: Int) = n.toString().padStart(2, '0')
+
         return "${two(t.dayOfMonth)}/${two(t.monthValue)}/${t.year.toString().padStart(4, '0')} " +
             "${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
     }
