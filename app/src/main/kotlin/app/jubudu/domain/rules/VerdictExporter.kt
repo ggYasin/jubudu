@@ -70,32 +70,6 @@ object VerdictExporter {
         return sb.toString()
     }
 
-    fun toText(
-        kind: VerdictKind,
-        entries: List<VerdictEntry>,
-        options: VerdictExportOptions,
-        userRules: List<RuleDefinition>,
-        dateLabel: (Long) -> String,
-    ): String {
-        val m = { s: String -> if (options.maskDigits) mask(s) else s }
-        val sb = StringBuilder()
-        sb.append(kind.title).append(" (").append(entries.size).append(")\n")
-        entries.forEachIndexed { i, e ->
-            sb.append("\n[").append(i + 1).append("] ")
-            sb.append(dateLabel(e.message.timestamp)).append(" | ").append(m(e.message.sender)).append('\n')
-            e.rule?.let { sb.append("Rule: ").append(it.name ?: it.id).append(" (").append(it.id).append(")\n") }
-            sb.append(m(e.message.body)).append('\n')
-        }
-        if (options.includeRules) {
-            val (users, builtins) = rulesFor(entries, userRules)
-            sb.append("\nMy current rules (JSON):\n")
-            sb.append(PRETTY.encodeToString(JsonElement.serializer(), JsonArray(users.map(::ruleJson)))).append('\n')
-            sb.append("\nBuilt-in rules that matched (id: name):\n")
-            builtins.forEach { sb.append(it.first).append(": ").append(it.second ?: "").append('\n') }
-        }
-        return sb.toString()
-    }
-
     fun toJson(
         kind: VerdictKind,
         entries: List<VerdictEntry>,
