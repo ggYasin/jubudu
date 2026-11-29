@@ -337,11 +337,11 @@ class XmlBackupRestorerTest {
                 )
 
             val first = env.restorer.restore(source(xml(), extras), now)
-            val second = env.restorer.restore(source(xml(), extras), now)
 
             assertThat(first.scheduledRestored).isEqualTo(1)
             assertThat(first.scheduledAsDraft).isEqualTo(1)
             assertThat(scheduled.single().second).isEqualTo("later")
+            val second = env.restorer.restore(source(xml(), extras), now)
             val draftCount = (0L..5L).count { env.db.draftDao().forThread(it)?.text == "too late" }
             assertThat(draftCount).isEqualTo(1)
             // The mock scheduler wrote no row, so only the draft is seen as present on the second run.

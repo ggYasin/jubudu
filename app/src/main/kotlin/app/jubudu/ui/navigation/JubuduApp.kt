@@ -74,6 +74,7 @@ import app.jubudu.ui.inbox.BinScreen
 import app.jubudu.ui.inbox.InboxScreen
 import app.jubudu.ui.onboarding.OnboardingScreen
 import app.jubudu.ui.rules.RuleWizardScreen
+import app.jubudu.ui.restore.RestoreScreen
 import app.jubudu.ui.rules.RulesScreen
 import app.jubudu.ui.search.SearchScreen
 import app.jubudu.ui.settings.LicensesScreen
@@ -617,6 +618,7 @@ private fun MainScaffold(
                     navigation = settingsNavigation(navController),
                 )
             }
+            composable(Routes.RESTORE) { RestoreScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.PRIVACY_POLICY) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.LICENSES) { LicensesScreen(onBack = { navController.popBackStack() }) }
@@ -671,6 +673,7 @@ private fun settingsNavigation(navController: NavHostController) =
         onPrivacyPolicy = { navController.navigate(Routes.PRIVACY_POLICY) },
         onLicenses = { navController.navigate(Routes.LICENSES) },
         onShareLogs = { navController.navigate(Routes.DIAGNOSTICS) },
+        onRestore = { navController.navigate(Routes.RESTORE) },
     )
 
 /** The nav route rendering a top-level tab. */

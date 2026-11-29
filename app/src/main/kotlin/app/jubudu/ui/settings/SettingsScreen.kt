@@ -114,6 +114,7 @@ class SettingsNavigation(
     val onPrivacyPolicy: () -> Unit,
     val onLicenses: () -> Unit,
     val onShareLogs: () -> Unit,
+    val onRestore: () -> Unit,
 )
 
 /**
@@ -403,10 +404,6 @@ private fun SettingsRowsHost(
         }
     }
 
-    val restoreLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.restoreFrom(uri)
-        }
     val settingsBackupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri != null) viewModel.backupSettingsTo(uri)
@@ -584,7 +581,7 @@ private fun SettingsRowsHost(
             senderSuggestions = senderSuggestions,
             dialogState = dialogState,
             onBackupNow = viewModel::backupNow,
-            onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
+            onRestore = navigation.onRestore,
             onBackupSettings = { settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis())) },
             onRestoreSettings = { settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain")) },
             onPickBackupLocation = { backupDirectoryLauncher.launch(null) },

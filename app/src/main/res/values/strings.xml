@@ -319,7 +319,7 @@
     <string name="settings_backup_now">Back up messages</string>
     <string name="settings_backup_now_summary">Save your messages to the backup folder, in the SMS Backup &amp; Restore file format</string>
     <string name="settings_restore">Restore messages</string>
-    <string name="settings_restore_summary">Replace current data from a backup file</string>
+    <string name="settings_restore_summary">Add messages from a backup file or from your backup folder</string>
     <string name="settings_backup_frequency">Backup frequency</string>
     <string name="settings_backup_frequency_summary">%1$s · %2$s</string>
     <string name="settings_backup_location">Backup location</string>
