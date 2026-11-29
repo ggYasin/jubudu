@@ -10,7 +10,8 @@ and reports how many are confidently categorized:
      ``sender_pattern`` found in the sender, ``body_pattern`` found in the
      body (``Regex.find`` semantics, i.e. match anywhere), every
      ``body_must_contain`` term present (case-insensitive), no
-     ``body_must_not_contain`` term present, and no guard named in
+     ``body_must_not_contain`` term present, no ``body_must_not_match`` /
+     ``sender_must_not_match`` regex found, and no guard named in
      ``guards_none`` matching the body. Named guards are replayed from
      ``rules/guards.json`` and ``rules/rule_guards.json`` exactly like the
      app's guard library (any-pattern match; a rule referencing an unknown
@@ -227,10 +228,18 @@ class RuleMatcher:
         if rx is None:
             try:
                 rx = re.compile(pattern)
-            except re.error:
+            except re.error as e:
                 rx = False  # invalid patterns are skipped, like the engine
+                # Python's re cannot compile every construct the app accepts (\p{L}, variable
+                # lookbehind): say so, so a skipped rule or a missed negative is not silent.
+                print(f"warning: Python re cannot compile {pattern[:60]!r} ({e}); rule skipped in this audit", file=sys.stderr)
             self._cache[pattern] = rx
         return rx or None
+
+    def _found(self, pattern, text):
+        """True when the negative regex is found; an invalid one counts as found (rule skipped)."""
+        rx = self._compiled(pattern)
+        return rx is None or bool(rx.search(text))
 
     def match(self, sender, body):
         """Returns the first matching rule id (priority desc), or None."""
@@ -248,6 +257,10 @@ class RuleMatcher:
                 rx = self._compiled(bp)
                 if rx is None or not rx.search(body):
                     continue
+            if any(self._found(rx, sender) for rx in m.get("sender_must_not_match", [])):
+                continue
+            if any(self._found(rx, body) for rx in m.get("body_must_not_match", [])):
+                continue
             if any(t.lower() not in lower for t in m.get("body_must_contain", [])):
                 continue
             if any(t.lower() in lower for t in m.get("body_must_not_contain", [])):

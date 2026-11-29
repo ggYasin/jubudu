@@ -178,4 +178,48 @@ class RuleWizardEditTest {
             assertThat(state.analyzed).isTrue()
             assertThat(state.sourceBody).isEqualTo("Rs 500 debited from a/c")
         }
+
+    @Test
+    fun `negative regexes round-trip through edit and duplicate and honour the live test`() =
+        runTest(dispatcher) {
+            val negative =
+                userRule.copy(
+                    id = "user_neg00001",
+                    name = "Negative",
+                    match =
+                        userRule.match.copy(
+                            bodyMustNotMatch = listOf("(?i)reversed", "refund"),
+                            senderMustNotMatch = listOf("^AD-"),
+                        ),
+                )
+            repository.addUserRule(negative)
+
+            val edit = viewModel(ruleId = negative.id, duplicate = false)
+            advanceUntilIdle()
+            assertThat(edit.uiState.value.bodyMustNotMatch).isEqualTo("(?i)reversed\nrefund")
+            assertThat(edit.uiState.value.senderMustNotMatch).isEqualTo("^AD-")
+            // Live test: the rule's own negative regex vetoes a test message.
+            edit.onTestSenderChange("VM-HDFCBK")
+            edit.onTestBodyChange("debited Rs 5 REVERSED")
+            assertThat(edit.uiState.value.testResult).isNull()
+            edit.onTestBodyChange("debited Rs 5")
+            assertThat(edit.uiState.value.testResult).isNotNull()
+            edit.onBodyMustNotMatchChange("([")
+            assertThat(edit.uiState.value.validationError).isEqualTo(WizardValidationError.INVALID_NEGATIVE_PATTERN)
+            edit.onBodyMustNotMatchChange("refund\nextra")
+            edit.save()
+            advanceUntilIdle()
+            val saved = repository.rules.value.single { it.id == negative.id }
+            assertThat(saved.matchJson).contains("body_must_not_match")
+            assertThat(saved.matchJson).contains("extra")
+
+            val copy = viewModel(ruleId = negative.id, duplicate = true)
+            advanceUntilIdle()
+            assertThat(copy.uiState.value.bodyMustNotMatch).isEqualTo("refund\nextra")
+            assertThat(copy.uiState.value.senderMustNotMatch).isEqualTo("^AD-")
+            copy.save()
+            advanceUntilIdle()
+            val duplicate = repository.rules.value.single { it.name.endsWith("(copy)") }
+            assertThat(duplicate.matchJson).contains("^AD-")
+        }
 }

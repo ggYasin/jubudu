@@ -30,6 +30,14 @@ data class RuleMatch(
     @SerialName("body_must_contain") val bodyMustContain: List<String> = emptyList(),
     @SerialName("body_must_not_contain") val bodyMustNotContain: List<String> = emptyList(),
     /**
+     * Regexes, none of which may be found in the (normalised) body: the rule
+     * does not apply when any of them matches. The negative counterpart of
+     * `body_pattern`; an invalid pattern skips the rule, like the other fields.
+     */
+    @SerialName("body_must_not_match") val bodyMustNotMatch: List<String> = emptyList(),
+    /** Regexes, none of which may be found in the (normalised) sender. */
+    @SerialName("sender_must_not_match") val senderMustNotMatch: List<String> = emptyList(),
+    /**
      * Ids of named guards (guard library or rule-guard extensions) that must
      * ALL be absent from the body: the rule does not apply if any listed
      * guard matches. A rule referencing an unknown guard id is skipped and
