@@ -12,6 +12,7 @@ import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /** In-memory no-op [MessageRepository] for view-model tests. */
 open class FakeMessageRepository : MessageRepository {
@@ -218,6 +219,31 @@ open class FakeMessageRepository : MessageRepository {
         recategorizedSenderCores += senderCore
         return 0
     }
+
+    /** Manual verdict calls: (ids, category) in call order; `markNotSpam` records the ids under a null-free marker list. */
+    val verdictCalls = mutableListOf<Pair<List<Long>, app.jubudu.domain.model.Category?>>()
+    val notSpamCalls = mutableListOf<List<Long>>()
+    var threadMessageIds: Map<Long, List<Long>> = emptyMap()
+
+    override suspend fun setVerdict(
+        messageIds: List<Long>,
+        category: app.jubudu.domain.model.Category?,
+    ) {
+        verdictCalls += messageIds to category
+    }
+
+    override suspend fun markNotSpam(messageIds: List<Long>) {
+        notSpamCalls += messageIds
+    }
+
+    override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> = threadIds.flatMap { threadMessageIds[it].orEmpty() }
+
+    override fun observeVerdictInventory(): Flow<app.jubudu.domain.rules.VerdictInventory> =
+        flowOf(app.jubudu.domain.rules.VerdictInventory())
+
+    override suspend fun verdictRecords(): List<app.jubudu.data.backup.VerdictRecord> = emptyList()
+
+    override suspend fun attachVerdicts(records: List<app.jubudu.data.backup.VerdictRecord>): Int = 0
 
     override suspend fun setBlocked(
         sender: String,
