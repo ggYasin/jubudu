@@ -506,6 +506,7 @@ interface SettingsRepository {
     // endregion
 
     // region Backup
+
     /** How many message backups to keep (default 5). See [BackupKeep]. */
     val backupKeep: Flow<BackupKeep>
 

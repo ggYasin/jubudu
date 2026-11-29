@@ -1001,6 +1001,7 @@ class SettingsViewModel
         // endregion
 
         // region Backup
+
         /** True while the folder picker is out for a "Back up now" tap that had no folder yet. */
         private val pendingBackupNowFlow = MutableStateFlow(false)
         val pendingBackupNow: StateFlow<Boolean> = pendingBackupNowFlow
