@@ -52,7 +52,8 @@ class InjectSmsReceiver : BroadcastReceiver() {
         entry.scope().launch {
             try {
                 Diag.i(TAG, "inject received", flag("writeProvider", writeProvider))
-                entry.pipeline().deliver(Part(sender, body, System.currentTimeMillis()), subscriptionId = null, writeProvider = writeProvider)
+                val part = Part(sender, body, System.currentTimeMillis())
+                entry.pipeline().deliver(part, subscriptionId = null, writeProvider = writeProvider)
             } catch (e: Exception) {
                 Diag.e(TAG, "inject failed", e)
             } finally {

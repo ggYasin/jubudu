@@ -14,7 +14,9 @@ package=app.jubudu.debug
 
 adb install -r "$apk"
 adb shell cmd role add-role-holder android.app.role.SMS "$package"
-adb shell cmd role get-role-holders android.app.role.SMS | tr -d '\r' | tee /dev/stderr | grep -q "$package"
+holders=$(adb shell cmd role get-role-holders android.app.role.SMS | tr -d '\r')
+echo "SMS role holders: $holders"
+grep -q "$package" <<< "$holders"
 
 adb logcat -c
 
