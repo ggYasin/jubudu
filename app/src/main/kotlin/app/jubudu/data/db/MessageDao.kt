@@ -1088,6 +1088,9 @@ interface MessageDao {
     @Query("SELECT id FROM messages WHERE deletedAt IS NOT NULL AND deletedAt < :cutoffMs")
     suspend fun expiredBinIds(cutoffMs: Long): List<Long>
 
+    @Query("SELECT COUNT(*) FROM messages WHERE deletedAt IS NOT NULL AND deletedAt < :cutoffMs")
+    suspend fun countExpiredBin(cutoffMs: Long): Int
+
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>
 

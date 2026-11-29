@@ -572,6 +572,8 @@ class MessageRepositoryImpl(
         return expired.size
     }
 
+    override suspend fun countExpiredBin(cutoffMs: Long): Int = messageDao.countExpiredBin(cutoffMs)
+
     // endregion
 
     override suspend fun countOtpOlderThan(cutoffMs: Long): Int = messageDao.countOlderThan(Category.OTP, cutoffMs)

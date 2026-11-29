@@ -189,7 +189,14 @@ internal fun SettingsContext.messagesRow(
         }
 
         SettingsItem.BIN_RETENTION -> {
-            row(section, title, binRetentionLabel(state.binRetention)) {
+            val retentionLabel = binRetentionLabel(state.binRetention)
+            val retentionSummary =
+                if (state.recycleBinEnabled) {
+                    retentionLabel
+                } else {
+                    stringResource(R.string.settings_bin_retention_summary_bin_off, retentionLabel)
+                }
+            row(section, title, retentionSummary) {
                 openDialog(SettingsDialog.BIN_RETENTION)
             }
         }
@@ -740,7 +747,7 @@ private fun selectionActionOrderSummary(ordered: List<MessageSelectionAction>): 
 private fun delayedSendDelayLabel(delay: DelayedSendDelay): String = stringResource(R.string.settings_delayed_send_seconds, delay.seconds)
 
 @Composable
-private fun binRetentionLabel(retention: BinRetention): String =
+internal fun binRetentionLabel(retention: BinRetention): String =
     when (retention) {
         BinRetention.DAYS_7 -> stringResource(R.string.settings_bin_retention_7)
         BinRetention.DAYS_30 -> stringResource(R.string.settings_bin_retention_30)

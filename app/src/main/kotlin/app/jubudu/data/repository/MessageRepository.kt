@@ -256,6 +256,9 @@ interface MessageRepository {
      */
     suspend fun purgeExpiredBin(cutoffMs: Long): Int
 
+    /** How many bin entries [purgeExpiredBin] would remove for [cutoffMs] (the confirmation count). */
+    suspend fun countExpiredBin(cutoffMs: Long): Int
+
     // endregion
 
     /**

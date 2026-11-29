@@ -144,6 +144,8 @@ class SettingsCatalogTest {
                 "Recycle bin",
                 // Delete guard: beside the recycle bin, the other delete switch.
                 "Keep the phone's SMS store untouched",
+                // F4: how long the recycle bin keeps an entry, with the other delete rows.
+                "Keep deleted messages for",
                 "Block & allow list",
                 // The gentler sibling of the block list, directly under it.
                 "Muted senders",
@@ -168,8 +170,6 @@ class SettingsCatalogTest {
                 // block the way "Clear older OTPs" closes OTP - a maintenance
                 // ACTION after every preference, not a setting among them.
                 "Sort messages again",
-                // F4: recycle-bin retention, added at the end of the section.
-                "Keep deleted messages for",
             ).inOrder()
         assertThat(bySection["Appearance"])
             .containsExactly(
@@ -462,14 +462,9 @@ class SettingsCatalogTest {
         // Only Direct call (see the test below) and then the Sort messages
         // again action follow it - the exact tail, so a row cannot be slipped
         // in between the two button preferences and the closing action.
-        // (F4 then appended "Keep deleted messages for" at the very end, per the house rule.)
-        assertThat(messagesRows.takeLast(4))
-            .containsExactly(
-                SettingsItem.SELECTION_ACTION_ORDER,
-                SettingsItem.DIRECT_CALL,
-                SettingsItem.SORT_AGAIN,
-                SettingsItem.BIN_RETENTION,
-            ).inOrder()
+        assertThat(messagesRows.takeLast(3))
+            .containsExactly(SettingsItem.SELECTION_ACTION_ORDER, SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
+            .inOrder()
         assertThat(search("message action order")).containsExactly(SettingsItem.SELECTION_ACTION_ORDER)
         assertThat(search("action order")).contains(SettingsItem.SELECTION_ACTION_ORDER)
     }
@@ -490,8 +485,8 @@ class SettingsCatalogTest {
             .isEqualTo(messagesRows.indexOf(SettingsItem.SELECTION_ACTION_ORDER) + 1)
         // Direct call is the last PREFERENCE; only the Sort messages again
         // ACTION sits after it, closing the section.
-        assertThat(messagesRows.takeLast(3))
-            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN, SettingsItem.BIN_RETENTION)
+        assertThat(messagesRows.takeLast(2))
+            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
             .inOrder()
         assertThat(SettingsItem.entries.count { title(it) == "Direct call" }).isEqualTo(1)
         assertThat(SettingsItem.entries.filter { it.section == SettingsSection.NOTIFICATIONS }.map(::title))

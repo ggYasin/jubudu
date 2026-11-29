@@ -9,4 +9,7 @@
     <string name="bin_purge_on">Removed for good on %1$s</string>
     <string name="bin_purge_never">Kept until you delete it</string>
     <string name="settings_clear_otp_confirm_text_bin">%1$d OTP message(s) will move to the recycle bin. You can restore them until the retention period set in Settings > Messages ends.</string>
+    <string name="settings_bin_retention_confirm_title">Shorten the retention?</string>
+    <string name="settings_bin_retention_confirm_text">%1$d message(s) in the recycle bin are older than %2$s and will be removed for good, at once. If \"Keep the phone\'s SMS store untouched\" is off, they exist nowhere else.</string>
+    <string name="settings_bin_retention_summary_bin_off">%1$s - applies when the recycle bin is on and to messages already in it</string>
 </resources>

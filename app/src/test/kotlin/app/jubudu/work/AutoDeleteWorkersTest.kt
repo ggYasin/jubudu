@@ -137,7 +137,7 @@ class AutoDeleteWorkersTest {
         }
 
     @Test
-    fun `a code that arrives older than the watermark later is still cleaned up on the first run only`() =
+    fun `the watermark advances to the cutoff after a run`() =
         runBlocking<Unit> {
             settings.otpAutoDeletePolicy.value = OtpAutoDeletePolicy.HOURS_24
             db.messageDao().insertAll(listOf(otp(1L, timestamp = 1_000L)))

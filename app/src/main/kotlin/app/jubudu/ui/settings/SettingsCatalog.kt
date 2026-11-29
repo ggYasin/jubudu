@@ -95,6 +95,12 @@ enum class SettingsItem(
     // SMS store (default ON). Beside the recycle bin: the two switches that
     // decide what a delete does.
     KEEP_PROVIDER_MESSAGES(SettingsSection.MESSAGES, R.string.settings_keep_provider_messages),
+
+    // F4: how long the recycle bin keeps an entry. Placed with the other two
+    // delete rows (Recycle bin, delete guard) so the section's closing
+    // ACTION (Sort messages again) and its tail tests stay as they were,
+    // like the delete guard before it.
+    BIN_RETENTION(SettingsSection.MESSAGES, R.string.settings_bin_retention),
     BLOCK_LIST(SettingsSection.MESSAGES, R.string.settings_block_list),
 
     // Muted senders: the quiet middle between normal delivery and blocking
@@ -152,10 +158,6 @@ enum class SettingsItem(
     // tune, and the only Messages row with a confirmation dialog and a
     // progress banner.
     SORT_AGAIN(SettingsSection.MESSAGES, R.string.settings_sort_again),
-
-    // F4: how long the recycle bin keeps an entry. Added at the end of the
-    // block (house rule); it is the retention the Recycle bin row above names.
-    BIN_RETENTION(SettingsSection.MESSAGES, R.string.settings_bin_retention),
     // endregion
 
     // region Appearance
