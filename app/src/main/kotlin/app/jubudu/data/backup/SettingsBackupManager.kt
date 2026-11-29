@@ -36,6 +36,8 @@ data class SettingsRestoreResult(
     val skipped: Int,
     /** User rules added or updated from the file's rules section (0 for a rules-less file). */
     val rules: Int = 0,
+    /** Iranian pack overlay rows and family switches restored (0 for a file without the section). */
+    val iranOverlay: Int = 0,
 )
 
 /**
@@ -284,6 +286,8 @@ class SettingsBackupManager(
     private val appVersion: String,
     private val userRules: UserRuleStore,
     private val ruleImporter: RuleImporter,
+    /** The Iranian pack overlay (rules-port-spec 5.3); null where the pack is not wired (tests). */
+    private val iranOverlay: IranOverlayBackupStore? = null,
 ) {
     /**
      * Serializes every set, non-excluded preference and every user rule to
@@ -321,6 +325,7 @@ class SettingsBackupManager(
                 put("settings", settings)
                 put("rules", json.encodeToJsonElement(RuleDocument.serializer(), rulesDocument))
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
+                iranOverlay?.let { put("iranOverlay", json.encodeToJsonElement(IranOverlayBackup.serializer(), it.export())) }
             }
         json.encodeToStream(JsonObject.serializer(), document, output)
     }
@@ -405,13 +410,26 @@ class SettingsBackupManager(
                 }
             }
 
+        // The overlay section is validated before any write too; a malformed one fails the whole restore.
+        val overlayBackup = parseOverlaySection(document["iranOverlay"])
+
         if (rows.isNotEmpty()) {
             userRules.upsertUserRules(rows)
         }
+        val overlayCount = if (overlayBackup != null && iranOverlay != null) iranOverlay.restore(overlayBackup) else 0
         if (writes.isNotEmpty()) {
             dataStore.edit { prefs -> writes.forEach { it(prefs) } }
         }
-        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size)
+        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size, iranOverlay = overlayCount)
+    }
+
+    private fun parseOverlaySection(element: JsonElement?): IranOverlayBackup? {
+        if (element == null || element is JsonNull) return null
+        return try {
+            json.decodeFromJsonElement(IranOverlayBackup.serializer(), element)
+        } catch (e: Exception) {
+            throw IllegalArgumentException("Settings backup has an invalid Iranian rules section: ${e.message}", e)
+        }
     }
 
     /**

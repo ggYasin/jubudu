@@ -379,6 +379,7 @@ object DataModule {
         json: Json,
         database: JubuduDatabase,
         rulesRevision: RulesRevision,
+        iranOverlay: app.jubudu.data.iranrules.IranOverlayRepository,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -386,6 +387,7 @@ object DataModule {
             BuildConfig.VERSION_NAME,
             RoomUserRuleStore(database, rulesRevision),
             RuleImporter(json),
+            app.jubudu.data.backup.RoomIranOverlayBackupStore(iranOverlay),
         )
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */
