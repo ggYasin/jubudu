@@ -138,6 +138,6 @@ class PersianSearchMigrationTest {
     private companion object {
         const val TEST_DB = "persian-search-migration.db"
         const val ROWS = 50_000
-        const val BOUND_MS = 240_000L
+        const val BOUND_MS = 45_000L
     }
 }
