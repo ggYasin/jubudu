@@ -50,7 +50,7 @@ class SmsBackupXmlWriterTest {
         val expected =
             "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\r\n" +
                 "<!--File Created By Jubudu on 01/01/2026 10:00:00-->\r\n" +
-                "<smses count=\"1\" backup_set=\"set-0001\" backup_date=\"1767261600000\" type=\"full\">\r\n" +
+                "<smses count=\"1\" backup_set=\"set-0001\" backup_date=\"1767261600000\" type=\"full\" jubudu_format=\"1\">\r\n" +
                 "  <sms protocol=\"0\" address=\"+989000000001\" date=\"1767200000001\" type=\"1\" subject=\"null\" " +
                 "body=\"a&#10;b&#9;&quot;c&quot; &amp; &lt;d&gt; &#128512; س\" toa=\"null\" sc_toa=\"null\" " +
                 "service_center=\"null\" read=\"1\" status=\"-1\" locked=\"0\" date_sent=\"1767199999999\" sub_id=\"1\" />\r\n" +
@@ -59,13 +59,13 @@ class SmsBackupXmlWriterTest {
     }
 
     @Test
-    fun illegalCharactersAreStrippedAndFileStaysReadable() {
+    fun illegalCharactersAreCleanedAndFileStaysReadable() {
         val nasty = "a\u0000b\u0001c\u001Fd\uD800e\uDC00f￾g￿h\u007Fi\u0085j\r\nk"
         val text = write(1) { it.writeSms(sms(nasty)) }
         assertThat(text).doesNotContain("\u0000")
         val back = SmsBackupXmlReader(text.byteInputStream()).records().first() as XmlSms
-        // controls and unpaired surrogates dropped, neighbours kept; CRLF kept as two references
-        assertThat(back.body).isEqualTo("abcdefgh\u007Fi\u0085j\r\nk")
+        // controls dropped, each unpaired surrogate becomes U+FFFD (neighbours kept); CRLF kept as two references
+        assertThat(back.body).isEqualTo("abcd\uFFFDe\uFFFDfgh\u007Fi\u0085j\r\nk")
     }
 
     @Test
@@ -88,9 +88,12 @@ class SmsBackupXmlWriterTest {
         SmsBackupXmlWriter(ByteArrayOutputStream(), "s", 1L, count = null, timeZone = utc).use { it.writeSms(sms("x")) }
     }
 
-    @Test(expected = IllegalStateException::class)
+    @Test
     fun announcedCountIsChecked() {
-        write(2) { it.writeSms(sms("x")) }
+        // behaviour changed on purpose: a wrong count is an error in the result (close() throws it), not an ISE
+        val e = runCatching { write(2) { it.writeSms(sms("x")) } }.exceptionOrNull()
+        assertThat(e).isInstanceOf(BackupIncompleteException::class.java)
+        assertThat((e as BackupIncompleteException).result.errors.single()).contains("announced")
     }
 
     @Test

@@ -131,8 +131,8 @@ object ExtrasBuilder {
         isMms: Boolean = false,
         userCategory: String? = null,
     ): MessageExtras? {
-        val scheduledAt = m.scheduledAt
-        if (m.deliveryStatus == app.jubudu.data.db.DeliveryStatus.SCHEDULED && scheduledAt != null) {
+        if (m.deliveryStatus == app.jubudu.data.db.DeliveryStatus.SCHEDULED) {
+            val scheduledAt = m.scheduledAt ?: m.timestamp
             return MessageExtras(
                 key = ExtrasKey.forScheduled(m.sender, scheduledAt, m.body),
                 scheduled =
