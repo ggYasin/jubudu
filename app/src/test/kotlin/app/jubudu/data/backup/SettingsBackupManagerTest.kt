@@ -370,6 +370,7 @@ class SettingsBackupManagerTest {
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
             repo.setKeepProviderMessages(false)
+            repo.setOtpAutoDeleteLastCutoff(1_000L)
 
             val storedKeys =
                 dataStore.data
@@ -396,6 +397,7 @@ class SettingsBackupManagerTest {
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
             repo.setKeepProviderMessages(false)
+            repo.setOtpAutoDeleteLastCutoff(1_000L)
 
             val settings = exportedSettings(export(dataStore))
             SettingsBackupCatalog.excludedKeys.forEach { key ->

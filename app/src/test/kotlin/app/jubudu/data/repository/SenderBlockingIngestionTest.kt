@@ -262,12 +262,13 @@ class SenderBlockingIngestionTest {
 
             assertThat(ingest.duplicate).isFalse()
             assertThat(ingest.entity.body).isEqualTo("second blocked message")
-            // Both messages survive, each resting in the bin, and neither still
-            // claims id 42 (a born-deleted message's provider copy is deleted
-            // at once, so it releases the id immediately).
+            // Both messages survive, each resting in the bin. The blocked
+            // message's phone copy is never deleted (automatic drop), so the
+            // bin row keeps its claim on id 42 - the first one released it.
             val stored = db.messageDao().getById(ingest.entity.id)!!
             assertThat(stored.deletedAt).isNotNull()
-            assertThat(stored.systemSmsId).isNull()
+            assertThat(stored.systemSmsId).isEqualTo(42L)
+            assertThat(db.messageDao().getById(first.entity.id)!!.systemSmsId).isNull()
             assertThat(db.messageDao().getById(first.entity.id)!!.body).isEqualTo("visible message")
         }
 
