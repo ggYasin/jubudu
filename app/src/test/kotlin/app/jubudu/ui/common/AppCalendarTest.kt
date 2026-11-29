@@ -41,7 +41,7 @@ class AppCalendarTest {
     @Test
     fun `shamsi forms honour persian names and digits`() {
         val d = LocalDate.of(2024, 3, 20)
-        assertThat(AppCalendar.dayMonthYear(d, shamsiFa, en)).isEqualTo("$FSI۱ فروردین ۱۴۰۳$PDI")
+        assertThat(AppCalendar.dayMonthYear(d, shamsiFa, en)).isEqualTo("${FSI}۱ فروردین ۱۴۰۳$PDI")
         assertThat(AppCalendar.monthYear(AppCalendar.monthOf(d, shamsiFa), shamsiFa, en)).isEqualTo("${FSI}فروردین ۱۴۰۳$PDI")
         val mixed = CalendarStyle(CalendarSystem.SHAMSI, ShamsiMonthNames.PERSIAN, ShamsiDigits.ASCII)
         assertThat(AppCalendar.dayMonthYear(d, mixed, en)).isEqualTo("${FSI}1 فروردین 1403$PDI")
@@ -117,7 +117,7 @@ class AppCalendarTest {
         val now = ms(2025, 4, 20)
         assertThat(RelativeTime.dateLabel(ms(2025, 3, 21), strings(shamsi), now, zone)).isEqualTo("1 Farvardin 1404")
         assertThat(RelativeTime.dateLabel(ms(2025, 3, 21), strings(gregorian), now, zone)).isEqualTo("21 March 2025")
-        assertThat(RelativeTime.dateLabel(ms(2025, 3, 21), strings(shamsiFa), now, zone)).isEqualTo("$FSI۱ فروردین ۱۴۰۴$PDI")
+        assertThat(RelativeTime.dateLabel(ms(2025, 3, 21), strings(shamsiFa), now, zone)).isEqualTo("${FSI}۱ فروردین ۱۴۰۴$PDI")
     }
 
     // Bidi (M3): a date with Persian letters is one isolated unit, so English text around it keeps its order.

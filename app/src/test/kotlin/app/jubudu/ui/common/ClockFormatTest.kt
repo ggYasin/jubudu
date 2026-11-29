@@ -77,7 +77,7 @@ class ClockFormatTest {
             val row = RelativeTime.format(ms, strings, nowMs = ms, zone = zone)
             val metadata =
                 app.jubudu.ui.conversation.MessageMetadata
-                    .timestampLabel(ms, is24Hour, zone, Locale.ENGLISH)
+                    .timestampLabel(ms, is24Hour, zone, Locale.ENGLISH, CalendarStyle())
             assertThat(metadata).endsWith(", $row")
         }
     }
