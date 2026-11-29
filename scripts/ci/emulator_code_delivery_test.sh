@@ -59,7 +59,10 @@ scenario() { # <name> <code> <effects list> <expect code notification yes|no> <m
   fi
   sleep 3
   local has_notif=no
-  if shade | grep -q "$(spaced "$code")"; then has_notif=yes; fi
+  # Captured first: `grep -q` on a pipe under pipefail would report failure through SIGPIPE.
+  local dump
+  dump=$(shade)
+  if grep -q "$(spaced "$code")" <<< "$dump"; then has_notif=yes; fi
   if [ "$has_notif" != "$expect_notif" ]; then
     echo "FAIL [$name]: code notification present=$has_notif, expected $expect_notif" >&2
     echo "--- notifications of the app (invented test content only) ---" >&2
