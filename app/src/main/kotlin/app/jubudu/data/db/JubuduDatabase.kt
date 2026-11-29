@@ -181,6 +181,8 @@ abstract class JubuduDatabase : RoomDatabase() {
 
     abstract fun providerTombstoneDao(): ProviderTombstoneDao
 
+    abstract fun restoreDao(): RestoreDao
+
     /**
      * The auto migration creates the empty `messages_fts` virtual table;
      * this back-fills it from the existing `messages` rows so search finds

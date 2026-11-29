@@ -134,6 +134,38 @@ class TelephonyWriter
             timestampMs: Long,
         ): Long? = writeSent(destination, body, timestampMs)?.rowId()
 
+        /**
+         * Adds a message read from a backup to the provider (restore): an INSERT only, never an
+         * update or a delete. [outgoing] picks the sent box, otherwise the inbox. `seen` is set so
+         * the platform shows no "new message" badge for restored history. Returns the new row id,
+         * or null when this app is not the default SMS app or the provider refused.
+         */
+        fun insertRestoredSms(
+            address: String,
+            body: String,
+            dateMs: Long,
+            dateSentMs: Long?,
+            outgoing: Boolean,
+            read: Boolean,
+            subscriptionId: Int?,
+        ): Long? =
+            insert(
+                Telephony.Sms.CONTENT_URI,
+                ContentValues().apply {
+                    put(Telephony.Sms.ADDRESS, address)
+                    put(Telephony.Sms.BODY, body)
+                    put(Telephony.Sms.DATE, dateMs)
+                    if (dateSentMs != null && dateSentMs > 0L) put(Telephony.Sms.DATE_SENT, dateSentMs)
+                    put(
+                        Telephony.Sms.TYPE,
+                        if (outgoing) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_INBOX,
+                    )
+                    put(Telephony.Sms.READ, if (read || outgoing) 1 else 0)
+                    put(Telephony.Sms.SEEN, 1)
+                    if (subscriptionId != null) put("sub_id", subscriptionId)
+                },
+            )?.rowId()
+
         /** Row id from a provider insert uri (`content://sms/<id>`), or null. */
         private fun Uri.rowId(): Long? = lastPathSegment?.toLongOrNull()
 
