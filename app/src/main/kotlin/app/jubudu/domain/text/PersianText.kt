@@ -135,8 +135,8 @@ object PersianText {
 
     private const val ASCII_PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
 
-    private fun isSearchSeparator(c: Char): Boolean =
-        when (Character.getType(c).toByte()) {
+    private val punctuationTypes =
+        setOf(
             Character.CONNECTOR_PUNCTUATION,
             Character.DASH_PUNCTUATION,
             Character.START_PUNCTUATION,
@@ -144,9 +144,10 @@ object PersianText {
             Character.INITIAL_QUOTE_PUNCTUATION,
             Character.FINAL_QUOTE_PUNCTUATION,
             Character.OTHER_PUNCTUATION,
-            -> true
-            else -> ASCII_PUNCTUATION.indexOf(c) >= 0
-        }
+        ).map { it.toInt() }.toSet()
+
+    private fun isSearchSeparator(c: Char): Boolean =
+        Character.getType(c) in punctuationTypes || ASCII_PUNCTUATION.indexOf(c) >= 0
 
     /**
      * [normalizeText] followed by turning ALL Unicode punctuation (general categories
