@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application>
         <!--
@@ -8,6 +9,17 @@
             adb shell holds and ordinary apps cannot get. Not in release builds:
             this file lives in src/debug only (DebugOnlyInjectConventionTest).
         -->
+        <!--
+            ui-test-manifest (debugImplementation, arrives with the device-tests
+            PR) contributes an EXPORTED blank ComponentActivity; this debug app
+            is installed on a real phone, so keep it private.
+        -->
+        <activity
+            android:name="androidx.activity.ComponentActivity"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported" />
+
         <receiver
             android:name="app.jubudu.debug.InjectSmsReceiver"
             android:exported="true"
