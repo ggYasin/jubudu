@@ -7,8 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.DateSentUpdate
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.model.Category
 import app.jubudu.sms.ProviderSentTimeSource

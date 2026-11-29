@@ -6,8 +6,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.Converters
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.data.rules.RuleExporter

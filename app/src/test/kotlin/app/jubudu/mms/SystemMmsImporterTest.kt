@@ -11,8 +11,8 @@ import android.provider.Telephony
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.DeliveryStatus
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MmsStatus
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader

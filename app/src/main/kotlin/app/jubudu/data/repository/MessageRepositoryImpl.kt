@@ -6,10 +6,10 @@ import androidx.room.withTransaction
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.CategoryUnreadCount
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.DraftEntity
 import app.jubudu.data.db.InboxThreadRow
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
 import app.jubudu.data.db.ReminderEntity

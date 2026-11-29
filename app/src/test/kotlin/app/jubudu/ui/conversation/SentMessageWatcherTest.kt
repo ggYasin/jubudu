@@ -3,8 +3,8 @@ package app.jubudu.ui.conversation
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.DeliveryStatus
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.model.Category
 import app.jubudu.mms.AttachmentStore

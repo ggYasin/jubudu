@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.DeliveryStatus
+import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.model.Category
@@ -441,8 +441,7 @@ class ComposeMessageViewModelTest {
             // a throwing insert is the nothing-was-persisted failure shape.
             val failingDao =
                 object : MessageDao by dao {
-                    override suspend fun insert(message: app.jubudu.data.db.MessageEntity): Long =
-                        throw IllegalStateException("disk full")
+                    override suspend fun insert(message: app.jubudu.data.db.MessageEntity): Long = throw IllegalStateException("disk full")
                 }
             val vm = viewModel(smsDao = failingDao)
             vm.onRecipientChange("+15550003333")
