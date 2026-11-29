@@ -1,8 +1,8 @@
 package app.jubudu.ui.conversation
 
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,9 +47,7 @@ class PendingSendBarTest {
     @Test
     fun `the progress bar carries the seconds left as its text alternative`() {
         show(secondsLeft = 3, progress = 0.25f)
-        val nodes =
-            compose
-                .onAllNodesWithDescription("Sending in 3 seconds")
+        val nodes = compose.onAllNodes(hasContentDescription("Sending in 3 seconds", substring = true)).fetchSemanticsNodes()
         assertThat(nodes).isNotEmpty()
     }
 
@@ -68,11 +66,4 @@ class PendingSendBarTest {
         assertThat(cancel).isEqualTo(1)
         assertThat(sendNow).isEqualTo(0)
     }
-
-    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithDescription(text: String) =
-        onAllNodes(
-            androidx.compose.ui.test.SemanticsMatcher("has description $text") { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(text) == true
-            },
-        ).fetchSemanticsNodes()
 }
