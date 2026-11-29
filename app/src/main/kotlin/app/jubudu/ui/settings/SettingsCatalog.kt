@@ -241,6 +241,10 @@ enum class SettingsItem(
     RESTORE_SETTINGS(SettingsSection.BACKUP, R.string.settings_restore_settings),
     BACKUP_FREQUENCY(SettingsSection.BACKUP, R.string.settings_backup_frequency),
     BACKUP_LOCATION(SettingsSection.BACKUP, R.string.settings_backup_location),
+    BACKUP_KEEP(SettingsSection.BACKUP, R.string.settings_backup_keep),
+    BACKUP_INCLUDE_ATTACHMENTS(SettingsSection.BACKUP, R.string.settings_backup_include_attachments),
+    BACKUP_INCLUDE_BIN(SettingsSection.BACKUP, R.string.settings_backup_include_bin),
+    BACKUP_STATUS(SettingsSection.BACKUP, R.string.settings_backup_status),
     // endregion
 
     // region Rules

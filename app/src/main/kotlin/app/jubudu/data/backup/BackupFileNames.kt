@@ -1,6 +1,8 @@
 package app.jubudu.data.backup
 
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -28,6 +30,61 @@ object BackupFileNames {
     const val AUTO_SETTINGS_PREFIX = "jubudu-backup-settings"
 
     private const val PATTERN = "yyyyMMddHHmm"
+
+    /** XML message backups: `jubudu-sms-<yyyyMMddHHmmss>.xml` and its `.jubudu-extras.jsonl` side file. */
+    const val XML_PREFIX = "jubudu-sms"
+    const val XML_EXTENSION = ".xml"
+    const val EXTRAS_EXTENSION = ".jubudu-extras.jsonl"
+
+    /** Suffix of a document that is still being written; never a finished backup. */
+    const val TEMP_SUFFIX = ".tmp"
+    private const val XML_STAMP_LENGTH = 14
+
+    /**
+     * Local time as 14 ASCII digits (year to second). Built from the fields with Locale.US on
+     * purpose, for the reason given at [timestamp]: [xmlBaseOf] parses the stamp back.
+     */
+    fun xmlTimestamp(nowMs: Long): String {
+        val t = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
+        return String.format(Locale.US, "%04d%02d%02d%02d%02d%02d", t.year, t.monthValue, t.dayOfMonth, t.hour, t.minute, t.second)
+    }
+
+    /** Base name (no extension) of an XML backup made at [nowMs]. */
+    fun xmlBase(nowMs: Long): String = "$XML_PREFIX-${xmlTimestamp(nowMs)}"
+
+    fun xmlFile(base: String): String = base + XML_EXTENSION
+
+    fun extrasFile(base: String): String = base + EXTRAS_EXTENSION
+
+    /** Base name of a FINISHED XML backup file name (`.xml`, 14 digits), or null for anything else, temp files included. */
+    fun xmlBaseOf(fileName: String): String? {
+        if (!fileName.startsWith("$XML_PREFIX-") || !fileName.endsWith(XML_EXTENSION)) return null
+        val stamp = fileName.removePrefix("$XML_PREFIX-").removeSuffix(XML_EXTENSION)
+        return if (stamp.length == XML_STAMP_LENGTH && stamp.all(Char::isDigit)) fileName.removeSuffix(XML_EXTENSION) else null
+    }
+
+    /** Base name of a finished extras side file name, or null. */
+    fun extrasBaseOf(fileName: String): String? {
+        if (!fileName.endsWith(EXTRAS_EXTENSION)) return null
+        val base = fileName.removeSuffix(EXTRAS_EXTENSION)
+        return if (xmlBaseOf(xmlFile(base)) != null) base else null
+    }
+
+    /**
+     * TRANSITIONAL: the old-format JSON that belongs to the XML backup [xmlName] (same minute),
+     * named like the old automatic message backups so the existing Restore and pruning keep working.
+     */
+    fun legacyJsonFor(xmlName: String): String {
+        val stamp = xmlName.removePrefix("$XML_PREFIX-").take(PATTERN.length)
+        return "$AUTO_MESSAGES_PREFIX-$stamp.json"
+    }
+
+    /** True for a leftover temporary old-format JSON. */
+    fun isLegacyJsonTemp(fileName: String): Boolean =
+        fileName.startsWith("$AUTO_MESSAGES_PREFIX-") && fileName.endsWith(".json$TEMP_SUFFIX")
+
+    /** True for a leftover temporary document of an XML backup. */
+    fun isXmlTemp(fileName: String): Boolean = fileName.startsWith("$XML_PREFIX-") && fileName.endsWith(TEMP_SUFFIX)
 
     /**
      * DELIBERATELY Locale.US - do not "localize" this. The stamp is part of a

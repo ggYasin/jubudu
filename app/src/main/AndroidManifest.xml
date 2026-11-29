@@ -21,6 +21,8 @@
     <!-- Required by WorkManager: the expedited InitialSyncWorker runs as a
          foreground service on API < 31 (see getForegroundInfo). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+: the manual backup runs as a dataSync foreground service (WorkManager's service, typed below). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Optional: exact alarms for bill payment reminders -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Opt-in "Direct call" (Settings → Messages, default OFF): lets the
@@ -172,6 +174,15 @@
                 <data android:mimeType="application/vnd.wap.mms-message" />
             </intent-filter>
         </receiver>
+
+        <!--
+            WorkManager's foreground service must declare a type on Android 14+, or startForeground
+            throws and the whole app dies. BackupWorker passes FOREGROUND_SERVICE_TYPE_DATA_SYNC.
+        -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <!-- Default SMS app requirement #4: RESPOND_VIA_MESSAGE service. -->
         <service

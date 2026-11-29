@@ -21,6 +21,7 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -39,6 +40,7 @@ import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.common.BackupFrequency
+import app.jubudu.ui.common.LastBackupStatus
 import app.jubudu.ui.common.UiPrefs
 import app.jubudu.ui.composemsg.ContactSuggestion
 import app.jubudu.ui.composemsg.ContactSuggestions
@@ -144,6 +146,11 @@ data class SettingsUiState(
     val backupDirectoryUri: String? = null,
     /** Raised by the worker when the chosen directory vanished or its grant was revoked. */
     val backupDirectoryError: Boolean = false,
+    val backupKeep: BackupKeep = BackupKeep.DEFAULT,
+    val backupIncludeAttachments: Boolean = true,
+    val backupIncludeBin: Boolean = true,
+    /** Outcome of the last message backup; null before the first one. */
+    val lastBackupStatus: LastBackupStatus? = null,
     // endregion
     // region Messages
     val blockedSenders: List<String> = emptyList(),
@@ -169,9 +176,7 @@ data class SortProgress(
 
 /** One-off outcomes surfaced as snackbars. */
 sealed interface SettingsEvent {
-    data object BackupDone : SettingsEvent
-
-    data object BackupFailed : SettingsEvent
+    data object BackupStarted : SettingsEvent
 
     /** Directory picker cancelled while enabling a frequency: automatic backups stay off. */
     data object BackupDirectoryDeclined : SettingsEvent
@@ -496,12 +501,29 @@ class SettingsViewModel
 
         // endregion
 
+        private data class BackupExportState(
+            val keep: BackupKeep = BackupKeep.DEFAULT,
+            val includeAttachments: Boolean = true,
+            val includeBin: Boolean = true,
+            val status: LastBackupStatus? = null,
+        )
+
+        private val backupExport =
+            combine(
+                settings.backupKeep,
+                settings.backupIncludeAttachments,
+                settings.backupIncludeBin,
+                uiPrefs.lastBackupStatus,
+                ::BackupExportState,
+            )
+
         private data class OtherState(
             val signature: String,
             val backupFrequency: BackupFrequency,
             val blockedSenders: Set<String>,
             val backupDirectoryUri: String?,
             val backupDirectoryError: Boolean,
+            val backup: BackupExportState = BackupExportState(),
             /** Filled by the later combine stages (combine() maxes out at 5 flows). */
             val blockedKeywords: Set<String> = emptySet(),
             val mutedSenders: Set<String> = emptySet(),
@@ -515,7 +537,9 @@ class SettingsViewModel
                 uiPrefs.backupDirectoryUri,
                 uiPrefs.backupDirectoryError,
                 ::OtherState,
-            ).combine(settings.blockedKeywords) { other, keywords ->
+            ).combine(backupExport) { other, backup ->
+                other.copy(backup = backup)
+            }.combine(settings.blockedKeywords) { other, keywords ->
                 other.copy(blockedKeywords = keywords)
             }.combine(settings.mutedSenders) { other, muted ->
                 other.copy(mutedSenders = muted)
@@ -576,6 +600,10 @@ class SettingsViewModel
                     backupFrequency = otherState.backupFrequency,
                     backupDirectoryUri = otherState.backupDirectoryUri,
                     backupDirectoryError = otherState.backupDirectoryError,
+                    backupKeep = otherState.backup.keep,
+                    backupIncludeAttachments = otherState.backup.includeAttachments,
+                    backupIncludeBin = otherState.backup.includeBin,
+                    lastBackupStatus = otherState.backup.status,
                     blockedSenders = otherState.blockedSenders.sorted(),
                     blockedKeywords = otherState.blockedKeywords.sorted(),
                     mutedSenders = otherState.mutedSenders.sorted(),
@@ -906,6 +934,8 @@ class SettingsViewModel
         fun onBackupDirectoryPicked(treeUri: String?) {
             val pending = pendingBackupFrequencyFlow.value
             pendingBackupFrequencyFlow.value = null
+            val backupNowAfterPick = pendingBackupNowFlow.value
+            pendingBackupNowFlow.value = false
             launchIo {
                 when (val outcome = BackupDirectoryGate.onDirectoryPicked(treeUri != null, pending)) {
                     is BackupDirectoryGate.PickOutcome.ActivatePending -> {
@@ -917,6 +947,10 @@ class SettingsViewModel
                     BackupDirectoryGate.PickOutcome.LocationUpdated -> {
                         uiPrefs.setBackupDirectoryUri(treeUri)
                         uiPrefs.setBackupDirectoryError(false)
+                        if (backupNowAfterPick) {
+                            BackupWorker.enqueueManual(workManager)
+                            events.emit(SettingsEvent.BackupStarted)
+                        }
                     }
 
                     BackupDirectoryGate.PickOutcome.RevertedToOff -> {
@@ -998,23 +1032,32 @@ class SettingsViewModel
         // endregion
 
         // region Backup
-        fun backupTo(uri: Uri) {
+
+        /** True while the folder picker is out for a "Back up now" tap that had no folder yet. */
+        private val pendingBackupNowFlow = MutableStateFlow(false)
+        val pendingBackupNow: StateFlow<Boolean> = pendingBackupNowFlow
+
+        /**
+         * Settings > Backup > Back up now: writes an XML backup into the backup folder in the
+         * background (progress and result are notifications). Without a folder the picker is
+         * asked for first.
+         */
+        fun backupNow() {
             launchIo {
-                busy.value = true
-                try {
-                    context.contentResolver.openOutputStream(uri)?.use { backupManager.exportTo(it) }
-                    events.emit(SettingsEvent.BackupDone)
-                } catch (e: Exception) {
-                    // BackupManager logs its own progress; a failure to even
-                    // open the chosen document (SAF) would otherwise leave
-                    // only a toast behind.
-                    Diag.e(TAG, "manual backup failed", e, flag("settings", false))
-                    events.emit(SettingsEvent.BackupFailed)
-                } finally {
-                    busy.value = false
+                if (uiPrefs.backupDirectoryUri.first() == null) {
+                    pendingBackupNowFlow.value = true
+                } else {
+                    BackupWorker.enqueueManual(workManager)
+                    events.emit(SettingsEvent.BackupStarted)
                 }
             }
         }
+
+        fun setBackupKeep(value: BackupKeep) = launchIo { settings.setBackupKeep(value) }
+
+        fun setBackupIncludeAttachments(value: Boolean) = launchIo { settings.setBackupIncludeAttachments(value) }
+
+        fun setBackupIncludeBin(value: Boolean) = launchIo { settings.setBackupIncludeBin(value) }
 
         fun restoreFrom(uri: Uri) {
             launchIo {

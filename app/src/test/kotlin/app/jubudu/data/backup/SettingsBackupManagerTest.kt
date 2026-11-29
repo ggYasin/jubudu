@@ -17,6 +17,7 @@ import app.jubudu.data.rules.toEntity
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -191,6 +192,9 @@ class SettingsBackupManagerTest {
         repo.setBlockedKeywords(setOf("loan offer", "casino"))
         repo.setBlockedSenders(setOf("JIOPAY", "5551234567"))
         repo.setMutedSenders(setOf("PROMOCO", "5559876543"))
+        repo.setBackupKeep(BackupKeep.KEEP_10)
+        repo.setBackupIncludeAttachments(false)
+        repo.setBackupIncludeBin(false)
     }
 
     private suspend fun assertAllNonDefaults(repo: SettingsRepositoryImpl) {
@@ -236,6 +240,9 @@ class SettingsBackupManagerTest {
         assertThat(repo.blockedKeywords.first()).isEqualTo(setOf("loan offer", "casino"))
         assertThat(repo.blockedSenders.first()).isEqualTo(setOf("JIOPAY", "5551234567"))
         assertThat(repo.mutedSenders.first()).isEqualTo(setOf("PROMOCO", "5559876543"))
+        assertThat(repo.backupKeep.first()).isEqualTo(BackupKeep.KEEP_10)
+        assertThat(repo.backupIncludeAttachments.first()).isFalse()
+        assertThat(repo.backupIncludeBin.first()).isFalse()
     }
 
     private fun export(

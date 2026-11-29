@@ -447,6 +447,25 @@ interface MessageDao {
     @Query("SELECT * FROM messages ORDER BY id ASC")
     suspend fun getAll(): List<MessageEntity>
 
+    /** Highest row id, 0 for an empty table: the upper bound a backup pass pins at its start. */
+    @Query("SELECT COALESCE((SELECT id FROM messages ORDER BY id DESC LIMIT 1), 0)")
+    suspend fun highestRowId(): Long
+
+    /**
+     * Rows the XML backup writes: every row up to [highestId] except scheduled (not yet sent) ones,
+     * which only travel in the extras side file. Binned rows only when [includeBinned].
+     */
+    @Query(
+        "SELECT COUNT(*) FROM messages WHERE id <= :highestId AND (deliveryStatus IS NULL OR deliveryStatus != 'SCHEDULED') " +
+            "AND (:includeBinned = 1 OR deletedAt IS NULL) " +
+            "AND (:otpCutoffMs IS NULL OR category != 'OTP' OR timestamp >= :otpCutoffMs)",
+    )
+    suspend fun countCarriedByBackup(
+        highestId: Long,
+        includeBinned: Boolean,
+        otpCutoffMs: Long?,
+    ): Int
+
     /** Total row count (denominator for re-categorization progress). */
     @Query("SELECT COUNT(*) FROM messages")
     suspend fun count(): Int

@@ -49,6 +49,9 @@ class NotificationSectionConventionTest {
             // an operation status, not section content.
             "work/InitialSyncWorker.kt",
             "work/RecategorizeWorker.kt",
+            // Progress and result of the user's own backup (manual or scheduled):
+            // an operation status, not section content.
+            "work/BackupWorker.kt",
         )
 
     private fun postsNotifications(source: String): Boolean =
