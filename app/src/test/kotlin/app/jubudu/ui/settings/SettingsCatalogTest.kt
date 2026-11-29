@@ -201,8 +201,7 @@ class SettingsCatalogTest {
                 "Clear older OTPs",
                 "Never use codes from my contacts",
                 "Mark code messages as read",
-            )
-            .inOrder()
+            ).inOrder()
         assertThat(bySection["Inbox"])
             .containsExactly(
                 // The section master switch leads: everything below it is
