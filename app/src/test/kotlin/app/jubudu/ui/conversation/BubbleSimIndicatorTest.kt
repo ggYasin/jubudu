@@ -1,6 +1,7 @@
 package app.jubudu.ui.conversation
 
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.Category
 import app.jubudu.sms.SimInfo
 import app.jubudu.sms.SimLabel
@@ -17,7 +18,7 @@ import java.util.Locale
  * disagree. All fixtures are synthetic.
  */
 class BubbleSimIndicatorTest {
-    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true)
+    private val english = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour = true, calendar = CalendarStyle())
     private val simA = SimInfo(subscriptionId = 10, slotIndex = 0, displayName = "Carrier A")
     private val simB = SimInfo(subscriptionId = 20, slotIndex = 1, displayName = "Carrier B")
     private val dualSim = listOf(simA, simB)

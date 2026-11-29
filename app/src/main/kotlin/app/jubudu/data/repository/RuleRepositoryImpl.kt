@@ -66,17 +66,19 @@ class RuleRepositoryImpl(
 
     override suspend fun exportUserRules(): String = ruleExporter.export(ruleDao.getBySource(RuleSources.USER))
 
-    override suspend fun importRules(json: String) {
+    override suspend fun importRules(json: String): List<String> {
         // Imported ids are namespaced into the user id space: builtin rule
         // ids are public in the repository, so without the prefix a crafted
         // document could pick a builtin's id and silently overwrite that row
         // via the REPLACE insert strategy.
+        val result = ruleImporter.importWithWarnings(json)
         val entities =
-            ruleImporter.import(json).map { entity ->
+            result.rows.map { entity ->
                 entity.copy(id = RuleEntity.namespacedUserId(entity.id))
             }
         ruleDao.insertAll(entities)
         rulesChanged()
+        return result.warnings
     }
 
     /** After every write: the cached classifier snapshot is now stale. */

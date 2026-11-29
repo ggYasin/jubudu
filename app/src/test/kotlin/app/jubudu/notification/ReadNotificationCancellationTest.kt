@@ -19,6 +19,7 @@ import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -70,6 +71,7 @@ class ReadNotificationCancellationTest {
             iconFactory,
             NotificationSectionGate(FakeSettingsRepository()),
             MutedSenderGate(FakeSettingsRepository()),
+            GregorianCalendarProvider,
         )
     private val messageNotifier =
         MessageNotifier(
