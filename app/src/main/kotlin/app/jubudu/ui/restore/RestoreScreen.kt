@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
+import app.jubudu.data.backup.restore.BackupFileKind
 import app.jubudu.data.backup.restore.RestoreMode
 import app.jubudu.data.backup.restore.RestoreReport
+import app.jubudu.data.backup.restore.RestoredScheduledItem
 import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
@@ -58,11 +61,14 @@ fun RestoreScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var extrasUri by remember { mutableStateOf<Uri?>(null) }
+    var dataUri by remember { mutableStateOf<Uri?>(null) }
     val extrasLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) extrasUri = uri }
+    val dataLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) dataUri = uri }
     val fileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.pickFile(uri, extrasUri)
+            if (uri != null) viewModel.pickFile(uri, extrasUri, dataUri)
         }
     Scaffold(
         topBar = {
@@ -90,10 +96,13 @@ fun RestoreScreen(
                     StartPart(
                         state = state,
                         extrasChosen = extrasUri != null,
+                        dataChosen = dataUri != null,
                         onPickFile = { fileLauncher.launch(arrayOf("*/*")) },
                         onPickExtras = { extrasLauncher.launch(arrayOf("*/*")) },
+                        onPickData = { dataLauncher.launch(arrayOf("*/*")) },
                         onPickFound = viewModel::pickFromFolder,
                     )
+                    ScheduledList(state.scheduled, viewModel::scheduleAgain, viewModel::dismissScheduled)
                 }
 
                 is RestorePhase.Analyzing -> {
@@ -109,25 +118,17 @@ fun RestoreScreen(
                     Counts(phase.report, preview = true)
                     if (!phase.hasExtras) Text(stringResource(R.string.restore_no_extras), style = MaterialTheme.typography.bodySmall)
                     Problems(phase.report)
+                    if (state.otherJobRunning) Text(stringResource(R.string.restore_busy_other), color = MaterialTheme.colorScheme.error)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(onClick = viewModel::reset) { Text(stringResource(R.string.restore_cancel)) }
                         Button(
                             onClick = viewModel::confirm,
                             enabled =
-                                phase.report.toAdd + phase.report.scheduledRestored + phase.report.scheduledAsDraft > 0,
+                                !state.otherJobRunning &&
+                                    phase.report.toAdd + phase.report.scheduledAsDraft + phase.report.dataInFile > 0,
                         ) {
                             Text(stringResource(R.string.restore_confirm))
                         }
-                    }
-                }
-
-                is RestorePhase.ConfirmOldFormat -> {
-                    Text(stringResource(R.string.restore_old_title), style = MaterialTheme.typography.titleMedium)
-                    Text(phase.label, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.restore_old_text))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = viewModel::reset) { Text(stringResource(R.string.restore_cancel)) }
-                        Button(onClick = viewModel::confirm) { Text(stringResource(R.string.restore_old_confirm)) }
                     }
                 }
 
@@ -148,18 +149,12 @@ fun RestoreScreen(
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     Text(stringResource(R.string.restore_keep_open), style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = viewModel::cancel) { Text(stringResource(R.string.restore_cancel)) }
+                    OutlinedButton(onClick = viewModel::cancelRestore) { Text(stringResource(R.string.restore_stop)) }
                 }
 
                 is RestorePhase.Done -> {
                     DonePart(phase.report, onAgain = viewModel::reset, onClose = onBack)
-                }
-
-                is RestorePhase.DoneOldFormat -> {
-                    val r = phase.result
-                    Text(stringResource(R.string.restore_done_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.restore_done_old, r.messages, r.transactions, r.accounts, r.rules, r.reminders))
-                    Button(onClick = onBack) { Text(stringResource(R.string.restore_done_close)) }
+                    ScheduledList(state.scheduled, viewModel::scheduleAgain, viewModel::dismissScheduled)
                 }
 
                 is RestorePhase.Failed -> {
@@ -177,8 +172,10 @@ fun RestoreScreen(
 private fun StartPart(
     state: RestoreScreenState,
     extrasChosen: Boolean,
+    dataChosen: Boolean,
     onPickFile: () -> Unit,
     onPickExtras: () -> Unit,
+    onPickData: () -> Unit,
     onPickFound: (FoundBackup) -> Unit,
 ) {
     Text(stringResource(R.string.restore_intro), style = MaterialTheme.typography.bodyMedium)
@@ -206,6 +203,11 @@ private fun StartPart(
             if (extrasChosen) stringResource(R.string.restore_pick_extras) + " ✓" else stringResource(R.string.restore_pick_extras),
         )
     }
+    OutlinedButton(onClick = onPickData) {
+        Text(
+            if (dataChosen) stringResource(R.string.restore_pick_data) + " ✓" else stringResource(R.string.restore_pick_data),
+        )
+    }
 }
 
 @Composable
@@ -228,7 +230,8 @@ private fun FoundRow(
                 android.text.format.Formatter
                     .formatShortFileSize(context, found.sizeBytes.coerceAtLeast(0L)),
             )
-            if (found.format == BackupFormat.JSON) add(stringResource(R.string.restore_found_old_format))
+            if (found.kind == BackupFileKind.OLD_JSON) add(stringResource(R.string.restore_found_old_format))
+            if (found.kind == BackupFileKind.DATA) add(stringResource(R.string.restore_found_data_only))
             if (found.hasExtras) add(stringResource(R.string.restore_found_with_extras))
         }.joinToString(" · ")
     Column(
@@ -261,9 +264,12 @@ private fun Counts(
     Text(stringResource(R.string.restore_count_to_add, if (preview) r.toAdd else r.added))
     if (r.skippedDrafts > 0) Text(stringResource(R.string.restore_count_drafts, r.skippedDrafts))
     if (r.withProblems > 0) Text(stringResource(R.string.restore_count_problems, r.withProblems))
-    if (r.scheduledRestored + r.scheduledAsDraft > 0) {
-        Text(stringResource(R.string.restore_count_scheduled, r.scheduledRestored + r.scheduledAsDraft, r.scheduledAsDraft))
+    if (r.scheduledAsDraft > 0) {
+        Text(stringResource(R.string.restore_count_scheduled, r.scheduledAsDraft))
+        Text(stringResource(R.string.restore_scheduled_note), style = MaterialTheme.typography.bodySmall)
     }
+    if (r.dataInFile > 0) Text(stringResource(R.string.restore_count_data, r.dataInFile))
+    if (r.keptOutByBlockList > 0) Text(stringResource(R.string.restore_done_block_list, r.keptOutByBlockList))
 }
 
 @Composable
@@ -285,16 +291,75 @@ private fun DonePart(
     if (r.keptOutByBlockList > 0) Text(stringResource(R.string.restore_done_block_list, r.keptOutByBlockList))
     if (r.skippedDrafts > 0) Text(stringResource(R.string.restore_count_drafts, r.skippedDrafts))
     if (r.withProblems > 0) Text(stringResource(R.string.restore_count_problems, r.withProblems))
-    if (r.scheduledRestored + r.scheduledAsDraft > 0) {
-        Text(stringResource(R.string.restore_count_scheduled, r.scheduledRestored + r.scheduledAsDraft, r.scheduledAsDraft))
+    if (r.broughtBack > 0) Text(stringResource(R.string.restore_done_brought_back, r.broughtBack))
+    if (r.scheduledAsDraft > 0) {
+        Text(stringResource(R.string.restore_count_scheduled, r.scheduledAsDraft))
+        Text(stringResource(R.string.restore_scheduled_note), style = MaterialTheme.typography.bodySmall)
     }
     if (r.dataInFile > 0) {
         Text(stringResource(R.string.restore_done_data, r.dataAccounts, r.dataTransactions, r.dataReminders, r.dataPins))
+        if (r.dataRules + r.dataEdited > 0) Text(stringResource(R.string.restore_done_data_more, r.dataRules, r.dataEdited))
+    }
+    if (r.notInPhoneStore > 0) {
+        Text(stringResource(R.string.restore_done_not_in_store, r.notInPhoneStore), style = MaterialTheme.typography.bodySmall)
     }
     Problems(r)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onAgain) { Text(stringResource(R.string.restore_again)) }
         Button(onClick = onClose) { Text(stringResource(R.string.restore_done_close)) }
+    }
+}
+
+@Composable
+private fun ScheduledList(
+    items: List<RestoredScheduledItem>,
+    onAgain: (RestoredScheduledItem) -> Unit,
+    onDismiss: (RestoredScheduledItem) -> Unit,
+) {
+    if (items.isEmpty()) return
+    var confirming by remember { mutableStateOf<RestoredScheduledItem?>(null) }
+    val locale = rememberDisplayLocale()
+    val calendar = LocalCalendarStyle.current
+    val is24Hour = rememberIs24Hour()
+    val now = remember(items) { System.currentTimeMillis() }
+
+    fun whenText(ms: Long) = MessageMetadata.preciseTimestampLabel(ms, is24Hour, locale = locale, calendar = calendar)
+    Text(stringResource(R.string.restore_scheduled_title), style = MaterialTheme.typography.titleMedium)
+    items.forEach { item ->
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text(stringResource(R.string.restore_scheduled_item, item.recipient, whenText(item.scheduledAtMs)))
+            Text(item.body, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            if (item.scheduledAtMs <= now) Text(stringResource(R.string.restore_scheduled_past), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { confirming = item }, enabled = item.scheduledAtMs > now) {
+                    Text(stringResource(R.string.restore_scheduled_again))
+                }
+                OutlinedButton(onClick = { onDismiss(item) }) { Text(stringResource(R.string.restore_scheduled_dismiss)) }
+            }
+        }
+    }
+    confirming?.let { item ->
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = { Text(stringResource(R.string.restore_scheduled_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.restore_scheduled_confirm_text,
+                        item.recipient,
+                        whenText(item.scheduledAtMs),
+                        item.subscriptionId?.let { stringResource(R.string.restore_scheduled_confirm_sim, it) } ?: "",
+                    ),
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onAgain(item)
+                    confirming = null
+                }) { Text(stringResource(R.string.restore_scheduled_confirm_yes)) }
+            },
+            dismissButton = { OutlinedButton(onClick = { confirming = null }) { Text(stringResource(R.string.restore_cancel)) } },
+        )
     }
 }
 

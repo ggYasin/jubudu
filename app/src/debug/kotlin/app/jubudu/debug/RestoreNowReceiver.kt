@@ -3,6 +3,7 @@ package app.jubudu.debug
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import app.jubudu.data.backup.BackupFileNames
 import app.jubudu.data.backup.restore.RestoreSource
 import app.jubudu.data.backup.restore.XmlBackupRestorer
@@ -60,8 +61,7 @@ class RestoreNowReceiver : BroadcastReceiver() {
                         }
 
                         ACTION_WIPE -> {
-                            entry.database().clearAllTables()
-                            Diag.i(TAG, "wipe done")
+                            wipe(entry.database(), intent)
                         }
 
                         else -> {
@@ -76,6 +76,42 @@ class RestoreNowReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    /**
+     * Empties the APP database. Refuses unless this is an EMULATOR and the caller passes `--es confirm
+     * WIPE_APP_DB`; a physical device is refused, default SMS app or not. Never touches the phone's store.
+     */
+    private fun wipe(
+        db: JubuduDatabase,
+        intent: Intent,
+    ) {
+        val allowed = WipeGuard.allowed(isEmulator(), intent.getStringExtra("confirm"))
+        if (!allowed) {
+            Diag.w(TAG, "wipe refused: not an emulator, or not confirmed")
+            return
+        }
+        db.clearAllTables()
+        Diag.i(TAG, "wipe done")
+    }
+
+    private fun isEmulator(): Boolean =
+        WipeGuard.looksLikeEmulator(
+            Build.FINGERPRINT,
+            Build.HARDWARE,
+            Build.PRODUCT,
+            systemProperty("ro.kernel.qemu"),
+            systemProperty("ro.boot.qemu"),
+        )
+
+    private fun systemProperty(name: String): String? =
+        try {
+            Class
+                .forName("android.os.SystemProperties")
+                .getMethod("get", String::class.java)
+                .invoke(null, name) as? String
+        } catch (_: Exception) {
+            null
+        }
 
     private suspend fun hash(db: JubuduDatabase) {
         val rows =
@@ -130,6 +166,32 @@ class RestoreNowReceiver : BroadcastReceiver() {
             count("problems", report.withProblems),
             count("phoneStore", report.writtenToPhoneStore),
         )
+    }
+
+    /** The wipe decision, pure so it can be tested without a device. */
+    object WipeGuard {
+        const val CONFIRM = "WIPE_APP_DB"
+
+        fun looksLikeEmulator(
+            fingerprint: String?,
+            hardware: String?,
+            product: String?,
+            qemu: String?,
+            bootQemu: String?,
+        ): Boolean =
+            qemu == "1" || bootQemu == "1" ||
+                hardware in setOf("ranchu", "goldfish") ||
+                (fingerprint?.startsWith("generic") == true) ||
+                (product?.contains("sdk_gphone") == true) || (product?.contains("emulator") == true)
+
+        /**
+         * Only an emulator, and only with the confirmation. A physical device is refused whether or not the app is its
+         * default SMS app (the daily phone must never lose its app data to one stray broadcast).
+         */
+        fun allowed(
+            emulator: Boolean,
+            confirm: String?,
+        ): Boolean = emulator && confirm == CONFIRM
     }
 
     companion object {

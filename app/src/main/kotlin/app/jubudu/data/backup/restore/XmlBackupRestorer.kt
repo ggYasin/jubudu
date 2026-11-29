@@ -1,9 +1,12 @@
 package app.jubudu.data.backup.restore
 
 import android.content.Context
-import android.net.Uri
 import android.provider.Telephony
+import androidx.room.withTransaction
 import app.jubudu.data.backup.BackupDataFile
+import app.jubudu.data.backup.BackupDocument
+import app.jubudu.data.backup.DataFileDocument
+import app.jubudu.data.backup.RestoreRunScope
 import app.jubudu.data.backup.xml.BackupXmlMapping
 import app.jubudu.data.backup.xml.DuplicateDetection
 import app.jubudu.data.backup.xml.ExtrasIndex
@@ -22,6 +25,7 @@ import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.repository.ImportedSmsRow
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.MmsAttachmentDraft
+import app.jubudu.data.repository.ProviderTombstones
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.diagnostics.Diag
@@ -39,40 +43,43 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Restores messages from an SMS Backup & Restore XML file (written by this app or by the original app),
- * optionally with this app's extras side file.
+ * Restores messages from an SMS Backup & Restore XML file (written by this app or by the original app), from an
+ * old full JSON backup of this app, or the `jubudu-data` file alone, optionally with the extras side file.
  *
  * THE RULE: restore only ADDS. It never updates, deletes or replaces a message that exists, in the app's
- * database or in the phone's SMS store. Every write goes to a row this run has just inserted (the extras
- * update is by that row's own id), or is an INSERT ([TelephonyWriter.insertRestoredSms]).
+ * database or in the phone's SMS store, and it NEVER SENDS anything. Every write goes to a row this run has just
+ * inserted, or is an INSERT ([TelephonyWriter.insertRestoredSms]), or gives an app-only row the id of its phone-store
+ * twin. The block list is applied BEFORE anything is written or linked, so a blocked message is only left out of
+ * the app and no path of the restore can reach the phone store's delete. Scheduled messages come back as drafts
+ * and are listed for the user ([RestoredScheduleStore]); nothing is handed to the scheduler.
  *
  * How a run goes:
- * 1. The duplicate indexes are filled from the APP's rows (binned ones included). The phone's SMS store is read
- *    too, when it can be: a message that is there but not in the app is added to the app LINKED to the store's
- *    `_id` and is not written to the store again.
- * 2. The file streams once. Per record: no date or address -> a problem; a draft -> skipped; a duplicate
- *    ([SmsDuplicateIndex] / [MmsDuplicateIndex], which also catch repeats inside the file) -> left alone;
- *    the rest is added in batches. A dry run stops here and only counts.
- * 3. SMS go through [MessageRepositoryImpl.persistImportedPage] (the importer's own path: threads, search
- *    text, finance rows, no notification). As the default SMS app a row is first inserted into the phone's
- *    store and keeps that row id, so the catch-up import finds it already there and raises nothing; without
- *    that role (or for a message the bin holds) the row gets a synthetic NEGATIVE provider id: no provider
- *    row has such an id, so it marks "app only" and a later import cannot duplicate it. MMS go through
- *    [MessageRepositoryImpl.insertImportedMms] the same way (their parts become the app's own files).
- * 4. The extras re-attach category, the user's category choice, archive, blocked, bin time, SIM,
- *    failure reason and delivery time, and scheduled messages are recreated (a time already past
- *    becomes a draft instead: a past schedule must never send by itself).
+ * 1. The duplicate indexes are filled from the APP's rows (binned ones included). The phone's SMS and MMS stores are
+ *    read too, when they can be: an SMS that is there but not in the app is added to the app LINKED to the store's
+ *    `_id` and is not written to the store again; an MMS the store has is left to the importer.
+ * 2. The file streams once. Per record: no date or address -> a problem; a draft -> skipped; a duplicate -> left
+ *    alone; blocked -> kept out; the rest is added in batches. A dry run stops here and only counts.
+ * 3. SMS go through [MessageRepositoryImpl.persistImportedPage] (the importer's path: threads, search text, finance
+ *    rows, no notification). As the default SMS app a row is first inserted into the phone's store and keeps that row
+ *    id; without that role the row gets a synthetic NEGATIVE id ("app only": a later import links it, never
+ *    duplicates it). MMS go through [MessageRepositoryImpl.insertImportedMms] (negative ids, parts become app files).
+ * 4. The extras re-attach category, archive, blocked, bin time, failure reason and delivery time; the user's manual
+ *    choice goes through the repository's own `setVerdict`.
  *
- * A cancelled or failed run keeps what was added; running it again adds the rest (a second run finds
- * the first run's rows as duplicates). Memory is bounded: one batch of messages, attachment bytes go
- * to temporary files, the indexes keep hashes.
+ * A batch is written under NonCancellable and remembers per row what it already did (the phone-store id it got), so a
+ * cancel or a retry can never write a message twice. Running a cancelled or failed restore again adds the rest.
+ * Memory is bounded: one batch of messages, attachment bytes go to temporary files, the indexes keep hashes.
+ * Only one restore runs at a time, and none while the import or a backup runs ([DataOperationLock]).
  */
 @Singleton
 class XmlBackupRestorer
@@ -83,25 +90,44 @@ class XmlBackupRestorer
         private val repository: MessageRepositoryImpl,
         private val telephonyWriter: TelephonyWriter,
         private val attachmentStore: AttachmentStore,
-        private val scheduleSink: RestoreScheduleSink,
         private val dataFile: BackupDataFile,
-    ) {
+        private val scheduleStore: RestoredScheduleStore,
+        private val json: Json,
+    ) : RestoreEngine {
         /** The mode a run started now would use. */
-        fun currentMode(): RestoreMode =
+        override fun currentMode(): RestoreMode =
             if (DefaultSmsAppHelper.isDefaultSmsApp(context)) RestoreMode.PHONE_STORE_AND_APP else RestoreMode.APP_ONLY
 
         /** Counts what a restore of [source] would do; writes nothing. */
-        suspend fun dryRun(
+        override suspend fun dryRun(
             source: RestoreSource,
-            onProgress: suspend (RestoreProgress) -> Unit = {},
+            onProgress: suspend (RestoreProgress) -> Unit,
         ): RestoreReport = run(source, dryRun = true, nowMs = System.currentTimeMillis(), onProgress = onProgress)
 
-        /** Adds what is missing. Throws [RestoreRejectedException] (nothing changed) for a file that is not a backup. */
+        /**
+         * Adds what is missing. Throws [RestoreRejectedException] (nothing changed) for a file that is not a backup, when
+         * a restore, the message import or a backup is already running.
+         */
         suspend fun restore(
             source: RestoreSource,
             nowMs: Long = System.currentTimeMillis(),
             onProgress: suspend (RestoreProgress) -> Unit = {},
-        ): RestoreReport = run(source, dryRun = false, nowMs = nowMs, onProgress = onProgress)
+        ): RestoreReport {
+            if (!DataOperationLock.tryAcquireRestore()) {
+                throw RestoreRejectedException(
+                    if (DataOperationLock.restoreRunning()) {
+                        "a restore is already running"
+                    } else {
+                        "the message import or a backup is running: wait for it to finish, then try again"
+                    },
+                )
+            }
+            try {
+                return run(source, dryRun = false, nowMs = nowMs, onProgress = onProgress)
+            } finally {
+                DataOperationLock.releaseRestore()
+            }
+        }
 
         private class Tally(
             val dryRun: Boolean,
@@ -117,8 +143,9 @@ class XmlBackupRestorer
             var drafts = 0
             var withProblems = 0
             var blocked = 0
+            var broughtBack = 0
+            var notInPhoneStore = 0
             var extras = 0
-            var scheduled = 0
             var scheduledDraft = 0
             var scheduledPresent = 0
             var attachmentsLost = 0
@@ -128,14 +155,14 @@ class XmlBackupRestorer
             var dataTransactions = 0
             var dataReminders = 0
             var dataPins = 0
+            var dataRules = 0
+            var dataEdited = 0
             var truncated = false
             var cancelled = false
             val problems = ArrayList<String>()
 
             fun problem(text: String) {
-                if (problems.size <
-                    MAX_PROBLEMS
-                ) {
+                if (problems.size < MAX_PROBLEMS) {
                     problems += text
                 } else if (problems.size == MAX_PROBLEMS) {
                     problems += "more problems not listed"
@@ -144,38 +171,59 @@ class XmlBackupRestorer
 
             fun snapshot() =
                 RestoreReport(
-                    dryRun,
-                    mode,
-                    inFile,
-                    alreadyPresent,
-                    toAdd,
-                    added,
-                    smsAdded,
-                    mmsAdded,
-                    phone,
-                    drafts,
-                    withProblems,
-                    blocked,
-                    extras,
-                    scheduled,
-                    scheduledDraft,
-                    scheduledPresent,
-                    attachmentsLost,
-                    hadExtras,
-                    truncated,
-                    cancelled,
-                    problems.toList(),
+                    dryRun = dryRun,
+                    mode = mode,
+                    inFile = inFile,
+                    alreadyPresent = alreadyPresent,
+                    toAdd = toAdd,
+                    added = added,
+                    smsAdded = smsAdded,
+                    mmsAdded = mmsAdded,
+                    writtenToPhoneStore = phone,
+                    skippedDrafts = drafts,
+                    withProblems = withProblems,
+                    keptOutByBlockList = blocked,
+                    broughtBack = broughtBack,
+                    notInPhoneStore = notInPhoneStore,
+                    extrasApplied = extras,
+                    scheduledRestored = 0,
+                    scheduledAsDraft = scheduledDraft,
+                    scheduledAlreadyPresent = scheduledPresent,
+                    attachmentsLost = attachmentsLost,
+                    hadExtras = hadExtras,
+                    truncated = truncated,
+                    cancelled = cancelled,
+                    problems = problems.toList(),
                     dataInFile = dataInFile,
                     dataAccounts = dataAccounts,
                     dataTransactions = dataTransactions,
                     dataReminders = dataReminders,
                     dataPins = dataPins,
+                    dataRules = dataRules,
+                    dataEdited = dataEdited,
                 )
         }
 
+        /** One message waiting for its batch; remembers what was already done for it, so a retry never repeats it. */
         private class Pending(
             val message: RestoredMessage,
             val extras: MessageExtras?,
+        ) {
+            /** The id the message has in the phone's store (written or found) or its synthetic app-only id; set once. */
+            var systemId: Long? = null
+            var syntheticId: Long? = null
+        }
+
+        /** What a run created: lets the data file copy the user's edits onto exactly these rows, and no others. */
+        private class RunLog {
+            val messageIds = HashSet<Long>()
+            var preexistingAccounts: Set<Long> = emptySet()
+        }
+
+        private class VerdictChoice(
+            val id: Long,
+            val category: Category,
+            val markedAt: Long?,
         )
 
         private suspend fun run(
@@ -187,59 +235,122 @@ class XmlBackupRestorer
             withContext(Dispatchers.IO) {
                 val mode = currentMode()
                 val tally = Tally(dryRun, mode)
+                val runLog = RunLog()
                 val tempDir = File(context.cacheDir, "restore-${System.nanoTime()}")
                 try {
                     val smsIndex = SmsDuplicateIndex()
                     val mmsIndex = MmsDuplicateIndex()
                     loadExisting(smsIndex, mmsIndex)
-                    val providerRows = if (dryRun) ProviderRowIndex() else readProviderRows()
-
-                    val extrasIndex = loadExtras(source, tally)
-                    val xmlStream = BufferedInputStream(source.openXml(), STREAM_BUFFER)
-                    val sunk = ArrayList<File>()
-                    val reader =
-                        SmsBackupXmlReader(
-                            input = xmlStream,
-                            dataSink = { _ ->
-                                tempDir.mkdirs()
-                                val f = File(tempDir, "p${sunk.size}-${System.nanoTime()}")
-                                sunk += f
-                                f.outputStream().buffered()
-                            },
-                            onAbortedData = { sunk.lastOrNull()?.delete() },
+                    val providerRows = readProviderRows()
+                    if (!providerRows.readable && mode == RestoreMode.APP_ONLY) {
+                        tally.problem(
+                            "the phone's message store could not be read (no permission?): messages that are already there " +
+                                "may be added to the app a second time",
                         )
-                    val header =
-                        try {
-                            reader.readHeader()
-                        } catch (e: IOException) {
-                            xmlStream.closeQuietly()
-                            throw RestoreRejectedException("not a readable backup file", e)
-                        }
-                    reader.error?.let {
-                        xmlStream.closeQuietly()
-                        if (it is InvalidBackupException) throw RestoreRejectedException(it.message ?: "not an SMS backup", it)
-                        if (header == null) throw RestoreRejectedException(it.message ?: "not a readable backup file", it)
                     }
-                    val total = header?.count ?: -1
+                    readProviderMms(mmsIndex)
+                    val blocked = repository.blockPredicate()
+
+                    val oldDoc: BackupDocument? =
+                        source.openOldJson?.let { open ->
+                            try {
+                                open().use { LegacyBackupReader.read(it, json) }
+                            } catch (e: IOException) {
+                                throw RestoreRejectedException("not a readable backup file", e)
+                            }
+                        }
+                    val extrasIndex =
+                        if (oldDoc != null) {
+                            tally.hadExtras = true
+                            ExtrasIndex(oldDoc.messages.asSequence().map(LegacyBackupReader::toExtras))
+                        } else {
+                            loadExtras(source, tally)
+                        }
+                    val sunk = ArrayList<File>()
+                    var xmlStream: InputStream? = null
+                    var reader: SmsBackupXmlReader? = null
+                    val records: Sequence<RestoredMessage>
+                    var total = -1
+                    val openXml = source.openXml
+                    when {
+                        oldDoc != null -> {
+                            total = oldDoc.messages.size
+                            records = oldDoc.messages.asSequence().map(LegacyBackupReader::toRestored)
+                        }
+
+                        openXml != null -> {
+                            val stream = BufferedInputStream(openXml(), STREAM_BUFFER)
+                            xmlStream = stream
+                            val r =
+                                SmsBackupXmlReader(
+                                    input = stream,
+                                    dataSink = { _ ->
+                                        if (dryRun) {
+                                            NullOutputStream
+                                        } else {
+                                            tempDir.mkdirs()
+                                            val f = File(tempDir, "p${sunk.size}-${System.nanoTime()}")
+                                            sunk += f
+                                            f.outputStream().buffered()
+                                        }
+                                    },
+                                    onAbortedData = { sunk.lastOrNull()?.delete() },
+                                )
+                            reader = r
+                            val header =
+                                try {
+                                    r.readHeader()
+                                } catch (e: IOException) {
+                                    stream.closeQuietly()
+                                    throw RestoreRejectedException("not a readable backup file", e)
+                                }
+                            r.error?.let {
+                                stream.closeQuietly()
+                                if (it is InvalidBackupException) throw RestoreRejectedException(it.message ?: "not an SMS backup", it)
+                                if (header == null) throw RestoreRejectedException(it.message ?: "not a readable backup file", it)
+                            }
+                            total = header?.count ?: -1
+                            records = r.records().map { BackupXmlMapping.toRestored(it, header) }
+                        }
+
+                        else -> {
+                            total = 0
+                            records = emptySequence()
+                        }
+                    }
+                    if (!dryRun) {
+                        runLog.preexistingAccounts =
+                            database
+                                .accountDao()
+                                .getAll()
+                                .map { it.id }
+                                .toHashSet()
+                    }
                     val batch = ArrayList<Pending>(SMS_BATCH)
-                    var nextSmsId = minOf(database.restoreDao().minSystemSmsId() ?: 0L, 0L) - 1L
-                    var nextMmsId = minOf(database.restoreDao().minSystemMmsId() ?: 0L, 0L) - 1L
+                    val dao = database.restoreDao()
+                    var nextSmsId = minOf(dao.minSystemSmsId() ?: 0L, dao.minTombstoneId() ?: 0L, 0L) - 1L
+                    var nextMmsId = minOf(dao.minSystemMmsId() ?: 0L, 0L) - 1L
                     val snapshot = if (dryRun) null else repository.rulesSnapshot()
                     var recordNo = 0
 
                     suspend fun flush() {
                         if (batch.isEmpty()) return
-                        nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows)
-                        batch.clear()
+                        // A batch is short: it is never cut in the middle by a cancel (see Pending for the retry).
+                        withContext(NonCancellable) {
+                            try {
+                                nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows, blocked, runLog)
+                            } finally {
+                                batch.clear()
+                            }
+                        }
                     }
 
                     suspend fun progress() = onProgress(RestoreProgress(recordNo, total, tally.snapshot()))
 
                     try {
-                        for (record in reader.records()) {
+                        for (m in records) {
                             currentCoroutineContext().ensureActive()
                             recordNo++
-                            val m = BackupXmlMapping.toRestored(record, header)
                             tally.inFile++
                             val reason = problemOf(m)
                             if (reason != null) {
@@ -249,12 +360,15 @@ class XmlBackupRestorer
                                 tally.drafts++
                             } else if (if (m.isMms) mmsIndex.checkAndAdd(m) else smsIndex.checkAndAdd(m.date, m.body, m.address)) {
                                 tally.alreadyPresent++
+                            } else if (blocked(m.address, m.body)) {
+                                // Kept out of the app; nothing is written, linked or deleted anywhere for it.
+                                tally.blocked++
                             } else {
                                 tally.toAdd++
                                 if (!dryRun) {
                                     val e = extrasIndex?.attach(m)
                                     if (m.isMms) {
-                                        nextMmsId = addMms(m, e, sunk.toList(), nextMmsId, nowMs, tally)
+                                        nextMmsId = addMms(m, e, sunk.toList(), nextMmsId, nowMs, tally, runLog)
                                     } else {
                                         batch += Pending(m, e)
                                         if (batch.size >= SMS_BATCH) flush()
@@ -281,23 +395,26 @@ class XmlBackupRestorer
                         throw e
                     }
                     if (!dryRun) flush()
-                    xmlStream.closeQuietly()
-                    val error = reader.error
+                    xmlStream?.closeQuietly()
+                    val error = reader?.error
                     if (error != null) {
                         tally.truncated = error is TruncatedBackupException
                         tally.problem(
                             if (error is TruncatedBackupException) {
-                                "the file ends early (cut or damaged): ${reader.recordCount} complete records were read"
+                                "the file ends early (cut or damaged): ${reader?.recordCount} complete records were read"
                             } else {
                                 "reading stopped: ${error.message}"
                             },
                         )
-                    } else if (total >= 0 && total != reader.recordCount) {
+                    } else if (reader != null && total >= 0 && total != reader.recordCount) {
                         tally.problem("the file says $total records, ${reader.recordCount} were found")
                     }
                     if (extrasIndex != null) restoreScheduled(extrasIndex, nowMs, tally)
-                    source.openData?.let { restoreData(it, tally) }
-                    progress()
+                    when {
+                        oldDoc != null -> restoreDataDocument(LegacyBackupReader.toDataDocument(oldDoc), tally, runLog)
+                        source.openData != null -> restoreData(source.openData, tally, runLog)
+                    }
+                    withContext(NonCancellable) { progress() }
                     val fields =
                         arrayOf(
                             count("inFile", tally.inFile),
@@ -360,7 +477,7 @@ class XmlBackupRestorer
             }
         }
 
-        /** Rows of the phone's own SMS store, when it is readable (no permission or no provider: empty). */
+        /** Rows of the phone's own SMS store, when it is readable (no permission or no provider: empty and not [ProviderRowIndex.readable]). */
         private fun readProviderRows(): ProviderRowIndex {
             val index = ProviderRowIndex()
             try {
@@ -376,14 +493,49 @@ class XmlBackupRestorer
                         val d = c.getColumnIndex(Telephony.Sms.DATE)
                         val b = c.getColumnIndex(Telephony.Sms.BODY)
                         val a = c.getColumnIndex(Telephony.Sms.ADDRESS)
-                        if (i < 0 || d < 0 || b < 0 || a < 0) return index
+                        if (i < 0 || d < 0 || b < 0 || a < 0) {
+                            index.readable = false
+                            return index
+                        }
                         while (c.moveToNext()) index.add(c.getLong(i), c.getLong(d), c.getString(b), c.getString(a))
-                    }
+                    } ?: run { index.readable = false }
             } catch (e: Exception) {
                 // No permission to read, or no provider (a test, an emulator without one): nothing is linked.
+                index.readable = false
                 Diag.w(TAG, "phone store not readable", e, flag("denied", e is SecurityException))
             }
             return index
+        }
+
+        /**
+         * The phone's MMS store, by `m_id` and `tr_id` (cheap columns): an MMS the store already has is a duplicate here,
+         * because the MMS import brings it into the app. Only rows with an id are used, so two id-less rows can never
+         * hide a different message.
+         */
+        private fun readProviderMms(index: MmsDuplicateIndex) {
+            try {
+                context.contentResolver
+                    .query(
+                        Telephony.Mms.CONTENT_URI,
+                        arrayOf(Telephony.Mms.DATE, Telephony.Mms.MESSAGE_ID, Telephony.Mms.TRANSACTION_ID),
+                        null,
+                        null,
+                        null,
+                    )?.use { c ->
+                        val d = c.getColumnIndex(Telephony.Mms.DATE)
+                        val m = c.getColumnIndex(Telephony.Mms.MESSAGE_ID)
+                        val t = c.getColumnIndex(Telephony.Mms.TRANSACTION_ID)
+                        if (d < 0 || m < 0 || t < 0) return
+                        while (c.moveToNext()) {
+                            val mid = c.getString(m)
+                            val trid = c.getString(t)
+                            if (mid.isNullOrEmpty() && trid.isNullOrEmpty()) continue
+                            index.add(c.getLong(d), mid, trid, null)
+                        }
+                    }
+            } catch (e: Exception) {
+                Diag.w(TAG, "phone mms store not readable", e, flag("denied", e is SecurityException))
+            }
         }
 
         // endregion
@@ -393,24 +545,30 @@ class XmlBackupRestorer
             tally: Tally,
         ): ExtrasIndex? {
             val open = source.openExtras ?: return null
-            val stream =
-                try {
-                    open()
-                } catch (e: IOException) {
-                    tally.problem("the side file could not be opened: restoring without categories and choices")
-                    return null
+            return try {
+                open().use {
+                    val reader = JubuduExtrasReader(it)
+                    val index = ExtrasIndex(reader.entries())
+                    reader.problems.forEach { p -> tally.problem("side file: $p") }
+                    tally.hadExtras = true
+                    index
                 }
-            return stream.use {
-                val reader = JubuduExtrasReader(it)
-                val index = ExtrasIndex(reader.entries())
-                reader.problems.forEach { p -> tally.problem("side file: $p") }
-                tally.hadExtras = true
-                index
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                tally.problem("the side file could not be read: restoring without categories and choices")
+                null
             }
         }
 
         // region SMS
 
+        /**
+         * Writes one batch. Per row it remembers what it already did ([Pending.systemId]), so it is safe to run again
+         * for the same rows after a failure: no second phone-store row, no second app row. The tombstone of a message
+         * the user deleted for ever earlier is cleared in the same transaction that brings it back (the user asks for
+         * it by restoring). Returns the next free synthetic id.
+         */
         private suspend fun persistSmsBatch(
             batch: List<Pending>,
             firstSyntheticId: Long,
@@ -419,30 +577,48 @@ class XmlBackupRestorer
             nowMs: Long,
             tally: Tally,
             providerRows: ProviderRowIndex,
+            blocked: (String, String) -> Boolean,
+            runLog: RunLog,
         ): Long {
             var nextId = firstSyntheticId
             val rows = ArrayList<ImportedSmsRow>(batch.size)
             val byId = HashMap<Long, Pending>(batch.size)
             for (p in batch) {
                 val m = p.message
+                // Defence: the main loop already left blocked messages out; nothing blocked is written or linked.
+                if (blocked(m.address, m.body)) {
+                    tally.blocked++
+                    continue
+                }
                 val outgoing = m.box == RestoredBox.SENT
                 val binned = p.extras?.deletedAt != null
-                // Already in the phone's store (not yet in the app): link to that row, never write a second copy.
-                var systemId: Long? = providerRows.find(m.date, m.body, m.address)
-                if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned) {
-                    systemId =
-                        telephonyWriter.insertRestoredSms(
-                            address = m.address,
-                            body = m.body,
-                            dateMs = m.date,
-                            dateSentMs = m.dateSent,
-                            outgoing = outgoing,
-                            read = m.read,
-                            subscriptionId = m.subscriptionId,
-                        )
-                    if (systemId != null) tally.phone++
+                var systemId = p.systemId
+                if (systemId == null) {
+                    // Already in the phone's store (not yet in the app): link to that row, never write a second copy.
+                    systemId = providerRows.find(m.date, m.body, m.address)
+                    if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned) {
+                        systemId =
+                            telephonyWriter.insertRestoredSms(
+                                address = m.address,
+                                body = m.body,
+                                dateMs = m.date,
+                                dateSentMs = m.dateSent,
+                                outgoing = outgoing,
+                                read = m.read,
+                                subscriptionId = m.subscriptionId,
+                            )
+                        // At once: from here on any retry finds this row and links to it.
+                        if (systemId != null) {
+                            providerRows.add(systemId, m.date, m.body, m.address)
+                            tally.phone++
+                        }
+                    }
+                    if (systemId == null) {
+                        systemId = p.syntheticId ?: nextId--
+                        p.syntheticId = systemId
+                    }
+                    p.systemId = systemId
                 }
-                if (systemId == null) systemId = nextId--
                 val row =
                     ImportedSmsRow(
                         systemSmsId = systemId,
@@ -459,14 +635,35 @@ class XmlBackupRestorer
                 rows += row
                 byId[systemId] = p
             }
-            val inserted = repository.persistImportedPage(rows)
-            tally.blocked += (batch.size - inserted.size).coerceAtLeast(0)
+            if (rows.isEmpty()) return nextId
+            // A message the user deleted for ever (the phone's copy stayed): the explicit restore brings it back.
+            val positive = rows.map { it.systemSmsId }.filter { it > 0L }
+            val stones = if (positive.isEmpty()) emptyList() else database.providerTombstoneDao().byIds(positive)
+            val cleared =
+                stones
+                    .filter { stone ->
+                        val p = byId[stone.systemSmsId]?.message
+                        p != null && stone.timestamp == p.date && stone.bodyHash == ProviderTombstones.bodyHash(p.body)
+                    }.map { it.systemSmsId }
+                    .toHashSet()
+            val verdicts = ArrayList<VerdictChoice>()
+            val inserted =
+                database.withTransaction {
+                    if (cleared.isNotEmpty()) database.providerTombstoneDao().deleteByIds(cleared.toList())
+                    val ins = repository.persistImportedPage(rows)
+                    for (entity in ins) {
+                        val p = byId[entity.systemSmsId] ?: continue
+                        applyExtras(entity.id, p.message, p.extras, tally, verdicts)
+                    }
+                    ins
+                }
+            applyVerdicts(verdicts, nowMs)
+            tally.alreadyPresent += (rows.size - inserted.size).coerceAtLeast(0)
             tally.smsAdded += inserted.size
             tally.added += inserted.size
-            for (entity in inserted) {
-                val p = byId[entity.systemSmsId] ?: continue
-                applyExtras(entity.id, p.message, p.extras, nowMs, tally)
-            }
+            tally.broughtBack += inserted.count { it.systemSmsId in cleared }
+            tally.notInPhoneStore += inserted.count { (it.systemSmsId ?: 0L) < 0L }
+            inserted.forEach { runLog.messageIds += it.id }
             return nextId
         }
 
@@ -474,17 +671,22 @@ class XmlBackupRestorer
 
         // region extras
 
+        /**
+         * Re-attaches what the side file carries to ONE just-inserted row. The manual spam choice is NOT written here:
+         * it is collected in [verdicts] and set afterwards through the repository's own [MessageRepositoryImpl.setVerdict].
+         */
         private suspend fun applyExtras(
             id: Long,
             m: RestoredMessage,
             e: MessageExtras?,
-            nowMs: Long,
             tally: Tally,
+            verdicts: MutableList<VerdictChoice>,
         ) {
             val outgoing = m.box == RestoredBox.SENT
             val user = e?.userCategory?.let(::parseCategory)
-            val category = user ?: e?.category?.let(::parseCategory)
-            val subCategory = e?.subCategory?.let { n -> runCatching { SubCategory.valueOf(n) }.getOrNull() }
+            // With a manual choice the choice decides the class (setVerdict classifies); otherwise the saved class is put back.
+            val category = if (user == null) e?.category?.let(::parseCategory) else null
+            val subCategory = if (user == null) e?.subCategory?.let { n -> runCatching { SubCategory.valueOf(n) }.getOrNull() } else null
             val delivery =
                 when {
                     !outgoing -> null
@@ -492,26 +694,38 @@ class XmlBackupRestorer
                     m.status == 64 -> "FAILED"
                     else -> null
                 }
+            if (user != null && !outgoing && e.deletedAt == null) verdicts += VerdictChoice(id, user, e.userCategoryAt)
             val any =
                 category != null || e?.archived != null || e?.blocked != null || e?.deletedAt != null ||
                     e?.sendFailureReason != null || e?.deliveredAt != null || delivery != null || e?.mmsContentLocation != null
-            if (!any) return
+            if (!any) {
+                if (user != null) tally.extras++
+                return
+            }
             database.restoreDao().applyExtras(
                 id = id,
                 category = category?.name,
                 subCategory = subCategory?.name,
-                userCategory = user?.name,
-                userCategoryAt = if (user != null) nowMs else null,
                 archived = e?.archived,
                 blocked = e?.blocked,
                 deletedAt = e?.deletedAt,
-                subscriptionId = null,
                 sendFailureReason = e?.sendFailureReason,
                 deliveredAt = if (outgoing) e?.deliveredAt else null,
                 deliveryStatus = delivery,
                 mmsContentLocation = e?.mmsContentLocation,
             )
             if (e != null) tally.extras++
+        }
+
+        /** The manual choices, set through main's [MessageRepositoryImpl.setVerdict] (classification, finance rows and all). */
+        private suspend fun applyVerdicts(
+            choices: List<VerdictChoice>,
+            nowMs: Long,
+        ) {
+            if (choices.isEmpty()) return
+            choices.groupBy({ it.category to (it.markedAt ?: nowMs) }, { it.id }).forEach { (key, ids) ->
+                repository.setVerdict(ids, key.first, key.second)
+            }
         }
 
         private fun parseCategory(name: String): Category? = runCatching { Category.valueOf(name) }.getOrNull()
@@ -527,93 +741,118 @@ class XmlBackupRestorer
             syntheticId: Long,
             nowMs: Long,
             tally: Tally,
-        ): Long {
-            val outgoing = m.box == RestoredBox.SENT
-            // Parts with bytes, in file order; the reader wrote each one's bytes to the next temp file.
-            val withBytes = m.parts.filter { it.dataLength >= 0 && !it.contentType.equals("application/smil", true) }
-            val allWithData = m.parts.filter { it.dataLength >= 0 }
-            val fileOf = HashMap<app.jubudu.data.backup.xml.RestoredPart, File>()
-            allWithData.forEachIndexed { i, p -> sunk.getOrNull(i)?.let { fileOf[p] = it } }
-            val drafts =
-                withBytes.mapIndexed { i, p ->
-                    MmsAttachmentDraft(
-                        mimeType = p.contentType.lowercase(),
-                        fileName = AttachmentStore.fileNameFor(i, MmsPart(p.contentType.lowercase(), p.fileName, ByteArray(0))),
-                        sizeBytes = p.dataLength,
+            runLog: RunLog,
+        ): Long =
+            withContext(NonCancellable) {
+                val outgoing = m.box == RestoredBox.SENT
+                // Parts with bytes, in file order; the reader wrote each one's bytes to the next temp file.
+                val withBytes = m.parts.filter { it.dataLength >= 0 && !it.contentType.equals("application/smil", true) }
+                val allWithData = m.parts.filter { it.dataLength >= 0 }
+                val fileOf = HashMap<app.jubudu.data.backup.xml.RestoredPart, File>()
+                allWithData.forEachIndexed { i, p -> sunk.getOrNull(i)?.let { fileOf[p] = it } }
+                val drafts =
+                    withBytes.mapIndexed { i, p ->
+                        MmsAttachmentDraft(
+                            mimeType = p.contentType.lowercase(),
+                            fileName = AttachmentStore.fileNameFor(i, MmsPart(p.contentType.lowercase(), p.fileName, ByteArray(0))),
+                            sizeBytes = p.dataLength,
+                        )
+                    }
+                val entity =
+                    repository.insertImportedMms(
+                        systemMmsId = syntheticId,
+                        address = m.address,
+                        isOutgoing = outgoing,
+                        body = m.body,
+                        timestampMs = m.date,
+                        dateSentMs = m.dateSent,
+                        isRead = m.read || outgoing,
+                        providerThreadId = null,
+                        subscriptionId = m.subscriptionId,
+                        recipients = m.recipients,
+                        attachments = drafts,
                     )
+                if (entity == null) {
+                    tally.blocked++
+                    return@withContext syntheticId - 1
                 }
-            val entity =
-                repository.insertImportedMms(
-                    systemMmsId = syntheticId,
-                    address = m.address,
-                    isOutgoing = outgoing,
-                    body = m.body,
-                    timestampMs = m.date,
-                    dateSentMs = m.dateSent,
-                    isRead = m.read || outgoing,
-                    providerThreadId = null,
-                    subscriptionId = m.subscriptionId,
-                    recipients = m.recipients,
-                    attachments = drafts,
-                )
-            if (entity == null) {
-                tally.blocked++
-                return syntheticId - 1
-            }
-            tally.mmsAdded++
-            tally.added++
-            withBytes.forEachIndexed { i, p ->
-                val src = fileOf[p]
-                val ok =
-                    src != null &&
-                        try {
-                            val dest = attachmentStore.fileFor(entity.id, drafts[i].fileName)
-                            dest.parentFile?.mkdirs()
-                            src.copyTo(dest, overwrite = true)
-                            true
-                        } catch (ex: IOException) {
-                            false
-                        }
-                if (!ok) {
-                    tally.attachmentsLost++
-                    tally.problem("an attachment of the message at ${m.date} could not be stored")
+                tally.mmsAdded++
+                tally.added++
+                tally.notInPhoneStore++
+                runLog.messageIds += entity.id
+                withBytes.forEachIndexed { i, p ->
+                    val src = fileOf[p]
+                    val ok =
+                        src != null &&
+                            try {
+                                val dest = attachmentStore.fileFor(entity.id, drafts[i].fileName)
+                                dest.parentFile?.mkdirs()
+                                src.copyTo(dest, overwrite = true)
+                                true
+                            } catch (ex: IOException) {
+                                false
+                            }
+                    if (!ok) {
+                        tally.attachmentsLost++
+                        tally.problem("an attachment of one MMS could not be stored")
+                    }
                 }
+                val verdicts = ArrayList<VerdictChoice>()
+                applyExtras(entity.id, m, e, tally, verdicts)
+                applyVerdicts(verdicts, nowMs)
+                syntheticId - 1
             }
-            applyExtras(entity.id, m, e, nowMs, tally)
-            return syntheticId - 1
-        }
 
         // endregion
 
         // region data file
 
         private suspend fun restoreData(
-            open: () -> java.io.InputStream,
+            open: () -> InputStream,
             tally: Tally,
+            runLog: RunLog,
         ) {
             val doc =
                 try {
                     open().use { dataFile.read(it) }
-                } catch (e: IOException) {
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
                     null
                 }
             if (doc == null) {
-                tally.problem("the data file (accounts, transactions, reminders, pinned chats) could not be read")
+                tally.problem("the data file (accounts, transactions, reminders, pinned chats, rules) could not be read")
                 return
             }
+            restoreDataDocument(doc, tally, runLog)
+        }
+
+        private suspend fun restoreDataDocument(
+            doc: DataFileDocument,
+            tally: Tally,
+            runLog: RunLog,
+        ) {
             tally.dataInFile = dataFile.countOf(doc)
             if (tally.dryRun) return
-            val r = dataFile.restore(doc)
+            val r = dataFile.restore(doc, RestoreRunScope(runLog.messageIds, runLog.preexistingAccounts))
             tally.dataAccounts = r.accounts
             tally.dataTransactions = r.transactions
             tally.dataReminders = r.reminders
             tally.dataPins = r.pins
+            tally.dataRules = r.rules
+            tally.dataEdited = r.edited
         }
 
         // endregion
 
         // region scheduled
 
+        /**
+         * Scheduled messages of the side file come back as DRAFTS, never armed: the copy may already have been sent,
+         * changed or cancelled after the backup, or this may be another phone. Each is listed in [RestoredScheduleStore]
+         * ("was scheduled for <time>", with "Schedule again" on the restore screen) and put in the chat's draft when
+         * that draft is empty. Nothing here can send an SMS.
+         */
         private suspend fun restoreScheduled(
             extras: ExtrasIndex,
             nowMs: Long,
@@ -627,37 +866,20 @@ class XmlBackupRestorer
                     .mapTo(HashSet()) { ExtrasKey.forScheduled(it.sender, it.scheduledAt, it.body) }
             for (entry in extras.scheduled) {
                 val s = entry.scheduled ?: continue
-                if (!existing.add(ExtrasKey.forScheduled(s.sender, s.scheduledAt, s.body))) {
+                val key = ExtrasKey.forScheduled(s.sender, s.scheduledAt, s.body)
+                if (key in existing || scheduleStore.contains(key)) {
                     tally.scheduledPresent++
                     continue
                 }
-                if (tally.dryRun) {
-                    if (s.scheduledAt > nowMs) tally.scheduled++ else tally.scheduledDraft++
-                    continue
-                }
-                if (s.scheduledAt > nowMs) {
-                    scheduleSink.schedule(s.sender, s.body, s.subscriptionId, s.scheduledAt)
-                    tally.scheduled++
-                } else {
-                    val normalized = SenderNormalizer.normalize(s.sender)
-                    val thread = ThreadIdentity.resolve(database.messageDao(), s.sender, normalized, providerThreadId = null)
-                    val current = database.draftDao().forThread(thread)
-                    when {
-                        current == null || current.text.isBlank() -> {
-                            database.draftDao().upsert(DraftEntity(thread, s.body, nowMs))
-                            tally.scheduledDraft++
-                        }
-
-                        current.text == s.body -> {
-                            tally.scheduledPresent++
-                        }
-
-                        else -> {
-                            tally.problem(
-                                "a scheduled message to ${s.sender} (time passed) was not restored: the chat has a draft. Its text: ${s.body}",
-                            )
-                        }
-                    }
+                existing += key
+                tally.scheduledDraft++
+                if (tally.dryRun) continue
+                scheduleStore.addAll(listOf(RestoredScheduledItem(key, s.sender, s.body, s.scheduledAt, s.subscriptionId)))
+                val normalized = SenderNormalizer.normalize(s.sender)
+                val thread = ThreadIdentity.resolve(database.messageDao(), s.sender, normalized, providerThreadId = null)
+                val current = database.draftDao().forThread(thread)
+                if (current == null || current.text.isBlank()) {
+                    database.draftDao().upsert(DraftEntity(thread, s.body, nowMs))
                 }
             }
         }
@@ -674,6 +896,16 @@ class XmlBackupRestorer
         }
     }
 
+private object NullOutputStream : OutputStream() {
+    override fun write(b: Int) {}
+
+    override fun write(
+        b: ByteArray,
+        off: Int,
+        len: Int,
+    ) {}
+}
+
 /**
  * The phone's own SMS store, read once: which rows exist and under which `_id`. A message that is in the store
  * but not in the app is NOT written to the store a second time: the app row is linked to the existing `_id`.
@@ -686,6 +918,9 @@ internal class ProviderRowIndex {
     )
 
     private val byDate = HashMap<Long, MutableList<Row>>()
+
+    /** False when the store could not be read (no permission, no provider). */
+    var readable: Boolean = true
 
     fun add(
         id: Long,

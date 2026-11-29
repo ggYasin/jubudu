@@ -32,8 +32,8 @@ import app.jubudu.data.backup.BackupOptions
 import app.jubudu.data.backup.BackupOutcome
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.backup.XmlBackupExporter
-import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.backup.restore.DataOperationLock
+import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.diagnostics.Diag
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.notification.Channels

@@ -205,17 +205,27 @@ restore_wait() {
 }
 restore_step() {
   adb logcat -c
-  adb shell am broadcast -n "$package/app.jubudu.debug.RestoreNowReceiver" -a "$1" > /dev/null
+  # $3 (optional): extra arguments for the broadcast, e.g. the wipe confirmation.
+  # shellcheck disable=SC2086
+  adb shell am broadcast -n "$package/app.jubudu.debug.RestoreNowReceiver" -a "$1" ${3:-} > /dev/null
   if ! restore_wait "$2"; then
     echo "FAIL: restore step $1 did not finish" >&2
     restore_log >&2
     exit 1
   fi
 }
+# The phone's own SMS store (the debug app is the default SMS app here): snapshot of its rows before and after.
+provider_snapshot() {
+  adb shell "content query --uri content://sms --projection date:address:body" | tr -d '\r' | grep '^Row:' |
+    sed 's/^Row: [0-9]* //' | sort > "$1"
+}
+provider_snapshot /tmp/provider_before.txt
+provider_before=$(wc -l < /tmp/provider_before.txt)
+echo "Phone store rows before: $provider_before"
 restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
 before=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
 echo "App database before:$before"
-restore_step app.jubudu.debug.RESTORE_WIPE_APP_DB 'wipe done'
+restore_step app.jubudu.debug.RESTORE_WIPE_APP_DB 'wipe done' '--es confirm WIPE_APP_DB'
 restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
 wiped=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
 echo "App database after wipe:$wiped"
@@ -225,6 +235,14 @@ if ! grep -q 'count=0' <<< "$wiped"; then
 fi
 restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
 restore_log | grep 'restore-now done' | tail -n 1
+provider_snapshot /tmp/provider_first.txt
+echo "Phone store rows after the first restore: $(wc -l < /tmp/provider_first.txt)"
+# Restore only adds to the phone's store: every row that was there is still there, unchanged.
+if [ -n "$(comm -23 /tmp/provider_before.txt /tmp/provider_first.txt)" ]; then
+  echo "FAIL: a row of the phone's SMS store disappeared or changed during the restore" >&2
+  comm -23 /tmp/provider_before.txt /tmp/provider_first.txt | sed 's/body=.*/body=<hidden>/' >&2
+  exit 1
+fi
 restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
 after=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
 echo "App database after restore:$after"
@@ -238,6 +256,12 @@ if ! restore_log | grep 'restore-now done' | tail -n 1 | grep -q 'added=0'; then
   restore_log >&2
   exit 1
 fi
+provider_snapshot /tmp/provider_second.txt
+if ! cmp -s /tmp/provider_first.txt /tmp/provider_second.txt; then
+  echo "FAIL: the second restore changed the phone's SMS store (rows were added)" >&2
+  exit 1
+fi
+echo "OK: the phone's SMS store kept every row, and the second restore added none"
 restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
 again=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
 if [ "$before" != "$again" ]; then

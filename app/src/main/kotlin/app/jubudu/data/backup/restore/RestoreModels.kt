@@ -8,10 +8,13 @@ import java.io.InputStream
  */
 class RestoreSource(
     val label: String,
-    val openXml: () -> InputStream,
+    /** The XML backup; null for a restore of the data file alone or of an old JSON backup. */
+    val openXml: (() -> InputStream)?,
     val openExtras: (() -> InputStream)? = null,
-    /** The `jubudu-data` file (accounts, transactions, reminders, pins) of the same backup, when there is one. */
+    /** The `jubudu-data` file (accounts, transactions, reminders, pins, rules) of the same backup, when there is one. */
     val openData: (() -> InputStream)? = null,
+    /** An OLD full JSON backup: its messages go through the same add-only path, its other tables are added where missing. */
+    val openOldJson: (() -> InputStream)? = null,
 )
 
 /** Where restored messages go. */
@@ -46,8 +49,12 @@ data class RestoreReport(
     val skippedDrafts: Int = 0,
     /** Records with a problem (no date, no address): not restored. */
     val withProblems: Int = 0,
-    /** Rows the current block list kept out of the app. */
+    /** Records the current block list kept out of the app (nothing was written, linked or deleted for them). */
     val keptOutByBlockList: Int = 0,
+    /** Messages the user had deleted for ever (the phone's copy stayed) that this restore brought back. */
+    val broughtBack: Int = 0,
+    /** Of the messages added, those that exist ONLY in the app (not in the phone's SMS store): all MMS, and SMS without the default-app role. */
+    val notInPhoneStore: Int = 0,
     /** Rows that got what the side file carries (category, choice, archive, bin, SIM, failure, delivery). */
     val extrasApplied: Int = 0,
     val scheduledRestored: Int = 0,
@@ -66,6 +73,9 @@ data class RestoreReport(
     val dataTransactions: Int = 0,
     val dataReminders: Int = 0,
     val dataPins: Int = 0,
+    val dataRules: Int = 0,
+    /** Rows this restore derived that got the user's notes, dismissals and hand edits from the data file. */
+    val dataEdited: Int = 0,
 )
 
 /** Progress callback payload: [report] is a snapshot of the counts so far; [total] is the file's own count or -1. */
@@ -81,7 +91,10 @@ class RestoreRejectedException(
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-/** Hands a scheduled message to the app's scheduler (keeps the restorer free of the send stack). */
+/**
+ * Hands a message to the app's scheduler. Only the screen's explicit "Schedule again" action uses it; the restorer
+ * itself has no access to it, so a restore cannot arm a send.
+ */
 fun interface RestoreScheduleSink {
     suspend fun schedule(
         destination: String,

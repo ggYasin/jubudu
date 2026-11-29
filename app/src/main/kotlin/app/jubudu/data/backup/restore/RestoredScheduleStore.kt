@@ -74,7 +74,14 @@ class RestoredScheduleStore
 
         private fun load(): List<RestoredScheduledItem> =
             try {
-                if (file.exists()) json.decodeFromString(ListSerializer(RestoredScheduledItem.serializer()), file.readText()) else emptyList()
+                if (file.exists()) {
+                    json.decodeFromString(
+                        ListSerializer(RestoredScheduledItem.serializer()),
+                        file.readText(),
+                    )
+                } else {
+                    emptyList()
+                }
             } catch (e: Exception) {
                 emptyList()
             }

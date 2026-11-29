@@ -69,7 +69,6 @@ class XmlBackupRestorerTest {
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val dbs = mutableListOf<JubuduDatabase>()
-    private val scheduled = mutableListOf<Triple<String, String, Long>>()
     private val now = 1_790_000_000_000L
 
     private inner class Env(
@@ -95,6 +94,7 @@ class XmlBackupRestorerTest {
                     ),
                 json = json,
             )
+        val scheduleStore = RestoredScheduleStore(context)
         val restorer =
             XmlBackupRestorer(
                 context,
@@ -102,17 +102,14 @@ class XmlBackupRestorerTest {
                 repository,
                 TelephonyWriter(context),
                 AttachmentStore(context),
-                { dest, body, _, at ->
-                    scheduled += Triple(dest, body, at)
-                    1L
-                },
                 BackupDataFile(db, json),
+                scheduleStore,
+                json,
             )
     }
 
     @Before
     fun setUp() {
-        scheduled.clear()
         File(context.filesDir, "mms").deleteRecursively()
     }
 
@@ -355,8 +352,9 @@ class XmlBackupRestorerTest {
         }
 
     @Test
-    fun `scheduled messages are recreated, a past time becomes a draft, a second run adds nothing`() =
+    fun `scheduled messages come back as drafts and a list, never armed, and a second run adds nothing`() =
         timed {
+            File(context.filesDir, "restored-scheduled.json").delete()
             val env = Env("sched")
             val future = now + 3_600_000L
             val past = now - 3_600_000L
@@ -374,21 +372,19 @@ class XmlBackupRestorerTest {
 
             val first = env.restorer.restore(source(xml(), extras), now)
 
-            assertThat(first.scheduledRestored).isEqualTo(1)
-            assertThat(first.scheduledAsDraft).isEqualTo(1)
-            assertThat(scheduled.single().second).isEqualTo("later")
+            assertThat(first.scheduledRestored).isEqualTo(0)
+            assertThat(first.scheduledAsDraft).isEqualTo(2)
+            // Nothing is armed: no SCHEDULED row, no alarm, no send path touched.
+            assertThat(rows(env).filter { it.deliveryStatus == DeliveryStatus.SCHEDULED }).isEmpty()
+            val listed = env.scheduleStore.current()
+            assertThat(listed.map { it.body }).containsExactly("later", "too late")
+            assertThat(listed.first { it.body == "later" }.scheduledAtMs).isEqualTo(future)
+            val drafts = (0L..8L).mapNotNull { env.db.draftDao().forThread(it)?.text }
+            assertThat(drafts).containsExactly("later", "too late")
             val second = env.restorer.restore(source(xml(), extras), now)
-            val draftCount =
-                (0L..5L).count {
-                    env.db
-                        .draftDao()
-                        .forThread(it)
-                        ?.text == "too late"
-                }
-            assertThat(draftCount).isEqualTo(1)
-            // The mock scheduler wrote no row, so only the draft is seen as present on the second run.
             assertThat(second.scheduledAsDraft).isEqualTo(0)
-            assertThat(second.scheduledAlreadyPresent).isAtLeast(1)
+            assertThat(second.scheduledAlreadyPresent).isEqualTo(2)
+            assertThat(env.scheduleStore.current()).hasSize(2)
         }
 
     @Test

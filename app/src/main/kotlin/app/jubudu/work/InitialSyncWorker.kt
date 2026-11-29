@@ -17,8 +17,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.jubudu.BuildConfig
 import app.jubudu.R
-import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.backup.restore.DataOperationLock
+import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
