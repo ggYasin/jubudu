@@ -1445,9 +1445,13 @@ class MessageRepositoryImpl(
         val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate)
         val extracts = result.extracted
 
+        // The code that is stored (and later copied / shown in the notification) is
+        // always ASCII digits, whatever digits the message used.
         val otpCode =
-            extracts["otp_code"]
-                ?: if (result.category == Category.OTP) otpParser.parse(evalBody)?.code else null
+            (
+                extracts["otp_code"]
+                    ?: if (result.category == Category.OTP) otpParser.parse(evalBody)?.code else null
+            )?.let(PersianText::normalizeText)
 
         val parsedTx = transactionParser.parse(sender, evalBody)
         val transaction =
