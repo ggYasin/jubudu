@@ -62,6 +62,8 @@ data class RuleDetail(
     val bodyPattern: String?,
     val mustContain: List<String>,
     val mustNotContain: List<String>,
+    val bodyMustNotMatch: List<String>,
+    val senderMustNotMatch: List<String>,
     val guardsNone: List<String>,
     val extract: Map<String, String>,
     val isUserDefined: Boolean,
@@ -83,6 +85,8 @@ sealed interface RulesEvent {
 
     data class ImportFinished(
         val success: Boolean,
+        /** Non-blocking regex policy findings (see `RegexPolicy`); empty on failure. */
+        val warnings: List<String> = emptyList(),
     ) : RulesEvent
 }
 
@@ -209,6 +213,8 @@ class RulesViewModel
                             bodyPattern = definition.match.bodyPattern,
                             mustContain = definition.match.bodyMustContain,
                             mustNotContain = definition.match.bodyMustNotContain,
+                            bodyMustNotMatch = definition.match.bodyMustNotMatch,
+                            senderMustNotMatch = definition.match.senderMustNotMatch,
                             guardsNone = definition.match.guardsNone,
                             extract = definition.action.extract,
                             isUserDefined = entity.isUserDefined,
@@ -229,14 +235,13 @@ class RulesViewModel
 
         fun import(text: String) {
             viewModelScope.launch(ioDispatcher) {
-                val success =
+                val warnings =
                     try {
                         ruleRepository.importRules(text)
-                        true
                     } catch (_: IllegalArgumentException) {
-                        false
+                        null
                     }
-                events.emit(RulesEvent.ImportFinished(success))
+                events.emit(RulesEvent.ImportFinished(warnings != null, warnings.orEmpty()))
             }
         }
     }

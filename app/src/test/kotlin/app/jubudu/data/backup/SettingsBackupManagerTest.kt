@@ -14,6 +14,10 @@ import app.jubudu.data.rules.RuleMatch
 import app.jubudu.data.rules.RuleSources
 import app.jubudu.data.rules.toDefinition
 import app.jubudu.data.rules.toEntity
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -173,6 +177,10 @@ class SettingsBackupManagerTest {
         repo.setLogoBackground(LogoBackground.WHITE)
         repo.setMessageTextSize(MessageTextSize.LARGE)
         repo.setTimeFormat(TimeFormat.HOUR_12)
+        repo.setCalendarSystem(CalendarSystem.SHAMSI)
+        repo.setDateTapSwitchesCalendar(false)
+        repo.setShamsiMonthNames(ShamsiMonthNames.PERSIAN)
+        repo.setShamsiDigits(ShamsiDigits.PERSIAN)
         repo.setInboxPillOrder(InboxPill.entries.reversed())
         repo.setInboxHiddenPills(setOf(InboxPill.UNKNOWN, InboxPill.SPAM))
         repo.setInboxUnreadToggle(false)
@@ -184,6 +192,9 @@ class SettingsBackupManagerTest {
         repo.setBlockedKeywords(setOf("loan offer", "casino"))
         repo.setBlockedSenders(setOf("JIOPAY", "5551234567"))
         repo.setMutedSenders(setOf("PROMOCO", "5559876543"))
+        repo.setBackupKeep(BackupKeep.KEEP_10)
+        repo.setBackupIncludeAttachments(false)
+        repo.setBackupIncludeBin(false)
     }
 
     private suspend fun assertAllNonDefaults(repo: SettingsRepositoryImpl) {
@@ -203,6 +214,10 @@ class SettingsBackupManagerTest {
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionsEnabled.first()).isFalse()
+        assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
+        assertThat(repo.dateTapSwitchesCalendar.first()).isFalse()
+        assertThat(repo.shamsiMonthNames.first()).isEqualTo(ShamsiMonthNames.PERSIAN)
+        assertThat(repo.shamsiDigits.first()).isEqualTo(ShamsiDigits.PERSIAN)
         assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
         assertThat(repo.swipeActionEnd.first()).isEqualTo(SwipeAction.NONE)
         assertThat(repo.swipeDeadZone.first())
@@ -225,6 +240,9 @@ class SettingsBackupManagerTest {
         assertThat(repo.blockedKeywords.first()).isEqualTo(setOf("loan offer", "casino"))
         assertThat(repo.blockedSenders.first()).isEqualTo(setOf("JIOPAY", "5551234567"))
         assertThat(repo.mutedSenders.first()).isEqualTo(setOf("PROMOCO", "5559876543"))
+        assertThat(repo.backupKeep.first()).isEqualTo(BackupKeep.KEEP_10)
+        assertThat(repo.backupIncludeAttachments.first()).isFalse()
+        assertThat(repo.backupIncludeBin.first()).isFalse()
     }
 
     private fun export(

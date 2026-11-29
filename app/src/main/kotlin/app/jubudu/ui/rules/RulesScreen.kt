@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.ui.components.EmptyState
+import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.displayName
@@ -75,6 +76,7 @@ fun RulesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingExport by remember { mutableStateOf<String?>(null) }
     val importFailed = stringResource(R.string.rules_import_failed)
+    val importWarned = stringResource(R.string.rules_import_warnings)
     val importSucceeded = stringResource(R.string.rules_import_success)
 
     val exportLauncher =
@@ -105,7 +107,13 @@ fun RulesScreen(
                 }
 
                 is RulesEvent.ImportFinished -> {
-                    snackbarHostState.showSnackbar(if (event.success) importSucceeded else importFailed)
+                    val message =
+                        when {
+                            !event.success -> importFailed
+                            event.warnings.isEmpty() -> importSucceeded
+                            else -> importWarned.format(event.warnings.size, event.warnings.first())
+                        }
+                    snackbarHostState.showSnackbar(message)
                 }
             }
         }
@@ -346,8 +354,8 @@ private fun RuleDetailDialog(
                         detail.subCategory?.let { RuleEngine.subCategoryOf(it)?.displayName() },
                     ).joinToString(" / "),
                 )
-                detail.senderPattern?.let { DetailField(stringResource(R.string.rule_detail_sender_pattern), it) }
-                detail.bodyPattern?.let { DetailField(stringResource(R.string.rule_detail_body_pattern), it) }
+                detail.senderPattern?.let { DetailField(stringResource(R.string.rule_detail_sender_pattern), it, pattern = true) }
+                detail.bodyPattern?.let { DetailField(stringResource(R.string.rule_detail_body_pattern), it, pattern = true) }
                 if (detail.mustContain.isNotEmpty()) {
                     DetailField(stringResource(R.string.rule_detail_must_contain), detail.mustContain.joinToString(", "))
                 }
@@ -355,6 +363,20 @@ private fun RuleDetailDialog(
                     DetailField(
                         stringResource(R.string.rule_detail_must_not_contain),
                         detail.mustNotContain.joinToString(", "),
+                    )
+                }
+                if (detail.bodyMustNotMatch.isNotEmpty()) {
+                    DetailField(
+                        stringResource(R.string.rule_detail_body_must_not_match),
+                        detail.bodyMustNotMatch.joinToString("\n"),
+                        pattern = true,
+                    )
+                }
+                if (detail.senderMustNotMatch.isNotEmpty()) {
+                    DetailField(
+                        stringResource(R.string.rule_detail_sender_must_not_match),
+                        detail.senderMustNotMatch.joinToString("\n"),
+                        pattern = true,
                     )
                 }
                 if (detail.guardsNone.isNotEmpty()) {
@@ -385,6 +407,16 @@ private fun RuleDetailDialog(
 private fun DetailField(
     label: String,
     value: String,
+    pattern: Boolean = false,
+) {
+    DetailFieldContent(label, value, pattern)
+}
+
+@Composable
+private fun DetailFieldContent(
+    label: String,
+    value: String,
+    pattern: Boolean,
 ) {
     Column {
         Text(
@@ -394,7 +426,11 @@ private fun DetailField(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            style =
+                MaterialTheme.typography.bodySmall.let {
+                    // Regexes read left to right whatever the locale.
+                    if (pattern) it.merge(MessageTextDirection.patternStyle) else it.copy(fontFamily = FontFamily.Monospace)
+                },
         )
     }
 }

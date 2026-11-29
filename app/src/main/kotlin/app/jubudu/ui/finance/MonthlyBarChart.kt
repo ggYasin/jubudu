@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.ui.common.rememberDisplayLocale
@@ -61,6 +62,8 @@ private const val DIMMED_BAR_ALPHA = 0.35f
 @Composable
 fun MonthlyBarChart(
     data: List<MonthlyTotals>,
+    /** The calendar [data] was bucketed with; the labels must use this very value (a flip never mixes the two). */
+    calendar: CalendarStyle,
     modifier: Modifier = Modifier,
 ) {
     // Fixed semantic colors (not colorScheme): debit bars must stay red and
@@ -92,11 +95,15 @@ fun MonthlyBarChart(
         if (data.isEmpty()) {
             stringResource(R.string.chart_empty_description)
         } else {
-            stringResource(R.string.chart_summary_description, data.first().fullLabel(locale), data.last().fullLabel(locale))
+            stringResource(
+                R.string.chart_summary_description,
+                data.first().fullLabel(locale, calendar),
+                data.last().fullLabel(locale, calendar),
+            )
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        SelectionDetailsRow(selected = data.getOrNull(selectedIndex))
+        SelectionDetailsRow(selected = data.getOrNull(selectedIndex), calendar = calendar)
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             AxisLabels(maxValue = maxValue, currency = currency)
             Box(
@@ -173,7 +180,7 @@ fun MonthlyBarChart(
                         val barLabel =
                             stringResource(
                                 R.string.chart_bar_description,
-                                month.fullLabel(locale),
+                                month.fullLabel(locale, calendar),
                                 MoneyFormat.format(month.debits, month.currency),
                                 MoneyFormat.format(month.credits, month.currency),
                             )
@@ -199,7 +206,7 @@ fun MonthlyBarChart(
                 Spacer(Modifier.width(AXIS_WIDTH))
                 data.forEach { month ->
                     Text(
-                        text = month.label(locale),
+                        text = month.label(locale, calendar),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -234,7 +241,10 @@ private fun AxisLabels(
 }
 
 @Composable
-private fun SelectionDetailsRow(selected: MonthlyTotals?) {
+private fun SelectionDetailsRow(
+    selected: MonthlyTotals?,
+    calendar: CalendarStyle,
+) {
     AnimatedVisibility(visible = selected != null) {
         // Remember the last non-null value so the exit animation has content.
         var shown by remember { mutableStateOf(selected) }
@@ -250,7 +260,7 @@ private fun SelectionDetailsRow(selected: MonthlyTotals?) {
                     text =
                         stringResource(
                             R.string.chart_selection_details,
-                            month.fullLabel(locale),
+                            month.fullLabel(locale, calendar),
                             MoneyFormat.format(month.debits, month.currency),
                             MoneyFormat.format(month.credits, month.currency),
                         ),

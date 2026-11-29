@@ -8,6 +8,7 @@ import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +72,7 @@ class CatchUpNotifierTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
+                    GregorianCalendarProvider,
                 ),
             mutedSenderGate = MutedSenderGate(settings),
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),

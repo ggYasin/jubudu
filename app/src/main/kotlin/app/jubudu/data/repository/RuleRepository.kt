@@ -48,5 +48,5 @@ interface RuleRepository {
      *
      * @throws IllegalArgumentException when the document cannot be parsed.
      */
-    suspend fun importRules(json: String)
+    suspend fun importRules(json: String): List<String>
 }

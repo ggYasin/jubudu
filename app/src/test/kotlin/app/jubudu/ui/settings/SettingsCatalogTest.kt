@@ -179,6 +179,11 @@ class SettingsCatalogTest {
                 // are written - display choices, so they live with Theme.
                 "Message text size",
                 "Time format",
+                // F13: calendar choice, tap switch and the two Shamsi display options.
+                "Calendar",
+                "Tap a message time to switch calendar",
+                "Shamsi month names",
+                "Shamsi digits",
             ).inOrder()
         assertThat(bySection["Notifications"])
             .containsExactly(
@@ -230,6 +235,12 @@ class SettingsCatalogTest {
                 // Directly under the frequency it gates: the user-chosen SAF
                 // directory both automatic exports land in.
                 "Backup location",
+                // Export side of F2: the message-backup options and the
+                // last-run status, at the end of the section.
+                "Backups to keep",
+                "Include attachments",
+                "Include messages in the bin",
+                "Last backup",
             ).inOrder()
         assertThat(bySection["Rules"]).containsExactly("Manage rules")
         assertThat(bySection["Signature"]).containsExactly("SMS signature")
@@ -306,6 +317,11 @@ class SettingsCatalogTest {
                 "Source code",
                 "Back up settings",
                 "Restore settings",
+                // Backup & restore (F2 export side): options and last status.
+                "Backups to keep",
+                "Include attachments",
+                "Include messages in the bin",
+                "Last backup",
                 // Messages section, right after Archived: the recycle bin
                 // toggle + entry point (30-day retention, default OFF).
                 "Recycle bin",
@@ -367,12 +383,17 @@ class SettingsCatalogTest {
                 "Time format",
                 // F18: master switch for the swipe rows.
                 "Swipe actions",
+                // F13: Shamsi dates.
+                "Calendar",
+                "Tap a message time to switch calendar",
+                "Shamsi month names",
+                "Shamsi digits",
                 // Messages: the delete guard (keep the phone's SMS store untouched).
                 "Keep the phone's SMS store untouched",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 35 additions = 67 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear

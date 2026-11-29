@@ -3,6 +3,7 @@ package app.jubudu.domain.parser
 import app.jubudu.R
 import app.jubudu.data.rules.RuleDocument
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -82,6 +83,7 @@ class CollectRequestTest {
                 balanceUpdateLabel = "Balance update",
                 accountFormat = "A/c %1\$s",
                 requestLabel = "Payment request",
+                calendar = CalendarStyle(),
             )
         assertThat(content).isNotNull()
         assertThat(content!!.kind).isEqualTo(TransactionNotifier.Content.Kind.BALANCE)

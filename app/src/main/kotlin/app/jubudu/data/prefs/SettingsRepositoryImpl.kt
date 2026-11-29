@@ -8,6 +8,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.DelayedSendDelay
@@ -361,6 +365,47 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_TIME_FORMAT] = value.name }
     }
 
+    override val calendarSystem: Flow<CalendarSystem> =
+        dataStore.data.map { it[KEY_CALENDAR_SYSTEM].toEnum(CalendarSystem.GREGORIAN) }
+
+    override suspend fun setCalendarSystem(value: CalendarSystem) {
+        dataStore.edit { it[KEY_CALENDAR_SYSTEM] = value.name }
+    }
+
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        var result = CalendarSystem.GREGORIAN
+        dataStore.edit { prefs ->
+            result =
+                when (prefs[KEY_CALENDAR_SYSTEM].toEnum(CalendarSystem.GREGORIAN)) {
+                    CalendarSystem.GREGORIAN -> CalendarSystem.SHAMSI
+                    CalendarSystem.SHAMSI -> CalendarSystem.GREGORIAN
+                }
+            prefs[KEY_CALENDAR_SYSTEM] = result.name
+        }
+        return result
+    }
+
+    override val dateTapSwitchesCalendar: Flow<Boolean> =
+        dataStore.data.map { it[KEY_DATE_TAP_SWITCHES_CALENDAR] ?: true }
+
+    override suspend fun setDateTapSwitchesCalendar(value: Boolean) {
+        dataStore.edit { it[KEY_DATE_TAP_SWITCHES_CALENDAR] = value }
+    }
+
+    override val shamsiMonthNames: Flow<ShamsiMonthNames> =
+        dataStore.data.map { it[KEY_SHAMSI_MONTH_NAMES].toEnum(ShamsiMonthNames.LATIN) }
+
+    override suspend fun setShamsiMonthNames(value: ShamsiMonthNames) {
+        dataStore.edit { it[KEY_SHAMSI_MONTH_NAMES] = value.name }
+    }
+
+    override val shamsiDigits: Flow<ShamsiDigits> =
+        dataStore.data.map { it[KEY_SHAMSI_DIGITS].toEnum(ShamsiDigits.ASCII) }
+
+    override suspend fun setShamsiDigits(value: ShamsiDigits) {
+        dataStore.edit { it[KEY_SHAMSI_DIGITS] = value.name }
+    }
+
     // endregion
 
     override val scheduleSendTipShown: Flow<Boolean> =
@@ -477,6 +522,29 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_LAST_SORTED_VERSION_CODE] = value }
     }
 
+    // endregion
+
+    // region Backup
+    override val backupKeep: Flow<BackupKeep> =
+        dataStore.data.map { it[KEY_BACKUP_KEEP].toEnum(BackupKeep.DEFAULT) }
+
+    override suspend fun setBackupKeep(value: BackupKeep) {
+        dataStore.edit { it[KEY_BACKUP_KEEP] = value.name }
+    }
+
+    override val backupIncludeAttachments: Flow<Boolean> =
+        dataStore.data.map { it[KEY_BACKUP_INCLUDE_ATTACHMENTS] ?: true }
+
+    override suspend fun setBackupIncludeAttachments(value: Boolean) {
+        dataStore.edit { it[KEY_BACKUP_INCLUDE_ATTACHMENTS] = value }
+    }
+
+    override val backupIncludeBin: Flow<Boolean> =
+        dataStore.data.map { it[KEY_BACKUP_INCLUDE_BIN] ?: true }
+
+    override suspend fun setBackupIncludeBin(value: Boolean) {
+        dataStore.edit { it[KEY_BACKUP_INCLUDE_BIN] = value }
+    }
     // endregion
 
     // region Persian
@@ -611,6 +679,10 @@ class SettingsRepositoryImpl(
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")
+        val KEY_CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
+        val KEY_DATE_TAP_SWITCHES_CALENDAR = booleanPreferencesKey("date_tap_switches_calendar")
+        val KEY_SHAMSI_MONTH_NAMES = stringPreferencesKey("shamsi_month_names")
+        val KEY_SHAMSI_DIGITS = stringPreferencesKey("shamsi_digits")
         // endregion
 
         // region Otp
@@ -660,6 +732,12 @@ class SettingsRepositoryImpl(
          */
         val DEFAULT_NOTIFICATION_ACTIONS =
             setOf(NotificationAction.MARK_READ, NotificationAction.REPLY, NotificationAction.DELETE)
+        // endregion
+
+        // region Backup
+        val KEY_BACKUP_KEEP = stringPreferencesKey("backup_keep")
+        val KEY_BACKUP_INCLUDE_ATTACHMENTS = booleanPreferencesKey("backup_include_attachments")
+        val KEY_BACKUP_INCLUDE_BIN = booleanPreferencesKey("backup_include_bin")
         // endregion
 
         // region Persian

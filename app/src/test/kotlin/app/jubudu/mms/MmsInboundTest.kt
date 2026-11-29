@@ -25,6 +25,7 @@ import app.jubudu.notification.OtpNotifier
 import app.jubudu.notification.SenderIconFactory
 import app.jubudu.notification.TransactionNotifier
 import app.jubudu.testing.FakeSettingsRepository
+import app.jubudu.testing.GregorianCalendarProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +144,7 @@ class MmsInboundTest {
                         iconFactory,
                         NotificationSectionGate(FakeSettingsRepository()),
                         MutedSenderGate(FakeSettingsRepository()),
+                        GregorianCalendarProvider,
                     ),
                 mutedSenderGate = MutedSenderGate(FakeSettingsRepository()),
                 applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
