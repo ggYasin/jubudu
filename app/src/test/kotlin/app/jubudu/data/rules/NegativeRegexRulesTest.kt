@@ -9,7 +9,14 @@ import java.io.File
 class NegativeRegexRulesTest {
     private val json = Json { ignoreUnknownKeys = true }
 
-    private fun rule(match: RuleMatch) = RuleDefinition(id = "r", name = "r", priority = 1, match = match, action = RuleAction(category = "important"))
+    private fun rule(match: RuleMatch) =
+        RuleDefinition(
+            id = "r",
+            name = "r",
+            priority = 1,
+            match = match,
+            action = RuleAction(category = "important"),
+        )
 
     // Engine.
 
@@ -89,7 +96,8 @@ class NegativeRegexRulesTest {
     @Test
     fun `document without the new fields still parses with empty lists`() {
         val text = """{"version":"1.0","rules":[{"id":"a","match":{"body_pattern":"x"},"action":{"category":"spam"}}]}"""
-        val match = json.decodeFromString(RuleDocument.serializer(), text).rules.single().match
+        val document = json.decodeFromString(RuleDocument.serializer(), text)
+        val match = document.rules.single().match
         assertThat(match.bodyMustNotMatch).isEmpty()
         assertThat(match.senderMustNotMatch).isEmpty()
     }
