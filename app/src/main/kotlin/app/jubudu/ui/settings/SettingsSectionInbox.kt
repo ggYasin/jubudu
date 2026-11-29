@@ -77,20 +77,37 @@ internal fun SettingsContext.inboxRow(
             }
         }
 
+        SettingsItem.SWIPE_ACTIONS_ENABLED -> {
+            toggle(
+                section = section,
+                title = title,
+                summary =
+                    stringResource(
+                        if (state.swipeActionsEnabled) {
+                            R.string.settings_swipe_actions_on
+                        } else {
+                            R.string.settings_swipe_actions_off
+                        },
+                    ),
+                checked = state.swipeActionsEnabled,
+                onToggle = viewModel::setSwipeActionsEnabled,
+            )
+        }
+
         SettingsItem.SWIPE_RIGHT -> {
-            row(section, title, swipeActionLabel(state.swipeActionStart)) {
+            rowEnabled(section, title, swipeActionLabel(state.swipeActionStart), state.swipeActionsEnabled) {
                 openDialog(SettingsDialog.SWIPE_START)
             }
         }
 
         SettingsItem.SWIPE_LEFT -> {
-            row(section, title, swipeActionLabel(state.swipeActionEnd)) {
+            rowEnabled(section, title, swipeActionLabel(state.swipeActionEnd), state.swipeActionsEnabled) {
                 openDialog(SettingsDialog.SWIPE_END)
             }
         }
 
         SettingsItem.SWIPE_DEAD_ZONE -> {
-            row(section, title, swipeDeadZoneSummary(state.swipeDeadZone)) {
+            rowEnabled(section, title, swipeDeadZoneSummary(state.swipeDeadZone), state.swipeActionsEnabled) {
                 openDialog(SettingsDialog.SWIPE_DEAD_ZONE)
             }
         }

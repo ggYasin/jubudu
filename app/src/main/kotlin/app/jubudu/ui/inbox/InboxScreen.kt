@@ -546,6 +546,7 @@ fun InboxScreen(
                             startAction = if (selection.active) SwipeAction.NONE else state.swipeStart,
                             endAction = if (selection.active) SwipeAction.NONE else state.swipeEnd,
                             deadZone = state.swipeDeadZone,
+                            enabled = state.swipeActionsEnabled,
                             onAction = { action ->
                                 when (action) {
                                     SwipeAction.ARCHIVE -> {

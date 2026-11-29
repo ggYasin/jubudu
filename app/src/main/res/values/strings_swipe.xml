@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_swipe_actions_enabled">Swipe actions</string>
+    <string name="settings_swipe_actions_on">On - rows can be swiped to archive, delete or mark read</string>
+    <string name="settings_swipe_actions_off">Off - rows ignore sideways swipes</string>
+</resources>

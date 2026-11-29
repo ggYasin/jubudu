@@ -200,6 +200,23 @@ class InboxColdStartTest {
         }
 
     @Test
+    fun `the state exposes the swipe actions master switch and follows it`() =
+        runTest(dispatcher) {
+            assertThat(InboxUiState().swipeActionsEnabled).isTrue()
+            val viewModel = viewModel()
+            viewModel.uiState.test {
+                advanceUntilIdle()
+                awaitItem()
+                settingsArrive()
+                advanceUntilIdle()
+                assertThat(awaitItem().swipeActionsEnabled).isTrue()
+                settings.swipeActionsEnabled.value = false
+                advanceUntilIdle()
+                assertThat(awaitItem().swipeActionsEnabled).isFalse()
+            }
+        }
+
+    @Test
     fun `no loaded state ever carries the built-in pill set when the user configured another`() =
         runTest(dispatcher) {
             val viewModel = viewModel()

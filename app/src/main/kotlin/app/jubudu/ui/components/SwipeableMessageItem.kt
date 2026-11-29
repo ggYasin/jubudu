@@ -78,7 +78,9 @@ private fun RowSwipeAnchor.toDirection(): SwipeDirection? =
  * Wraps an inbox row in a horizontally draggable box whose two directions
  * perform the user-configured [startAction] / [endAction]. [SwipeAction.NONE]
  * disables that direction entirely. The background shows the configured
- * action's icon and label while swiping.
+ * action's icon and label while swiping. With [enabled] false (the master
+ * "Swipe actions" switch) the row installs no gesture handling at all, so
+ * horizontal drags pass through to the parent untouched.
  *
  * Every action runs immediately, Gmail-style: delete and archive surface a
  * transient UNDO snackbar (the system-provider deletion is deferred until
@@ -101,6 +103,7 @@ fun SwipeableMessageItem(
     deadZone: SwipeDeadZone,
     onAction: (SwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -115,8 +118,8 @@ fun SwipeableMessageItem(
                 decayAnimationSpec = exponentialDecay(),
             )
         }
-    val startEnabled = startAction != SwipeAction.NONE
-    val endEnabled = endAction != SwipeAction.NONE
+    val startEnabled = enabled && startAction != SwipeAction.NONE
+    val endEnabled = enabled && endAction != SwipeAction.NONE
     val scope = rememberCoroutineScope()
     // Anchors in raw pointer coordinates, mirroring Material3: a disabled
     // direction simply has no anchor, so the offset clamps at rest and the
@@ -143,7 +146,7 @@ fun SwipeableMessageItem(
     Box(
         modifier
             .onSizeChanged { size -> state.updateAnchors(anchorsFor(size.width)) }
-            .pointerInput(startAction, endAction, deadZone, state) {
+            .pointerInput(startAction, endAction, deadZone, enabled, state) {
                 if (!startEnabled && !endEnabled) return@pointerInput
                 val slop = viewConfiguration.touchSlop
                 awaitEachGesture {
