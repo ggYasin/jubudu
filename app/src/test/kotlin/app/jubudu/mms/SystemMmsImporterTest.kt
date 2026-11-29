@@ -46,7 +46,7 @@ import java.io.File
  * What these pin, in the order the bugs were reported:
  * 1. A received MMS already in the provider is imported, with its text,
  *    its sender from the addr table and its image bytes on disk - the
- *    "AOSP Messaging shows it, Clear SMS does not" complaint.
+ *    "AOSP Messaging shows it, Jubudu does not" complaint.
  * 2. `content://mms` dates are in SECONDS, not milliseconds.
  * 3. Re-running the import cannot duplicate a message.
  * 4. A delivery-record row with no text and no parts is not imported as an

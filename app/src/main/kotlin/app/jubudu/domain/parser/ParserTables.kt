@@ -226,7 +226,7 @@ object ParserTables {
         name: String,
         reason: String,
     ) {
-        Logger.getLogger("ClearSMS").warning("Bundled table $name unusable ($reason); falling back to an empty table")
+        Logger.getLogger("Jubudu").warning("Bundled table $name unusable ($reason); falling back to an empty table")
     }
 
     /** Matches nothing, ever - the safe value for an empty alternation. */

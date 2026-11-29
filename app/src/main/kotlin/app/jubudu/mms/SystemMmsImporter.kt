@@ -18,7 +18,7 @@ import javax.inject.Singleton
  * the catch-up import, alongside [app.jubudu.sms.SystemSmsImporter].
  *
  * Why this exists (issue #94): an MMS only reaches the app live, as a WAP
- * push, while Clear SMS holds the default-SMS role. Every MMS that arrived
+ * push, while Jubudu holds the default-SMS role. Every MMS that arrived
  * before the install - or while another app was default - lives only in the
  * shared provider, so without this import it was invisible forever, even
  * though other messaging apps on the same device still showed it. Where a
@@ -27,7 +27,7 @@ import javax.inject.Singleton
  * permanently unreachable.
  *
  * Why it reads the SENT box too (issue #112): an MMS sent from another app
- * is written to the provider by that app and nowhere else - Clear SMS only
+ * is written to the provider by that app and nowhere else - Jubudu only
  * stores the MMS it sends itself. The first import read the inbox only, so
  * a history moved over from another phone showed every received picture
  * and none of the user's replies. Which boxes are read, and why the rest

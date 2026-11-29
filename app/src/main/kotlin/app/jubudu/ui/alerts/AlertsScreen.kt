@@ -116,7 +116,7 @@ fun AlertsScreen(
         snackbarHost = { SwipeDismissSnackbarHost(snackbarHostState) },
         topBar = {
             LargeTopAppBar(
-                // Same "Clear SMS" title as the Inbox, tap-to-top included (see ScrollToTopTitle).
+                // Same "Jubudu" title as the Inbox, tap-to-top included (see ScrollToTopTitle).
                 title = { ScrollToTopTitle(scrollBehavior = scrollBehavior, listState = listState) },
                 // Same search + settings pair as the Inbox (see SearchSettingsActions).
                 actions = { SearchSettingsActions(onSearch = onSearch, onSettings = onSettings) },

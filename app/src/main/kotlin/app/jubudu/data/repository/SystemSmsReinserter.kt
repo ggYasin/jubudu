@@ -10,7 +10,7 @@ interface SystemSmsReinserter {
      * Re-inserts an incoming message into the provider inbox.
      *
      * @return the new provider row id, or null when the insert failed or
-     *   Clear SMS is not the default app.
+     *   Jubudu is not the default app.
      */
     fun reinsertInbox(
         sender: String,

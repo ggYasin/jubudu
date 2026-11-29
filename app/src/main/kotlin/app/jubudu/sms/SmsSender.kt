@@ -71,7 +71,7 @@ class SmsSender
                 // billable segment count. Applied BEFORE persisting so the
                 // bubble shows exactly what was sent - Pulse SMS strips
                 // after display, which hides the rewrite from the user;
-                // ClearSMS keeps display == wire. resend/sendScheduled
+                // Jubudu keeps display == wire. resend/sendScheduled
                 // reuse the stored (already folded) body.
                 val sendBody = if (uiPrefs.stripAccents.first()) AccentFold.foldIfItSaves(body) else body
                 val timestamp = System.currentTimeMillis()

@@ -66,14 +66,14 @@ data class ProviderMmsPage(
  * Read-only view of the system MMS provider (`content://mms`), the source
  * for the MMS history import (issues #94 and #112).
  *
- * Received MMS reach the app two ways. A message arriving while Clear SMS
+ * Received MMS reach the app two ways. A message arriving while Jubudu
  * holds the default-SMS role comes in as a WAP push and is stored by
  * [MmsInbound] in the app's own tables. Everything older lives ONLY in the
  * shared system provider, which this class reads - without it, an MMS that
  * predates the install (or arrived while another app was default) is
  * invisible forever, which is exactly what issue #94 reported.
  *
- * Sent MMS have only ONE way in. An MMS sent from Clear SMS is written to
+ * Sent MMS have only ONE way in. An MMS sent from Jubudu is written to
  * the app's own tables by [MmsSender]; one sent from any OTHER app exists
  * solely in the provider's SENT box. Issue #112: the first import read the
  * INBOX only, so a conversation transferred from another phone showed

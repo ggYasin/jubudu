@@ -96,7 +96,7 @@ object SmsSegments {
  * GSM-native Ü/ü/Ö/ö as fold TARGETS - the Hungarian double-acute
  * mappings below are borrowed from its table). QKSMS's silent toggle drew
  * the complaint that "the user can't tell when it activated" (qksms#1333);
- * ClearSMS keeps folding opt-in behind the *Strip accents when sending*
+ * Jubudu keeps folding opt-in behind the *Strip accents when sending*
  * setting and gated on [plan] proving an actual segment saving, so an
  * enabled fold never changes text for no gain.
  */

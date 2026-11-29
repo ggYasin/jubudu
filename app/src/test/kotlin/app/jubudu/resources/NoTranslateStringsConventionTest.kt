@@ -17,7 +17,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Lint's MissingTranslation check as untranslated), and if nothing that must
  * not be translated hides elsewhere: a `url_*` string dropped into
  * `strings.xml` would be offered to translators, and a translated URL is a
- * broken link. The product name is the same case - "Clear SMS" is not a
+ * broken link. The product name is the same case - "Jubudu" is not a
  * phrase - which is why `app_name` lives here and not in `strings.xml`.
  */
 class NoTranslateStringsConventionTest {

@@ -13,7 +13,7 @@ import android.provider.Telephony
  * [Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT].
  */
 object DefaultSmsAppHelper {
-    /** True when Clear SMS is currently the user's default SMS app. */
+    /** True when Jubudu is currently the user's default SMS app. */
     fun isDefaultSmsApp(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roleManager = context.getSystemService(RoleManager::class.java)
@@ -25,7 +25,7 @@ object DefaultSmsAppHelper {
     }
 
     /**
-     * Intent that opens the system dialog asking the user to make Clear SMS
+     * Intent that opens the system dialog asking the user to make Jubudu
      * the default SMS app. Launch with an activity result launcher.
      */
     fun createRequestIntent(context: Context): Intent {

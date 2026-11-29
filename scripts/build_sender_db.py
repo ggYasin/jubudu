@@ -2,7 +2,7 @@
 """Build the bundled sender ID SQLite asset from a community JSON file.
 
 Converts a sender ID directory in JSON (optionally gzip-compressed) into the
-SQLite database that Clear SMS ships in ``app/src/main/assets/sender_ids.db``.
+SQLite database that Jubudu ships in ``app/src/main/assets/sender_ids.db``.
 
 Input JSON format::
 
@@ -111,7 +111,7 @@ def build_db(doc, out_path):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Convert a sender ID JSON(.gz) file into the SQLite asset "
-        "bundled with Clear SMS."
+        "bundled with Jubudu."
     )
     parser.add_argument(
         "input_json",

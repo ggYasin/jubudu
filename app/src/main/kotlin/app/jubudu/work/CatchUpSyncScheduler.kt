@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 /**
  * Enqueues catch-up runs of [InitialSyncWorker] when messages may have landed
- * in the system SMS provider while Clear SMS was not the default app.
+ * in the system SMS provider while Jubudu was not the default app.
  *
  * While another app is default, incoming messages are written to the provider
  * by that app and never reach [app.jubudu.receiver.SmsReceiver] - without a

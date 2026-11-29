@@ -1,4 +1,4 @@
-# R8 rules for Clear SMS.
+# R8 rules for Jubudu.
 #
 # Room, Hilt, WorkManager, Compose, DataStore and Coil all ship consumer
 # proguard rules inside their artifacts, so they need nothing here. The rules

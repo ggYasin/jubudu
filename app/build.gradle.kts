@@ -116,7 +116,7 @@ android {
     }
 
     androidResources {
-        // Android 13+ per-app language picker (Settings → Apps → Clear SMS →
+        // Android 13+ per-app language picker (Settings → Apps → Jubudu →
         // Language). AGP generates res/xml/_generated_res_locale_config.xml
         // from the values-<locale>/ folders that exist plus the default locale
         // named in res/resources.properties, and wires android:localeConfig
@@ -194,9 +194,9 @@ kotlin {
     }
 }
 
-// Publish human-friendly artifact names: ClearSMS.apk for release builds
+// Publish human-friendly artifact names: Jubudu.apk for release builds
 // (what ends up attached to a GitHub release, and what the F-Droid build
-// metadata's Binaries URL points at) and ClearSMS-debug.apk for debug builds,
+// metadata's Binaries URL points at) and Jubudu-debug.apk for debug builds,
 // instead of Gradle's default app-<buildType>.apk.
 androidComponents {
     onVariants { variant ->
@@ -204,7 +204,7 @@ androidComponents {
         variant.outputs.forEach { output ->
             (output as? com.android.build.api.variant.impl.VariantOutputImpl)
                 ?.outputFileName
-                ?.set("ClearSMS$suffix.apk")
+                ?.set("Jubudu$suffix.apk")
         }
     }
 }

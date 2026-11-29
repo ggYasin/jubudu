@@ -90,7 +90,7 @@ object TitleCollapse {
 }
 
 /**
- * The ONE "Clear SMS" title shared by every top-level tab's app bar (Inbox,
+ * The ONE "Jubudu" title shared by every top-level tab's app bar (Inbox,
  * Finance, Alerts), so the three cannot drift: same text, same tap-to-top
  * behaviour, same accessibility action. Tapping the title animates
  * [listState] back to its first item AND re-expands the collapsing bar

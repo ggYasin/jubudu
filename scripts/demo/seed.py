@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed the ClearSMS demo corpus into an Android EMULATOR.
+"""Seed the Jubudu demo corpus into an Android EMULATOR.
 
 Replays scripts/demo/messages.jsonl into a running emulator, two ways:
 

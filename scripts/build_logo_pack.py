@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the Clear SMS bundled sender logo artwork from MIT-licensed sources.
+"""Assemble the Jubudu bundled sender logo artwork from MIT-licensed sources.
 
 Single output mode:
 
@@ -16,7 +16,7 @@ user-supplied logo pack setting, is gone with that feature.)
 
 Trademark position: the two upstream projects are MIT licensed, which
 covers their packaging of the files - the marks themselves remain the
-property of the banks and merchants they identify. Clear SMS bundles them
+property of the banks and merchants they identify. Jubudu bundles them
 solely to label message senders; see NOTICE and the in-asset MANIFEST.md.
 
 Upstream sources (both MIT, latest default-branch HEAD at build time;

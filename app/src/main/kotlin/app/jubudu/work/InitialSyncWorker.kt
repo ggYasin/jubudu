@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * One-time import of the existing message history from the system SMS
- * provider, run right after Clear SMS becomes the default app.
+ * provider, run right after Jubudu becomes the default app.
  *
  * Durability: the request is expedited (falling back to regular work when the
  * quota is exhausted) so the import keeps running with the screen off; on

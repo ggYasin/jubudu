@@ -96,7 +96,7 @@ object RuleGuards {
         LOG.warning("Rule guards problem: $reason")
     }
 
-    private val LOG = Logger.getLogger("ClearSMS")
+    private val LOG = Logger.getLogger("Jubudu")
 
     private const val RESOURCE_NAME = "rule_guards.json"
 

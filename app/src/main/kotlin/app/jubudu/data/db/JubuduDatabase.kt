@@ -145,7 +145,7 @@ import java.time.ZoneId
         // v23 -> v24: adds messages.systemMmsId (nullable, UNIQUE) - the
         // idempotency key for the MMS history import (issue #94). Received
         // MMS used to reach the app only through the live WAP-push path, so
-        // every MMS that arrived before Clear SMS became the default app was
+        // every MMS that arrived before Jubudu became the default app was
         // invisible; the import reads `content://mms` and needs its own
         // de-duplication key, apart from systemSmsId because the SMS and MMS
         // providers number rows independently. Pure addition: existing rows

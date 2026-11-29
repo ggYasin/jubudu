@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Visibility state for the "Clear SMS is not your default SMS app" inbox
+ * Visibility state for the "Jubudu is not your default SMS app" inbox
  * banner.
  *
  * The role is re-checked on every ON_RESUME (see the wiring in

@@ -20,7 +20,7 @@ import javax.inject.Singleton
  *
  * A default SMS app is responsible for persisting incoming and outgoing
  * messages to the platform provider so other apps (and a future default app)
- * can see them. All writes are no-ops when Clear SMS is not the default app,
+ * can see them. All writes are no-ops when Jubudu is not the default app,
  * because only the default app may write to the provider.
  */
 @Singleton
@@ -156,7 +156,7 @@ class TelephonyWriter
 
         /**
          * Deletes provider rows by `_id`, in chunks below SQLite's variable
-         * limit. No-ops when Clear SMS is not the default app (only the
+         * limit. No-ops when Jubudu is not the default app (only the
          * default app may delete), and degrades to a logged warning on
          * [SecurityException] - the local Room deletion has already
          * succeeded, so the user-visible operation still completes.
@@ -191,7 +191,7 @@ class TelephonyWriter
          * `_id`, in chunks below SQLite's variable limit. This is what makes a
          * "mark read" survive reinstalls and stay in sync with other SMS apps:
          * the provider is the shared source of truth, and the importer seeds
-         * each message's read-state from it. No-ops when Clear SMS is not the
+         * each message's read-state from it. No-ops when Jubudu is not the
          * default app, and degrades to a logged warning on failure (the local
          * Room update has already succeeded).
          */

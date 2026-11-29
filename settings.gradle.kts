@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ClearSMS"
+rootProject.name = "Jubudu"
 include(":app")
