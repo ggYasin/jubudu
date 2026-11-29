@@ -57,7 +57,7 @@ class PersianSearchMigrationTest {
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 25, true, PersianSearchMigration())
+        val db = helper.runMigrationsAndValidate(TEST_DB, 25, true)
 
         val sql =
             "SELECT threadId, normalizedSender, searchBody, matchedRuleId, userCategory, userCategoryAt " +
@@ -126,7 +126,7 @@ class PersianSearchMigrationTest {
         }
 
         val started = System.nanoTime()
-        val db = helper.runMigrationsAndValidate(TEST_DB, 25, true, PersianSearchMigration())
+        val db = helper.runMigrationsAndValidate(TEST_DB, 25, true)
         val ms = (System.nanoTime() - started) / 1_000_000
         println("PersianSearchMigration 24->25 of $ROWS rows took $ms ms")
 
