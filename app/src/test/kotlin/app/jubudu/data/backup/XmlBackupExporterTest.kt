@@ -115,7 +115,8 @@ class XmlBackupExporterTest {
     }
 
     private fun extras(name: String): List<MessageExtras> {
-        val reader = JubuduExtrasReader(store.documents.getValue(name).toByteArray().inputStream())
+        val bytes = store.documents.getValue(name).toByteArray()
+        val reader = JubuduExtrasReader(bytes.inputStream())
         val entries = reader.entries().toList()
         assertThat(reader.problems).isEmpty()
         return entries
