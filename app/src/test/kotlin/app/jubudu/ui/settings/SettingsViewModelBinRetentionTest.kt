@@ -10,9 +10,9 @@ import app.jubudu.data.backup.RoomUserRuleStore
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.repository.SenderBlocker
-import app.jubudu.domain.model.BinRetention
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.rules.RuleImporter
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.testing.FakeMessageRepository
 import app.jubudu.testing.FakeSettingsRepository
 import app.jubudu.testing.InMemoryPreferencesDataStore
