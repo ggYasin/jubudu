@@ -1,4 +1,4 @@
-# Dependabot version updates for ClearSMS.
+# Dependabot version updates for Jubudu.
 # Docs: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
 #
 # Scope notes:
@@ -15,7 +15,7 @@
 #   `dependencies` label, so no repo label needs to be created first.
 # - `commit-message.prefix-development` is omitted: docs list it as supported
 #   only for bundler/composer/mix/maven/npm/pip/uv - not gradle or github-actions.
-# - No `ignore:` rules for the minSdk 23 / compileSdk 35 and F-Droid
+# - No `ignore:` rules for the minSdk 23 / compileSdk 35 and
 #   reproducibility constraints: no dependabot.yml key can express "reject
 #   bumps that raise compileSdk/minSdk". Instead, major androidx/library bumps
 #   (the usual carriers of such requirements) are EXCLUDED from the grouped
@@ -38,7 +38,7 @@ updates:
     # blocker; delete this whole block when AGP 9 is adopted deliberately.
     ignore:
       # AGP 9.x requires Gradle >= 9.6 and re-validation of the reproducible,
-      # non-obfuscated F-Droid release build. Adopt deliberately, not weekly.
+      # non-obfuscated release build. Adopt deliberately, not weekly.
       - dependency-name: "com.android.application"
         versions: ["[9,)"]
       - dependency-name: "com.android.tools.build:gradle"

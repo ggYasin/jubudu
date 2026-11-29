@@ -1,38 +1,12 @@
-Clear SMS is an open-source, privacy-first SMS app that automatically organizes your inbox - completely offline, on your device.
+Jubudu is an offline SMS app for Android, in early development. It is based on ClearSMS (https://github.com/itsluminous/ClearSMS).
 
-<b>Smart inbox</b><ul>
-<li>Messages are automatically sorted into Important, Promotional, Personal, OTP and Unknown using a transparent, regex-based rules engine - no ML black box, every rule is human-readable JSON you can inspect and edit.</li>
-<li>390+ community-maintained rules plus a 715k sender-ID directory.</li>
-<li>Full-text search with category and time filters, heuristic scam-awareness flagging.</li>
+<ul>
+<li>Sends and receives SMS and MMS as the default SMS app.</li>
+<li>Sorts messages into categories with readable, regex-based rules.</li>
+<li>Shows verification codes in notifications so they can be copied.</li>
+<li>Collects transactions from supported (currently Indian) bank messages into a finance view.</li>
+<li>Backs up and restores messages and settings to local files.</li>
+<li>Requests no INTERNET permission. Picture messages go through the Android system's MMS service over the carrier network.</li>
 </ul>
 
-<b>Finance dashboard</b><ul>
-<li>Debit/credit transactions are extracted from bank SMS into accounts, credit cards and spend summaries with hand-rolled charts.</li>
-<li>Balance tracking with an optional biometric balance lock.</li>
-</ul>
-
-<b>Bills and alerts</b><ul>
-<li>Upcoming bills, autopay, insurance and credit-card due dates in one Alerts view.</li>
-<li>Train and flight journeys, package deliveries with courier and tracking id.</li>
-</ul>
-
-<b>Messaging</b><ul>
-<li>Full SMS send and receive (default-SMS-app role), MMS send and receive with on-device image compression.</li>
-<li>Dual-SIM support, message scheduling, drafts, delivery reports, pinned conversations.</li>
-<li>Recycle bin with 30-day retention, undo for delete and archive, blocked senders and keywords.</li>
-</ul>
-
-<b>OTP handling</b><ul>
-<li>Big, copyable OTP notifications, optional auto-copy and configurable auto-delete.</li>
-</ul>
-
-<b>Private by design</b><ul>
-<li>No INTERNET permission - no servers, no telemetry, no analytics, no trackers.</li>
-<li>No Firebase, no Play Services - pure AOSP compatible.</li>
-<li>Local backup and restore for messages and settings; your data never leaves your device.</li>
-<li>The only network activity is the Android system's own MMS transaction with your carrier - inherent to how MMS works.</li>
-</ul>
-
-<b>Material You</b> - dynamic color on Android 12+, light/dark/system themes.
-
-Categorization rules are maintained by the community and bundled into every release. Contribute rules or report gaps at the project repository.
+Support for Persian and Iranian use is being added and is not complete.
