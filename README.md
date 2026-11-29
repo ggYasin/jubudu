@@ -63,3 +63,5 @@ Coverage counts strings the translation defines, out of 823 translatable items i
 
 Jubudu is based on [ClearSMS](https://github.com/itsluminous/ClearSMS) 0.26.0
 (commit dbfaf72) by the Clear SMS contributors, licensed under the Apache License 2.0.
+
+Jubudu is not affiliated with or endorsed by the ClearSMS project.
