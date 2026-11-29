@@ -27,7 +27,7 @@ class RecordingSmsProvider : ContentProvider() {
     ): Cursor? {
         val row = rows[uri.lastPathSegment?.toLongOrNull()]
         return MatrixCursor(arrayOf("body", "date")).apply {
-            if (row != null) addRow(arrayOf(row.first, row.second))
+            if (row != null) addRow(arrayOf<Any>(row.first, row.second))
         }
     }
 
