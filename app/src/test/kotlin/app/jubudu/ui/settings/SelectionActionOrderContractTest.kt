@@ -110,8 +110,7 @@ class SelectionActionOrderContractTest {
                 SettingsItem.DIRECT_CALL,
                 SettingsItem.SORT_AGAIN,
                 SettingsItem.KEEP_PROVIDER_MESSAGES,
-            )
-            .inOrder()
+            ).inOrder()
         // Searchability (needs resources) is pinned in SettingsCatalogTest.
         // The row opens the dialog and summarises the inline trio.
         assertThat(settings).contains("SettingsItem.SELECTION_ACTION_ORDER -> {")
