@@ -226,6 +226,38 @@ To add a phrase:
    compiler with the script's output and test spacing and word boundaries. The emulator workflow compiles every
    pattern on Android, whose regex engine differs from the JVM (`docs/regex-facts.md`).
 
+### The code lists (verification codes)
+
+`rules/iran/pack/codes/` holds the lists `IranCodeExtractor` (`domain/iranrules`) reads from the parsed asset; the
+structural rules that are not lists are written in words in `codes/rules.md` (numbered R1 to R14 in the test fixtures).
+All matching runs on rule text (normalised, folded) with strict word boundaries, so a keyword never matches inside a
+longer word. What each list does:
+
+| list | effect |
+|---|---|
+| `keywords.txt` | words that introduce a code. The `weak=` word (bare "code") counts only with a context word or in the label form. A section `with="<phrase>"` makes its keywords count only when that phrase is in the message |
+| `context.txt` | words that enable the weak keyword and the code-before-keyword form |
+| `keywords-after.txt` | words that may follow a code (`<code> ... <word>`, within 30 characters) |
+| `skip.txt` | filler allowed between keyword and code; the header holds the gap limits |
+| `qualifier-nonsecret.txt` | words right after a keyword that name a non-secret number (tracking, national id ...): that keyword occurrence is skipped |
+| `qualifier-handover.txt` | delivery hand-over: the number is returned as a hand-over (copy chip, never auto-copied) |
+| `reject-after.txt`, `reject-before.txt` | a candidate directly followed (currency, size, percent) or preceded (card word) by one of these is not a code |
+| `veto-*.txt` | a veto phrase before the code, or within `reach` characters after it, cancels the code (`reach=any`: anywhere after) |
+| `cleanup.txt` | spans removed before matching (links, the web-OTP form, `<#>`, the Google `G-` prefix, a trailing app hash) |
+
+To add a keyword or a veto phrase:
+
+1. Write the phrase in the list's file in the same form as the other lines (rule text: Persian yeh and keheh, ASCII
+   digits, a space or `~` instead of a half-space, lower-case Latin letters; `*` at an end lets the word continue).
+2. Prefer a multi-word keyword over a short one; a veto phrase cancels real codes, so use the narrowest wording that
+   catches the advertisement (and decide `reach`: 30 for wording that sits next to a code, `any` for notices).
+3. Add fixtures to `testdata/persian/codes/fixtures.jsonl`, one line per case: `id`, `sender`, `body`, `expect`
+   (`{"code":"123456","kind":"code"}` or `{"none":"<reason>"}`, a veto adds `"veto":"<list name>"`), `rules` (the
+   rule numbers of `codes/rules.md` it exercises), `note`. Add a positive and a negative case, with an INVENTED body
+   (fake numbers only, see `testdata/persian/README.md`).
+4. Rebuild the asset (`python3 scripts/build_iran_rules.py`), then run `IranCodeExtractorTest`. The same fixture file
+   runs on a device in the emulator workflow (`IranCodeExtractorAndroidTest`).
+
 ---
 
 ## What is *not* data
