@@ -95,7 +95,7 @@ def fetch_release(repo, token):
         headers={
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "clearsms-pages",
+            "User-Agent": "jubudu-pages",
         },
     )
     if token:
@@ -166,7 +166,7 @@ def asset_answers(url):
     """True when GitHub serves the asset: 200, or a redirect to its storage.
 
     Sent without the token, and redirects are not followed."""
-    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "clearsms-pages"})
+    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "jubudu-pages"})
 
     def head():
         try:

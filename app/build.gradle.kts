@@ -23,11 +23,11 @@ val hasReleaseSigning =
         !signingKeyPassword.isNullOrBlank()
 
 android {
-    namespace = "app.clearsms"
+    namespace = "app.jubudu"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.clearsms"
+        applicationId = "app.jubudu"
         minSdk = 23
         targetSdk = 35
         versionCode = 76

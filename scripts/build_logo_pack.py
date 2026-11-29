@@ -33,7 +33,7 @@ the resolved commits are written to MANIFEST.md for provenance):
      change fails loudly instead of guessing.
 
 Output file names follow the app's bundled-logo matching rules
-(app/src/main/kotlin/app/clearsms/ui/components/BundledLogos.kt): the
+(app/src/main/kotlin/app/jubudu/ui/components/BundledLogos.kt): the
 lookup key is the lowercase base file name, which is the curated brand key
 from rules/brands/brands.json - one `<brandkey>.png` per covered brand.
 PNG only, max 256x256.
@@ -208,7 +208,7 @@ def svg_to_png(converter: str, svg: Path, out: Path) -> bool:
 
 
 def download(url: str, timeout: int = 30) -> bytes | None:
-    req = urllib.request.Request(url, headers={"User-Agent": "clearsms-logo-pack"})
+    req = urllib.request.Request(url, headers={"User-Agent": "jubudu-logo-pack"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if resp.status != 200:
@@ -249,7 +249,7 @@ def main() -> None:
             "SVG source will be skipped; using CDN PNGs where available.",
         )
 
-    work = Path(tempfile.mkdtemp(prefix="clearsms-logo-pack-"))
+    work = Path(tempfile.mkdtemp(prefix="jubudu-logo-pack-"))
     try:
         log("Cloning global-bank-logos @ latest ...")
         aura = work / "global-bank-logos"
