@@ -28,6 +28,7 @@ class TelephonyWriter
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val deleteGuard: ProviderDeleteGuard = ProviderDeleteGuard.ALWAYS_KEEP,
     ) : SystemSmsDeleter,
         SystemSmsReadWriter,
         SystemSmsReinserter {
@@ -98,6 +99,34 @@ class TelephonyWriter
                 },
             )?.rowId()
 
+        /**
+         * True when the provider still holds row [systemId] with this body and
+         * date - i.e. the copy a binned message kept (delete guard on) is
+         * still there, so a restore must not insert a duplicate. When the
+         * provider cannot be read the answer is true: a missing provider
+         * copy is recoverable, a duplicate is not.
+         */
+        override fun providerRowExists(
+            systemId: Long,
+            body: String,
+            timestampMs: Long,
+        ): Boolean =
+            try {
+                context.contentResolver
+                    .query(
+                        Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, systemId.toString()),
+                        arrayOf(Telephony.Sms.BODY, Telephony.Sms.DATE),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        cursor.moveToFirst() && cursor.getString(0) == body && cursor.getLong(1) == timestampMs
+                    } ?: true
+            } catch (e: Exception) {
+                Diag.w(TAG, "provider row check failed", e, flag("denied", e is SecurityException))
+                true
+            }
+
         /** Re-inserts a restored outgoing message into the provider sent box. */
         override fun reinsertSent(
             destination: String,
@@ -144,6 +173,29 @@ class TelephonyWriter
             )
         }
 
+        /**
+         * Turns the provider row [systemId] (a failed outgoing message being
+         * retried) back into a normal sent row, so a retry reuses the row
+         * instead of deleting it and inserting a second one. Returns the
+         * row's uri, or null when the row no longer exists / not the default
+         * app / the provider refused - the caller then writes a fresh row.
+         */
+        fun markSent(systemId: Long): Uri? {
+            if (!DefaultSmsAppHelper.isDefaultSmsApp(context)) return null
+            val uri = Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, systemId.toString())
+            return try {
+                val values =
+                    ContentValues().apply {
+                        put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                        put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_NONE)
+                    }
+                if (context.contentResolver.update(uri, values, null, null) > 0) uri else null
+            } catch (e: Exception) {
+                Diag.w(TAG, "provider mark-sent failed", e, flag("denied", e is SecurityException))
+                null
+            }
+        }
+
         /** Records a successful delivery report against an outgoing message. */
         fun markDelivered(messageUri: Uri) {
             update(
@@ -156,13 +208,17 @@ class TelephonyWriter
 
         /**
          * Deletes provider rows by `_id`, in chunks below SQLite's variable
-         * limit. No-ops when Jubudu is not the default app (only the
-         * default app may delete), and degrades to a logged warning on
+         * limit. No-ops (returns 0) while the delete guard is on - the
+         * phone's SMS store is never touched then - and when Jubudu is not
+         * the default app (only the default app may delete). Degrades to a logged warning on
          * [SecurityException] - the local Room deletion has already
          * succeeded, so the user-visible operation still completes.
          */
         override fun deleteBySystemIds(systemIds: List<Long>): Int {
             if (systemIds.isEmpty()) return 0
+            // THE guard check: the only provider delete in the app comes after it
+            // (pinned by ProviderDeleteConventionTest).
+            if (deleteGuard.keepProviderMessages()) return 0
             if (!DefaultSmsAppHelper.isDefaultSmsApp(context)) return 0
             var deleted = 0
             for (chunk in SqliteChunker.chunk(systemIds)) {

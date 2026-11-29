@@ -46,6 +46,7 @@ import app.jubudu.mms.AttachmentStore
 import app.jubudu.notification.NotificationDismisser
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
+import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.ProviderSentTimeSource
 import app.jubudu.sms.ProviderSimSource
 import app.jubudu.sms.SenderRegion
@@ -281,6 +282,14 @@ object DataModule {
             transactionParser = transactionParser,
             contactLookup = ContactLookup { address -> contactLookup.map { it.isContact(address) }.orElse(false) },
         )
+
+    /** The delete guard's warm cache (see [ProviderDeleteGuard]). */
+    @Provides
+    @Singleton
+    fun provideProviderDeleteGuard(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): ProviderDeleteGuard = ProviderDeleteGuard.warm(appScope, settingsRepository.keepProviderMessages)
 
     @Provides
     @Singleton
