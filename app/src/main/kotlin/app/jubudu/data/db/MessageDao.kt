@@ -1024,6 +1024,13 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>
 
+    /** Messages carrying a manual "Spam" / "Not spam" choice (live rows), newest first. */
+    @Query("SELECT * FROM messages WHERE userCategory IS NOT NULL AND deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
+    fun observeWithUserCategory(): Flow<List<MessageEntity>>
+
+    @Query("SELECT * FROM messages WHERE userCategory IS NOT NULL AND deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
+    suspend fun withUserCategory(): List<MessageEntity>
+
     /**
      * Restores one bin row to the inbox. [systemSmsId] is the freshly
      * re-inserted provider row id, or null when the re-insert failed or was

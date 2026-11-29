@@ -446,6 +446,32 @@ interface MessageRepository {
     suspend fun recategorizeSenderCore(senderCore: String): Int
 
     /**
+     * Sets or clears the user's own category choice on [messageIds] in ONE transaction (the
+     * only writer of `userCategory`).
+     *
+     * - [Category.SPAM]: stored as a final override; the row is spam whatever the rules say,
+     *   with no sub-category, no extracted code and no finance rows.
+     * - any other category: stored as the choice; use [notSpamCategoryFor] first to find what a
+     *   message becomes when spam rules are ignored ("Not spam").
+     * - `null`: clears the choice and re-classifies those rows.
+     *
+     * The classifier still runs, so `matchedRuleId` keeps recording what the rules would do.
+     */
+    suspend fun setVerdict(
+        messageIds: List<Long>,
+        category: Category?,
+    )
+
+    /** "Not spam": marks [messageIds] with the category each gets when spam rules are ignored. */
+    suspend fun markNotSpam(messageIds: List<Long>)
+
+    /** Live message ids of the given conversations (what a conversation-level verdict applies to). */
+    suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long>
+
+    /** Messages with a manual choice, classified against the CURRENT rules, updated live. */
+    fun observeVerdictInventory(): Flow<app.jubudu.domain.rules.VerdictInventory>
+
+    /**
      * Updates the derived per-row `isBlockedSender` cache for [sender]'s
      * existing rows. NOT the blocking authority - that is the settings
      * blocklist set, written via [app.jubudu.data.repository.SenderBlocker]

@@ -46,6 +46,7 @@ import app.jubudu.domain.model.merchant
 import app.jubudu.domain.model.sentTimestampOrNull
 import app.jubudu.domain.model.transactionType
 import app.jubudu.domain.parser.BalanceStatement
+import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.parser.DeliveryParser
 import app.jubudu.domain.parser.OtpParser
 import app.jubudu.domain.parser.ReminderParser
@@ -59,7 +60,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
@@ -1108,7 +1112,7 @@ class MessageRepositoryImpl(
                     page
                         .map { message ->
                             async(classifyDispatcher) {
-                                message to classify(snapshot, message.sender, message.body, message.timestamp)
+                                message to classifyRow(snapshot, message)
                             }
                         }.awaitAll()
                 }
@@ -1162,6 +1166,8 @@ class MessageRepositoryImpl(
                 reminderDao.deleteByRawSmsId(message.id)
                 val previousNote = transactionDao.findByRawSmsId(message.id)?.note
                 transactionDao.deleteByRawSmsId(message.id)
+                // A hand-marked spam message derives no finance rows.
+                if (message.userCategory == Category.SPAM) continue
                 persistDerived(
                     message.id,
                     message.timestamp,
@@ -1193,7 +1199,7 @@ class MessageRepositoryImpl(
         val touchedAccounts = mutableSetOf<Long>()
         val classified =
             messages.map { message ->
-                message to classify(snapshot, message.sender, message.body, message.timestamp)
+                message to classifyRow(snapshot, message)
             }
         refreshClassifiedPage(classified, touchedAccounts)
         return messages.size
@@ -1333,7 +1339,71 @@ class MessageRepositoryImpl(
          * classification time).
          */
         timestampMs: Long,
-    ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs)
+        ignoreSpam: Boolean = false,
+    ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam)
+
+    /**
+     * [classify] for a stored row: a "Not spam" choice over a spam result also needs the
+     * result with spam ignored (its sub-category, code and extracts), while `matchedRuleId`
+     * keeps recording what the rules really decided (F23 needs it).
+     */
+    internal fun classifyRow(
+        snapshot: RulesSnapshot,
+        message: MessageEntity,
+    ): Enriched {
+        val normal = classify(snapshot, message.sender, message.body, message.timestamp)
+        val choice = message.userCategory
+        if (choice == null || choice == Category.SPAM || normal.result.category != Category.SPAM) return normal
+        val ignoring = classify(snapshot, message.sender, message.body, message.timestamp, ignoreSpam = true)
+        return ignoring.copy(result = ignoring.result.copy(matchedRuleId = normal.result.matchedRuleId))
+    }
+
+    override suspend fun setVerdict(
+        messageIds: List<Long>,
+        category: Category?,
+    ) {
+        if (messageIds.isEmpty()) return
+        val snapshot = rulesSnapshot()
+        val now = System.currentTimeMillis()
+        val rows = SqliteChunker.chunk(messageIds).flatMap { messageDao.getByIds(it) }
+        val classified =
+            rows.map { row ->
+                val marked = row.copy(userCategory = category, userCategoryAt = if (category == null) null else now)
+                marked to classifyRow(snapshot, marked)
+            }
+        refreshClassifiedPage(classified, mutableSetOf())
+    }
+
+    override suspend fun markNotSpam(messageIds: List<Long>) {
+        if (messageIds.isEmpty()) return
+        val snapshot = rulesSnapshot()
+        val now = System.currentTimeMillis()
+        val rows = SqliteChunker.chunk(messageIds).flatMap { messageDao.getByIds(it) }
+        val classified =
+            rows.map { row ->
+                val target =
+                    classify(snapshot, row.sender, row.body, row.timestamp, ignoreSpam = true).result.category
+                val marked = row.copy(userCategory = target, userCategoryAt = now)
+                marked to classifyRow(snapshot, marked)
+            }
+        refreshClassifiedPage(classified, mutableSetOf())
+    }
+
+    override suspend fun messageIdsInThreads(threadIds: List<Long>): List<Long> =
+        SqliteChunker.chunk(threadIds).flatMap { chunk -> chunk.flatMap { messageDao.messageIdsInThread(it) } }
+
+    override fun observeVerdictInventory(): Flow<VerdictInventory> =
+        combine(messageDao.observeWithUserCategory(), ruleDao.observeAll()) { messages, _ ->
+            messages
+        }.map { messages ->
+            // Read fresh (not the cached snapshot): the trigger is a change of the rules table itself.
+            bundledRuleLoader.ensureLoaded()
+            VerdictInventory.build(
+                messages,
+                definitions(RuleSources.USER),
+                definitions(RuleSources.BUILTIN) + definitions(RuleSources.COMMUNITY),
+            )
+        }.flowOn(Dispatchers.Default)
 
     /** Drops page rows that are tombstoned (same body hash and timestamp); removes tombstones of reused ids. */
     private suspend fun withoutTombstoned(page: List<ImportedSmsRow>): List<ImportedSmsRow> {
@@ -1530,6 +1600,7 @@ class MessageRepositoryImpl(
         userRules: List<RuleDefinition>,
         builtinRules: List<RuleDefinition>,
         timestampMs: Long,
+        ignoreSpam: Boolean = false,
     ): Enriched {
         // All yearless-date inference below anchors on the MESSAGE date -
         // the same rule DeliveryParser's "today"/"tomorrow" resolution
@@ -1549,7 +1620,7 @@ class MessageRepositoryImpl(
         // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
         // rule engine cuts shown text extracts from the original via the offset map).
         val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
-        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate)
+        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam)
         val extracts = result.extracted
 
         // The code that is stored (and later copied / shown in the notification) is

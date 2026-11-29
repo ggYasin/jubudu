@@ -2,6 +2,7 @@ package app.jubudu.data.repository
 
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.SubCategory
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -21,14 +22,32 @@ import kotlinx.serialization.json.Json
 internal fun MessageEntity.withClassification(
     enriched: MessageRepositoryImpl.Enriched?,
     json: Json,
-): MessageEntity =
-    copy(
-        category = enriched?.result?.category ?: Category.PERSONAL,
-        subCategory = enriched?.result?.subCategory,
+): MessageEntity {
+    val classified = enriched?.result?.category ?: Category.PERSONAL
+    // The user's own choice is the FINAL OVERRIDE: the classifier still ran (matchedRuleId
+    // records what the rules would do), but the stored category is the choice.
+    val choice = userCategory
+    if (choice == Category.SPAM) {
+        // A hand-marked spam message keeps no code, no sub-category and no extracts, so nothing
+        // can rescue it out of Spam and no finance row can derive from it.
+        return copy(
+            category = Category.SPAM,
+            subCategory = null,
+            extractedOtp = null,
+            matchedRuleId = enriched?.result?.matchedRuleId,
+            extractedDataJson = null,
+        )
+    }
+    val sub = enriched?.result?.subCategory
+    return copy(
+        category = choice ?: classified,
+        // "Not spam" over a scam verdict: the scam flag no longer applies.
+        subCategory = if (choice != null && sub == SubCategory.SCAM) null else sub,
         extractedOtp = enriched?.otpCode,
         matchedRuleId = enriched?.result?.matchedRuleId,
         extractedDataJson = enriched?.let { encodeExtractedData(json, it.extracted) },
     )
+}
 
 private fun encodeExtractedData(
     json: Json,
