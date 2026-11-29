@@ -120,7 +120,16 @@ class BackupWorkerTest {
                         workerClassName: String,
                         workerParameters: WorkerParameters,
                     ): ListenableWorker =
-                        BackupWorker(appContext, workerParameters, exporter, BackupManager(db, json), settingsManager, uiPrefs, settings, storeFactory)
+                        BackupWorker(
+                            appContext,
+                            workerParameters,
+                            exporter,
+                            BackupManager(db, json),
+                            settingsManager,
+                            uiPrefs,
+                            settings,
+                            storeFactory,
+                        )
                 },
             ).build()
     }
