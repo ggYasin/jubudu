@@ -14,10 +14,21 @@ if [ -d app/src/androidTest ]; then
   exit 0
 fi
 
-package=app.jubudu
 apk=app/build/outputs/apk/debug/Jubudu-debug.apk
 out=build/emulator
 mkdir -p "$out"
+
+# The debug build has its own application id, so it is read from the APK with
+# the newest aapt2 of the SDK; without aapt2 the known debug id is used.
+package=app.jubudu.debug
+aapt2=$(find "${ANDROID_HOME:-/nonexistent}/build-tools" -name aapt2 -type f 2>/dev/null |
+  sort -V | tail -n 1) || true
+if [ -n "$aapt2" ]; then
+  package=$("$aapt2" dump packagename "$apk" | tr -d '\r')
+else
+  echo "aapt2 not found, assuming package $package"
+fi
+echo "Package: $package"
 
 adb install -r "$apk"
 
