@@ -247,7 +247,9 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override val inboxHiddenPills = MutableStateFlow(emptySet<InboxPill>())
 
-    override suspend fun setInboxHiddenPills(value: Set<InboxPill>) = Unit
+    override suspend fun setInboxHiddenPills(value: Set<InboxPill>) {
+        inboxHiddenPills.value = value
+    }
 
     override val inboxUnreadToggle = MutableStateFlow(true)
 

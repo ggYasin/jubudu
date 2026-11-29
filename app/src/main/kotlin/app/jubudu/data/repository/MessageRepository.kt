@@ -253,6 +253,24 @@ interface MessageRepository {
         read: Boolean,
     )
 
+    /**
+     * Conversations under the [category] pill (null = whole inbox) that
+     * would be affected by [markCategoryRead]: the pill's listing, narrowed
+     * to those with an unread message.
+     */
+    suspend fun unreadConversationCount(category: Category?): Int
+
+    /**
+     * Marks every unread message of every conversation listed under the
+     * [category] pill (null = whole inbox) as read. Selection and the Room
+     * update share one transaction; the phone's SMS store (only the messages
+     * that were unread) and the notifications follow AFTER the commit.
+     * Archived and binned messages are left as they are.
+     *
+     * @return the number of conversations marked.
+     */
+    suspend fun markCategoryRead(category: Category?): Int
+
     suspend fun archiveThreads(
         threadIds: List<Long>,
         archived: Boolean = true,

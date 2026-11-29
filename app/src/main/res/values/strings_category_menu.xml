@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Long-press menu on an Inbox category chip (F19) -->
+    <string name="category_menu_mark_all_read">Mark all as read</string>
+    <string name="category_menu_hide">Hide this category</string>
+    <string name="category_menu_mark_all_read_title">Mark all as read?</string>
+    <string name="category_menu_mark_all_read_confirm">Mark all</string>
+    <string name="category_menu_actions_label">Category options</string>
+    <string name="category_menu_nothing_unread">Nothing unread</string>
+    <string name="category_menu_hidden">Category hidden. Show it again in Settings.</string>
+    <plurals name="category_menu_mark_all_read_body">
+        <item quantity="one">Mark %2$d conversation in %1$s as read?</item>
+        <item quantity="other">Mark %2$d conversations in %1$s as read?</item>
+    </plurals>
+    <plurals name="category_menu_marked_read">
+        <item quantity="one">Marked %d conversation as read</item>
+        <item quantity="other">Marked %d conversations as read</item>
+    </plurals>
+</resources>
