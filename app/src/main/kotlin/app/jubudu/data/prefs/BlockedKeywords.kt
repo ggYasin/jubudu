@@ -35,11 +35,16 @@ object BlockedKeywords {
         val trimmed = keyword.trim()
         return when {
             trimmed.length < MIN_LENGTH -> ValidationError.TOO_SHORT
-            existing.any { PersianText.normalizeText(it).equals(PersianText.normalizeText(trimmed), ignoreCase = true) } -> ValidationError.DUPLICATE
+            existing.any { sameKeyword(it, trimmed) } -> ValidationError.DUPLICATE
             existing.size >= MAX_COUNT -> ValidationError.LIMIT_REACHED
             else -> null
         }
     }
+
+    private fun sameKeyword(
+        a: String,
+        b: String,
+    ): Boolean = PersianText.normalizeText(a).equals(PersianText.normalizeText(b), ignoreCase = true)
 
     /** Whether [body] contains any of [keywords], case-insensitively. */
     fun matches(

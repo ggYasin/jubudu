@@ -53,8 +53,11 @@ class PersianSearchMigration : AutoMigrationSpec {
     private fun detachSyncTriggers(db: SupportSQLiteDatabase): List<String> {
         val statements = ArrayList<String>()
         val names = ArrayList<String>()
+        val sql =
+            "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'messages' " +
+                "AND name LIKE 'room_fts_content_sync_%'"
         db
-            .query("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'messages' AND name LIKE 'room_fts_content_sync_%'")
+            .query(sql)
             .use { cursor ->
                 while (cursor.moveToNext()) {
                     names += cursor.getString(0)

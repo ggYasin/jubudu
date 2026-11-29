@@ -197,15 +197,7 @@ class RuleEngine(
                 GROUP_REF_REGEX.replace(template) { ref ->
                     val index = ref.groupValues[1].toInt()
                     val group = bodyMatch?.groups?.get(index)
-                    when {
-                        group == null -> ""
-                        fromOriginal && group.range.isEmpty() -> ""
-                        fromOriginal -> {
-                            val r = normalised.origRange(group.range.first, group.range.last + 1)
-                            originalBody.substring(r.first, r.last + 1)
-                        }
-                        else -> group.value
-                    }
+                    originalOrNormalised(group, fromOriginal, normalised, originalBody)
                 }
             if (value.isBlank()) continue
             val trimmed = value.trim()
@@ -218,6 +210,19 @@ class RuleEngine(
             }
         }
         return raw to typed
+    }
+
+    private fun originalOrNormalised(
+        group: MatchGroup?,
+        fromOriginal: Boolean,
+        normalised: PersianText.Normalized,
+        originalBody: String,
+    ): String {
+        if (group == null) return ""
+        if (!fromOriginal) return group.value
+        if (group.range.isEmpty()) return ""
+        val r = normalised.origRange(group.range.first, group.range.last + 1)
+        return originalBody.substring(r.first, r.last + 1)
     }
 
     /** Parses [trimmed] as [type]; null when the value does not conform. */
