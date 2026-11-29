@@ -3,10 +3,10 @@ package app.jubudu.data.backup
 import app.jubudu.data.iranrules.IranOverlayRepository
 import app.jubudu.domain.iranrules.FamilySwitchRow
 import app.jubudu.domain.iranrules.IranOverlay
-import app.jubudu.domain.iranrules.OverlayRow
 import app.jubudu.domain.iranrules.IranPack
 import app.jubudu.domain.iranrules.OverlayPhrases
 import app.jubudu.domain.iranrules.OverlayPolicy
+import app.jubudu.domain.iranrules.OverlayRow
 import app.jubudu.domain.iranrules.PackOutcome
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -62,6 +62,7 @@ data class IranOverlayBackup(
         ): Parsed {
             val obj = element as? JsonObject ?: throw IllegalArgumentException("iranOverlay is not an object")
             var skipped = 0
+
             fun <T> decodeAll(
                 key: String,
                 serializer: KSerializer<T>,
@@ -146,7 +147,10 @@ class RoomIranOverlayBackupStore(
             val bad =
                 s.family.isBlank() ||
                     (family != null && (!s.enabled && OverlayPolicy.switchCheck(family) != null)) ||
-                    (family != null && s.outcomeOverride != null && OverlayPolicy.outcomeCheck(family, PackOutcome.parse(s.outcomeOverride)) != null)
+                    (
+                        family != null && s.outcomeOverride != null &&
+                            OverlayPolicy.outcomeCheck(family, PackOutcome.parse(s.outcomeOverride)) != null
+                    )
             if (bad) skipped++ else switches += s
         }
         repository.restore(IranOverlay(rows, switches))

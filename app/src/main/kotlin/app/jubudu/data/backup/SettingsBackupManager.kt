@@ -247,6 +247,10 @@ internal object SettingsBackupCatalog {
      *   dialog, so a restored file must never be able to switch it off
      *   silently (and a stricter file must not change it either: the
      *   choice belongs to this device).
+     *
+     * Not listed because it is not a SettingsRepository preference: `iran_pack_fingerprint_sorted` (the pack fingerprint the
+     * messages were last sorted under, written by the Iranian pack loader). It is device/version state like
+     * `last_sorted_version_code`; the catalog does not carry it, so a restore skips it.
      */
     val excludedKeys: Set<String> =
         setOf(
@@ -257,8 +261,6 @@ internal object SettingsBackupCatalog {
             "last_sorted_version_code",
             "direct_call",
             "keep_provider_messages",
-            // Pack fingerprint the messages were last sorted under: device/version state like `last_sorted_version_code`.
-            "iran_pack_fingerprint_sorted",
         )
 }
 

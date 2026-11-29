@@ -103,6 +103,7 @@ object OverlayPhrases {
      */
     fun validate(input: String): ValidatedPhrase {
         val folded = RuleText.fold(PersianText.normalizeText(input)).trim()
+
         fun bad(e: PhraseError) = ValidatedPhrase(null, e)
         if (folded.isEmpty()) return bad(PhraseError.EMPTY)
         if (folded.length > MAX_LENGTH) return bad(PhraseError.TOO_LONG)
@@ -268,7 +269,13 @@ object IranPackMerge {
                     }
                     val o = PackOutcome.parse(sw.outcomeOverride)
                     if (sw.outcomeOverride != null) {
-                        if (OverlayPolicy.outcomeCheck(f, o) == null) override = o else if (f.name !in ignoredSwitches) ignoredSwitches += f.name
+                        if (OverlayPolicy.outcomeCheck(f, o) ==
+                            null
+                        ) {
+                            override = o
+                        } else if (f.name !in ignoredSwitches) {
+                            ignoredSwitches += f.name
+                        }
                     }
                 }
                 if (override == null && enabled && withEdits === f.phrases) {
@@ -323,10 +330,23 @@ object IranPackMerge {
                 continue
             }
             when (r.action) {
-                OverlayRow.ACTION_DISABLE -> if (r.phraseId in byId) disabled += r.phraseId else drop(r, DroppedOverlay.Reason.TARGET_GONE)
-                OverlayRow.ACTION_OUTCOME ->
-                    if (r.phraseId in byId) outcomes[r.phraseId] = PackOutcome.parse(r.outcome) else drop(r, DroppedOverlay.Reason.TARGET_GONE)
-                else -> addPhrase(f, r, shippedTexts, added, cache, ::drop)
+                OverlayRow.ACTION_DISABLE -> {
+                    if (r.phraseId in byId) disabled += r.phraseId else drop(r, DroppedOverlay.Reason.TARGET_GONE)
+                }
+
+                OverlayRow.ACTION_OUTCOME -> {
+                    if (r.phraseId in
+                        byId
+                    ) {
+                        outcomes[r.phraseId] = PackOutcome.parse(r.outcome)
+                    } else {
+                        drop(r, DroppedOverlay.Reason.TARGET_GONE)
+                    }
+                }
+
+                else -> {
+                    addPhrase(f, r, shippedTexts, added, cache, ::drop)
+                }
             }
         }
         val kept =
@@ -367,6 +387,13 @@ object IranPackMerge {
         }
         val outcome = PackOutcome.parse(r.outcome)?.takeIf { f.isBlock && it in f.allowedOutcomes }
         added[id] =
-            PackPhrase(id, text, PackSection.from(OverlayPhrases.userSection(f), f.kind == "keywords", cache), compiled, userAdded = true, outcomeOverride = outcome)
+            PackPhrase(
+                id,
+                text,
+                PackSection.from(OverlayPhrases.userSection(f), f.kind == "keywords", cache),
+                compiled,
+                userAdded = true,
+                outcomeOverride = outcome,
+            )
     }
 }

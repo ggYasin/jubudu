@@ -270,7 +270,14 @@ class IranPack(
      * domain down to two labels is looked up (suffix match on the registered domain), so `pay.bpi.ir` finds `bpi.ir`.
      */
     fun brandForDomain(host: String): PackBrand? {
-        var h = host.trim().lowercase().substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
+        var h =
+            host
+                .trim()
+                .lowercase()
+                .substringAfter("://")
+                .substringBefore('/')
+                .substringBefore('?')
+                .substringBefore('#')
         h = h.substringAfterLast('@').substringBefore(':').trimEnd('.')
         val labels = h.split('.')
         if (labels.size < 2 || labels.any { it.isEmpty() }) return null

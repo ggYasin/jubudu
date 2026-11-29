@@ -137,7 +137,9 @@ class IranPackLoader(
                 }
             }
         val report = published?.overlayReport
-        if (report != null && scope != null && (report.deletable.isNotEmpty() || report.droppedSwitches.isNotEmpty() || report.renamedFamilies.isNotEmpty())) {
+        if (report != null && scope != null &&
+            (report.deletable.isNotEmpty() || report.droppedSwitches.isNotEmpty() || report.renamedFamilies.isNotEmpty())
+        ) {
             scope.launch(dispatcher) { reconcile() }
         }
         return published

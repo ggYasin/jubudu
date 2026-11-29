@@ -108,6 +108,7 @@ class IranOverlayRepositoryTest {
             val marketing = pack.family("marketing")!!
             val vas = pack.family("vas")!!
             val p = bank.phrases[0]
+
             fun rejection(block: suspend () -> Unit): Rejection? =
                 runCatching { runBlocking { block() } }.exceptionOrNull().let { (it as? IranOverlayRejected)?.rejection }
             assertThat(rejection { repo.disablePhrase(bank, p.id, p.text) }).isEqualTo(Rejection.PROTECT_CLASS)
@@ -116,7 +117,9 @@ class IranOverlayRepositoryTest {
             assertThat(rejection { repo.setFamilySwitch(code, false) }).isEqualTo(Rejection.PROTECT_CLASS)
             assertThat(rejection { repo.addPhrase(code, "some code word") }).isEqualTo(Rejection.NO_PHRASE_LIST)
             assertThat(rejection { repo.setFamilySwitch(vas, true, PackOutcome.OK) }).isEqualTo(Rejection.OUTCOME_NOT_ALLOWED)
-            assertThat(rejection { repo.setPhraseOutcome(vas, vas.phrases[0].id, "t", PackOutcome.OK) }).isEqualTo(Rejection.OUTCOME_NOT_ALLOWED)
+            assertThat(
+                rejection { repo.setPhraseOutcome(vas, vas.phrases[0].id, "t", PackOutcome.OK) },
+            ).isEqualTo(Rejection.OUTCOME_NOT_ALLOWED)
             assertThat(rejection { repo.addPhrase(marketing, "x{gap}{gap}y") }).isEqualTo(Rejection.INVALID_PHRASE)
             val e = runCatching { runBlocking { repo.addPhrase(marketing, "a") } }.exceptionOrNull() as IranOverlayRejected
             assertThat(e.phraseError).isEqualTo(PhraseError.TOO_SHORT_LITERAL)
@@ -146,7 +149,16 @@ class IranOverlayRepositoryTest {
             val updated =
                 asset.copy(
                     fingerprint = "e".repeat(64),
-                    families = asset.families.map { f -> if (f.name == "marketing") f.copy(phrases = f.phrases.filter { it.id != vanish.id }) else f },
+                    families =
+                        asset.families.map { f ->
+                            if (f.name ==
+                                "marketing"
+                            ) {
+                                f.copy(phrases = f.phrases.filter { it.id != vanish.id })
+                            } else {
+                                f
+                            }
+                        },
                 )
             val loader = loader(text = Json.encodeToString(IranPackAsset.serializer(), updated))
             val pack = loader.get()
@@ -205,7 +217,11 @@ class IranOverlayRepositoryTest {
     fun aMissingAssetIsRememberedAndReadOnce() =
         run {
             var reads = 0
-            val loader = IranPackLoader(readAsset = { reads++; error("missing") }, overlay = repo, rulesRevision = revision)
+            val loader =
+                IranPackLoader(readAsset = {
+                    reads++
+                    error("missing")
+                }, overlay = repo, rulesRevision = revision)
             assertThat(loader.getOrNull()).isNull()
             revision.bump()
             assertThat(loader.getOrNull()).isNull()
@@ -218,7 +234,11 @@ class IranOverlayRepositoryTest {
     fun aMalformedAssetIsRememberedAndReadOnce() =
         run {
             var reads = 0
-            val loader = IranPackLoader(readAsset = { reads++; assetText.take(assetText.length / 2) }, overlay = repo, rulesRevision = revision)
+            val loader =
+                IranPackLoader(readAsset = {
+                    reads++
+                    assetText.take(assetText.length / 2)
+                }, overlay = repo, rulesRevision = revision)
             assertThat(loader.getOrNull()).isNull()
             assertThat(loader.getOrNull()).isNull()
             val garbage = IranPackLoader(readAsset = { "not json" }, overlay = repo, rulesRevision = revision)
@@ -230,7 +250,11 @@ class IranOverlayRepositoryTest {
     fun theAssetIsParsedOnceAndBrandIdsUseTheNormalizer() =
         run {
             var reads = 0
-            val loader = IranPackLoader(readAsset = { reads++; assetText }, overlay = repo, rulesRevision = revision)
+            val loader =
+                IranPackLoader(readAsset = {
+                    reads++
+                    assetText
+                }, overlay = repo, rulesRevision = revision)
             loader.get()
             repo.setFamilySwitch(fam("vas", loader), false)
             loader.get()
@@ -285,7 +309,11 @@ class IranOverlayRepositoryTest {
             val r = store.restore(backup)
             assertThat(r).isEqualTo(IranOverlayRestore(3, 4))
             val rows = repo.load().rows
-            assertThat(rows.map { it.phraseId }).contains("add:" + app.jubudu.domain.iranrules.OverlayPhrases.hash8("keep me"))
+            assertThat(rows.map { it.phraseId }).contains(
+                "add:" +
+                    app.jubudu.domain.iranrules.OverlayPhrases
+                        .hash8("keep me"),
+            )
             assertThat(rows.none { it.family == "bank" }).isTrue()
             assertThat(repo.load().switches.map { it.family }).containsExactly("political")
         }
@@ -301,7 +329,11 @@ class IranOverlayRepositoryTest {
         assertThat(parsed.backup.rows).hasSize(1)
         assertThat(parsed.backup.switches).hasSize(1)
         assertThat(parsed.skipped).isEqualTo(3)
-        assertThat(runCatching { IranOverlayBackup.parse(json, JsonArray(emptyList())) }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(
+            runCatching {
+                IranOverlayBackup.parse(json, JsonArray(emptyList()))
+            }.exceptionOrNull(),
+        ).isInstanceOf(IllegalArgumentException::class.java)
         assertThat(JsonObject(emptyMap()).size).isEqualTo(0)
     }
 }

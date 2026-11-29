@@ -93,11 +93,8 @@ class IranPackMergeTest {
         val added = pack.family("marketing")!!.phrases.filter { it.userAdded }
         assertThat(added.map { it.text }).containsExactly("dup phrase")
         assertThat(pack.family("marketing")!!.phrases.count { it.text == first.text }).isEqualTo(1)
-        assertThat(
-            pack.overlayReport.dropped
-                .single()
-                .reason,
-        ).isEqualTo(DroppedOverlay.Reason.ALREADY_SHIPPED)
+        assertThat(pack.overlayReport.dropped.map { it.reason })
+            .containsExactly(DroppedOverlay.Reason.ALREADY_ADDED, DroppedOverlay.Reason.ALREADY_SHIPPED)
     }
 
     @Test
@@ -169,14 +166,18 @@ class IranPackMergeTest {
         assertThat(f.phrases.map { it.id }).contains(p.id)
         assertThat(f.phrases.count { it.userAdded }).isEqualTo(1)
         assertThat(pack.family("code")!!.enabled).isTrue()
-        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
         assertThat(pack.overlayReport.ignoredSwitches).containsExactly("bank", "code")
         // Not deletable: the report stays on every load.
         assertThat(pack.overlayReport.deletable).isEmpty()
-        assertThat(pack.overlayReport.problems).hasSize(1)
+        assertThat(pack.overlayReport.problems).hasSize(2)
         // A class with no phrase list takes no added phrase.
         val onCode = merge(listOf(add("some code word", family = "code")))
-        assertThat(onCode.overlayReport.dropped.single().reason).isEqualTo(DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(
+            onCode.overlayReport.dropped
+                .single()
+                .reason,
+        ).isEqualTo(DroppedOverlay.Reason.NOT_ALLOWED)
     }
 
     @Test
@@ -191,7 +192,11 @@ class IranPackMergeTest {
                 ),
                 listOf(FamilySwitchRow("vas", true, "OK"), FamilySwitchRow("marketing", true, "OK")),
             )
-        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(
+            pack.overlayReport.dropped.map {
+                it.reason
+            },
+        ).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED, DroppedOverlay.Reason.NOT_ALLOWED)
         assertThat(pack.family("vas")!!.outcomeOverride).isNull()
         assertThat(pack.family("marketing")!!.outcomeOverride).isEqualTo(PackOutcome.OK)
     }
@@ -214,7 +219,13 @@ class IranPackMergeTest {
             )
         val b = IranPackMerge.base(renamedAsset) { it }
         val pack = IranPackMerge.merge(b, IranOverlay(listOf(add("renamed keeps me"))))
-        assertThat(pack.family("advertising")!!.phrases.last().text).isEqualTo("renamed keeps me")
+        assertThat(
+            pack
+                .family("advertising")!!
+                .phrases
+                .last()
+                .text,
+        ).isEqualTo("renamed keeps me")
         assertThat(pack.overlayReport.renamedFamilies).containsExactly("marketing", "advertising")
         assertThat(pack.overlayReport.problems).isEmpty()
     }
