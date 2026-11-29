@@ -409,4 +409,12 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     // Schema-shape tests reflect over serializable models with kotlin.reflect.
     testImplementation(kotlin("reflect"))
+
+    // Instrumented tests (run on an emulator by .github/workflows/emulator.yml)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
 }
