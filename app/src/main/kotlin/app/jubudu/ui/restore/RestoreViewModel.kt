@@ -325,6 +325,7 @@ class RestoreViewModel
 
         private companion object {
             const val TAG = "RestoreViewModel"
+            val BYTE_ORDER_MARK: Char = 0xFEFF.toChar()
 
             /** Decides by CONTENT: the first character that is not a space or a byte-order mark. */
             fun detect(open: () -> InputStream?): BackupFormat =
@@ -332,7 +333,7 @@ class RestoreViewModel
                     open()?.use { s ->
                         val head = ByteArray(512)
                         val n = s.read(head).coerceAtLeast(0)
-                        val text = String(head, 0, n, Charsets.UTF_8).trimStart('﻿', ' ', '\n', '\r', '\t')
+                        val text = String(head, 0, n, Charsets.UTF_8).trimStart(BYTE_ORDER_MARK, ' ', '\n', '\r', '\t')
                         when {
                             text.startsWith("<") -> BackupFormat.XML
                             text.startsWith("{") || text.startsWith("[") -> BackupFormat.JSON
