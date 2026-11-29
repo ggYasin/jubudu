@@ -10,8 +10,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 if [ -d app/src/androidTest ]; then
-  ./gradlew connectedDebugAndroidTest
-  exit 0
+  mkdir -p build/emulator
+  adb logcat -c
+  status=0
+  ./gradlew connectedDebugAndroidTest || status=$?
+  adb logcat -d -s JubuduFacts:I > build/emulator/facts-logcat.txt || true
+  adb exec-out screencap -p > build/emulator/screenshot.png || true
+  exit "$status"
 fi
 
 apk=app/build/outputs/apk/debug/Jubudu-debug.apk
