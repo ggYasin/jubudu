@@ -57,23 +57,23 @@ object PhraseCompiler {
         val n = p.length
         while (i < n) {
             val c = p[i]
-            when {
-                c == '^' && i == 0 -> tokens.add(Token(Kind.BOL))
-                c == '$' && i == n - 1 -> tokens.add(Token(Kind.EOL))
-                c == ' ' -> {
-                    while (i + 1 < n && p[i + 1] == ' ') i++
-                    tokens.add(Token(Kind.SPACE))
-                }
-                c == '~' -> tokens.add(Token(Kind.OPT))
-                p.startsWith("{n}", i) -> {
-                    tokens.add(Token(Kind.NUM))
-                    i += 2
-                }
-                p.startsWith("{gap}", i) -> {
-                    tokens.add(Token(Kind.GAP))
-                    i += 4
-                }
-                else -> tokens.add(Token(Kind.LIT, c))
+            if (c == '^' && i == 0) {
+                tokens.add(Token(Kind.BOL))
+            } else if (c == '$' && i == n - 1) {
+                tokens.add(Token(Kind.EOL))
+            } else if (c == ' ') {
+                while (i + 1 < n && p[i + 1] == ' ') i++
+                tokens.add(Token(Kind.SPACE))
+            } else if (c == '~') {
+                tokens.add(Token(Kind.OPT))
+            } else if (p.startsWith("{n}", i)) {
+                tokens.add(Token(Kind.NUM))
+                i += 2
+            } else if (p.startsWith("{gap}", i)) {
+                tokens.add(Token(Kind.GAP))
+                i += 4
+            } else {
+                tokens.add(Token(Kind.LIT, c))
             }
             i++
         }
