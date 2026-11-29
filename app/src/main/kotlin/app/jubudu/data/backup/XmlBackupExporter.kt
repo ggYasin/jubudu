@@ -413,14 +413,22 @@ class XmlBackupExporter
             }
 
             private fun seen(n: Int): Int {
-                if (n > 0) count += n else if (n < 0 && count != expected) fail()
+                if (n > 0) {
+                    count += n
+                } else if (n < 0 && count != expected) {
+                    fail()
+                }
                 return n
             }
 
             override fun read(): Int =
                 try {
                     val b = super.read()
-                    if (b >= 0) count++ else if (count != expected) fail()
+                    if (b >= 0) {
+                        count++
+                    } else if (count != expected) {
+                        fail()
+                    }
                     b
                 } catch (e: IOException) {
                     fail()

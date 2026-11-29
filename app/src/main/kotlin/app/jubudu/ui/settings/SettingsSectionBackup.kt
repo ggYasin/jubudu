@@ -108,10 +108,12 @@ internal fun SettingsContext.backupRow(
         }
 
         SettingsItem.BACKUP_INCLUDE_BIN -> {
+            val binSummary = stringResource(R.string.settings_backup_include_bin_summary)
+            val binNote = stringResource(R.string.settings_backup_include_bin_note)
             toggle(
                 section = section,
                 title = title,
-                summary = stringResource(R.string.settings_backup_include_bin_summary) + " " + stringResource(R.string.settings_backup_include_bin_note),
+                summary = "$binSummary $binNote",
                 checked = state.backupIncludeBin,
                 onToggle = viewModel::setBackupIncludeBin,
             )
