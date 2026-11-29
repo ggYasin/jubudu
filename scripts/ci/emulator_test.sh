@@ -14,7 +14,7 @@ bash scripts/ci/emulator_sms_test.sh
 
 if [ -d app/src/androidTest ]; then
   mkdir -p build/emulator
-  adb logcat -c
+  adb logcat -c || true # can fail right after boot on older images
   status=0
   # On other API levels (manual or nightly runs) only the facts test runs.
   only=()
