@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F20: the pending bubble of a delayed send (English only). -->
+    <plurals name="delayed_send_bar_label">
+        <item quantity="one">Sending in %1$d second</item>
+        <item quantity="other">Sending in %1$d seconds</item>
+    </plurals>
+    <string name="delayed_send_now">Send now</string>
+    <string name="delayed_send_bar_cancel_description">Cancel sending this message and edit it</string>
+    <string name="delayed_send_bar_now_description">Send this message now</string>
+</resources>

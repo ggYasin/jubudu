@@ -29,6 +29,7 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
@@ -877,6 +878,24 @@ class ConversationViewModel
         fun sendScheduledNow(messageId: Long) {
             viewModelScope.launch(ioDispatcher) {
                 messageScheduler.sendNow(messageId)
+                resolve(messageId)
+            }
+        }
+
+        /** The chosen sending delay in ms: the total the pending bar fills over. */
+        val sendDelayMs: StateFlow<Long> =
+            settings.delayedSendDelay
+                .map { it.millis }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, DelayedSendDelay.DEFAULT.millis)
+
+        /**
+         * "Send now" on a pending (delayed) bubble: dispatches at once and
+         * then watches the row like a plain send, so a failure still offers
+         * Retry.
+         */
+        fun sendDelayedNow(messageId: Long) {
+            viewModelScope.launch(ioDispatcher) {
+                sendDispatcher.sendDelayedNow(messageId)
                 resolve(messageId)
             }
         }

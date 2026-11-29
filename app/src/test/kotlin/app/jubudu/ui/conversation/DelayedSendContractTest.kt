@@ -28,19 +28,24 @@ class DelayedSendContractTest {
     }
 
     @Test
-    fun `the pending snackbar's Cancel action is wired to cancelDelayedSend - never a dead button`() {
+    fun `the pending bubble's Cancel and Send now are wired to the ViewModel - never dead buttons (F20)`() {
+        // F20 replaced the pending snackbar (and its Indefinite-duration timeout) by a bubble with its own
+        // bar, so the contract moved with it: both actions must reach the ViewModel.
         val screen = source("ui/conversation/ConversationScreen.kt")
-        val delayedBlock = screen.substringAfter("is SendEvent.Delayed ->")
-        assertThat(delayedBlock).contains("SnackbarResult.ActionPerformed")
-        assertThat(delayedBlock).contains("viewModel.cancelDelayedSend(event.messageId)")
+        assertThat(screen).contains("PendingSendBubbleBar(")
+        assertThat(screen).contains("onPendingCancel = { viewModel.cancelDelayedSend(item.id) }")
+        assertThat(screen).contains("onPendingSendNow = { viewModel.sendDelayedNow(item.id) }")
+        assertThat(screen).doesNotContain("SnackbarDuration.Indefinite")
     }
 
     @Test
-    fun `the pending bar lives exactly as long as the delay - Indefinite duration torn down by the timeout`() {
-        val screen = source("ui/conversation/ConversationScreen.kt")
-        val delayedBlock = screen.substringAfter("is SendEvent.Delayed ->")
-        assertThat(delayedBlock).contains("withTimeoutOrNull(event.delaySeconds * 1000L)")
-        assertThat(delayedBlock).contains("SnackbarDuration.Indefinite")
+    fun `the bar has a text alternative with the seconds left and two real buttons`() {
+        val bar = source("ui/conversation/PendingSendBar.kt")
+        assertThat(bar).contains("stateDescription = label")
+        assertThat(bar).contains("TextButton(")
+        assertThat(bar).contains("onClick = onCancel")
+        assertThat(bar).contains("onClick = onSendNow")
+        assertThat(bar).contains("ANIMATOR_DURATION_SCALE")
     }
 
     @Test

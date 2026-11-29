@@ -159,7 +159,6 @@ import app.jubudu.ui.settings.DirectCall
 import app.jubudu.ui.settings.ExternalLinks
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Conversation thread: chat bubbles, date separators, parsed-detail cards and reply. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -175,6 +174,7 @@ fun ConversationScreen(
     val mmsAvailable by viewModel.mmsAvailableState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val sendDelayMs by viewModel.sendDelayMs.collectAsStateWithLifecycle()
     val dateTapEnabled by viewModel.dateTapEnabled.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -264,7 +264,6 @@ fun ConversationScreen(
     val notSentMessage = stringResource(R.string.message_not_sent)
     val mmsInFlightMessage = stringResource(R.string.message_mms_in_flight)
     val retryLabel = stringResource(R.string.action_retry)
-    val cancelSendLabel = stringResource(R.string.delayed_send_cancel)
     // Like the undo block below: Resources for a runtime-formatted string
     // (stringResource cannot be called inside collect).
     val sendResources = LocalContext.current.resources
@@ -332,31 +331,10 @@ fun ConversationScreen(
                 }
 
                 is SendEvent.Delayed -> {
-                    // The pending bar lives exactly as long as the delay:
-                    // Indefinite duration, torn down by the timeout when the
-                    // message fires. No live countdown - the host rebuilds
-                    // its snackbar content itself and re-showing every
-                    // second would reset its swipe state, so the bar states
-                    // the delay once instead of fighting the host. A swipe
-                    // is a plain dismissal (the send proceeds), matching
-                    // "swiping an UNDO bar keeps the deletion"; only the
-                    // Cancel ACTION cancels, and the ViewModel resolves the
-                    // cancel/fire race exactly-once either way.
-                    val result =
-                        withTimeoutOrNull(event.delaySeconds * 1000L) {
-                            snackbarHostState.showSnackbar(
-                                message =
-                                    sendResources.getString(
-                                        R.string.delayed_send_pending,
-                                        event.delaySeconds,
-                                    ),
-                                actionLabel = cancelSendLabel,
-                                duration = SnackbarDuration.Indefinite,
-                            )
-                        }
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.cancelDelayedSend(event.messageId)
-                    }
+                    // F20: no snackbar any more - the pending message sits in
+                    // the conversation as a bubble with its own filling bar,
+                    // "Send now" and "Cancel" (PendingSendBubbleBar).
+                    Unit
                 }
             }
         }
@@ -848,6 +826,9 @@ fun ConversationScreen(
                         selectionActive = selection.active,
                         dateTapEnabled = dateTapEnabled,
                         onDateTap = viewModel::onDateTapped,
+                        pendingTotalMs = sendDelayMs,
+                        onPendingSendNow = { viewModel.sendDelayedNow(item.id) },
+                        onPendingCancel = { viewModel.cancelDelayedSend(item.id) },
                     )
                 }
             }
@@ -1345,6 +1326,10 @@ private fun MessageBubble(
     onLinkClick: (BodyLink) -> Unit = {},
     dateTapEnabled: Boolean = false,
     onDateTap: () -> Unit = {},
+    /** F20: total length of the sending delay (the bar's span) and its two actions. */
+    pendingTotalMs: Long = 0L,
+    onPendingSendNow: () -> Unit = {},
+    onPendingCancel: () -> Unit = {},
 ) {
     // The time label and metadata line flip the calendar on tap (F13); never in selection mode, where taps select.
     val dateTap = dateTapEnabled && !selectionActive
@@ -1589,16 +1574,26 @@ private fun MessageBubble(
                                 val locale = rememberDisplayLocale()
                                 val calendar = LocalCalendarStyle.current
                                 val at = item.message?.scheduledAt ?: item.timestamp
-                                Text(
-                                    text =
-                                        stringResource(
-                                            R.string.conversation_scheduled_for,
-                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = calendar),
-                                        ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.align(Alignment.End),
-                                )
+                                if (PendingSend.isPending(item.message, System.currentTimeMillis())) {
+                                    // F20: a delayed send still waiting - the bar and its two actions.
+                                    PendingSendBubbleBar(
+                                        scheduledAtMs = at,
+                                        totalMs = pendingTotalMs,
+                                        onSendNow = onPendingSendNow,
+                                        onCancel = onPendingCancel,
+                                    )
+                                } else {
+                                    Text(
+                                        text =
+                                            stringResource(
+                                                R.string.conversation_scheduled_for,
+                                                MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = calendar),
+                                            ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.align(Alignment.End),
+                                    )
+                                }
                             }
 
                             DeliveryStatus.SENDING, DeliveryStatus.FAILED -> {

@@ -3,8 +3,10 @@ package app.jubudu.sms
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.mms.MmsSender
 import app.jubudu.mms.StagedAttachment
+import app.jubudu.ui.conversation.PendingSend
 import app.jubudu.work.MessageScheduler
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.ConcurrentHashMap
@@ -91,11 +93,37 @@ class OutgoingSendDispatcher
             }
             if (settings.delayedSendEnabled.first()) {
                 val delay = settings.delayedSendDelay.first()
-                val messageId = messageScheduler.schedule(destination, body, subscriptionId, nowMs + delay.millis)
+                // Several pending messages in one conversation queue in the
+                // order they were sent: a later send never fires before an
+                // earlier one, even when the delay was shortened in between.
+                val fireAt = maxOf(nowMs + delay.millis, lastPendingFireAt(destination, nowMs) + 1L)
+                val messageId = messageScheduler.schedule(destination, body, subscriptionId, fireAt)
                 pendingOriginals[messageId] = body
-                return Outcome.Delayed(messageId, delay.seconds)
+                return Outcome.Delayed(messageId, ((fireAt - nowMs + 999L) / 1000L).toInt().coerceAtLeast(1))
             }
             return Outcome.Dispatched(smsSender.send(destination, body, subscriptionId))
+        }
+
+        /** Fire time of the latest still-pending delayed send to [destination], or 0 when there is none. */
+        private suspend fun lastPendingFireAt(
+            destination: String,
+            nowMs: Long,
+        ): Long {
+            val key = SenderNormalizer.normalize(destination)
+            return messageDao
+                .scheduledMessages()
+                .filter { PendingSend.isPending(it, nowMs) && it.normalizedSender == key }
+                .maxOfOrNull { it.scheduledAt ?: 0L } ?: 0L
+        }
+
+        /**
+         * "Send now" on the pending bar: the message goes out at once,
+         * through the scheduler's exactly-once fire (a Send now racing the
+         * alarm cannot send twice), and its typed original is forgotten.
+         */
+        suspend fun sendDelayedNow(messageId: Long) {
+            pendingOriginals.remove(messageId)
+            messageScheduler.sendNow(messageId)
         }
 
         /**
