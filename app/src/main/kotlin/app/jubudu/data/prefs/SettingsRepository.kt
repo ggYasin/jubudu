@@ -341,6 +341,9 @@ interface SettingsRepository {
 
     suspend fun setCalendarSystem(value: CalendarSystem)
 
+    /** Flips [calendarSystem] atomically (one read-modify-write) and returns the NEW system; two quick taps never collide. */
+    suspend fun toggleCalendarSystem(): CalendarSystem
+
     /** While true, tapping a message's time in a conversation flips [calendarSystem]. Default on. */
     val dateTapSwitchesCalendar: Flow<Boolean>
 

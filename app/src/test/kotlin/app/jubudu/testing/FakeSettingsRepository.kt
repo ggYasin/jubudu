@@ -247,6 +247,12 @@ open class FakeSettingsRepository : SettingsRepository {
         calendarSystem.value = value
     }
 
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        val next = if (calendarSystem.value == CalendarSystem.GREGORIAN) CalendarSystem.SHAMSI else CalendarSystem.GREGORIAN
+        calendarSystem.value = next
+        return next
+    }
+
     override val dateTapSwitchesCalendar = MutableStateFlow(true)
 
     override suspend fun setDateTapSwitchesCalendar(value: Boolean) {

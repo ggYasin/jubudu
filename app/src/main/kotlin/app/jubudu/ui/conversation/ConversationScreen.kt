@@ -107,6 +107,7 @@ import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.mms.DataSimHint
 import app.jubudu.mms.SendFailureReason
@@ -117,6 +118,7 @@ import app.jubudu.ui.common.HighlightTiming
 import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.calendarSwitchAction
 import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
@@ -272,6 +274,22 @@ fun ConversationScreen(
     LaunchedEffect(Unit) {
         viewModel.muteEventFlow.collect { event ->
             snackbarHostState.showSnackbar(if (event.muted) mutedMessage else unmutedMessage)
+        }
+    }
+
+    // Calendar switch (F13): a tap on a message time flips the whole app, so say so, with Undo.
+    val datesShamsiMessage = stringResource(R.string.calendar_switched_shamsi)
+    val datesGregorianMessage = stringResource(R.string.calendar_switched_gregorian)
+    val undoLabel = stringResource(R.string.undo_action)
+    LaunchedEffect(Unit) {
+        viewModel.calendarSwitched.collect { system ->
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = if (system == CalendarSystem.SHAMSI) datesShamsiMessage else datesGregorianMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoCalendarSwitch()
         }
     }
 
@@ -1340,6 +1358,8 @@ private fun MessageBubble(
                             .then(if (showOtpCopy) Modifier.fillMaxWidth() else Modifier)
                             // Comfortable touch target for the tap-to-reveal gesture.
                             .defaultMinSize(minHeight = 48.dp)
+                            // Screen readers reach the calendar switch here, not on the tiny time label.
+                            .calendarSwitchAction(dateTap, onDateTap)
                             // THE gesture separation for issue #103: a bubble
                             // is either clickable OR text-selectable, never
                             // both. In text-selection mode this bubble drops
@@ -1471,7 +1491,7 @@ private fun MessageBubble(
                                 text = item.timeLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = textColor.copy(alpha = 0.7f),
-                                modifier = Modifier.calendarSwitchTap(dateTap, onDateTap),
+                                modifier = Modifier.calendarSwitchTap(dateTap, onDateTap, onLongPress = onLongClick),
                             )
                             BubbleSimIcon(
                                 sim = BubbleSimIndicators.forItem(item, activeSims),
@@ -1573,7 +1593,7 @@ private fun MessageBubble(
             }
             AnimatedVisibility(visible = expanded) {
                 Column(horizontalAlignment = if (item.outgoing) Alignment.End else Alignment.Start) {
-                    MessageMetadataLine(item, dateTap, onDateTap)
+                    MessageMetadataLine(item, dateTap, onDateTap, onLongClick)
                     if (DetailCardVisibility.shouldShow(item.details, showDetails)) {
                         ParsedDetailCard(details = item.details)
                     }
@@ -1656,6 +1676,7 @@ private fun MessageMetadataLine(
     item: ConversationItem,
     dateTap: Boolean,
     onDateTap: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val is24Hour = rememberIs24Hour()
     val locale = rememberDisplayLocale()
@@ -1676,7 +1697,7 @@ private fun MessageMetadataLine(
         text = listOfNotNull(timestamp, detail, item.simLabel).joinToString(" · "),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.calendarSwitchTap(dateTap, onDateTap).padding(top = 4.dp, start = 4.dp, end = 4.dp),
+        modifier = Modifier.calendarSwitchTap(dateTap, onDateTap, onLongPress).padding(top = 4.dp, start = 4.dp, end = 4.dp),
     )
 }
 

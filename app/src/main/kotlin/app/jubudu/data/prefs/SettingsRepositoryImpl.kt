@@ -364,6 +364,19 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_CALENDAR_SYSTEM] = value.name }
     }
 
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        var result = CalendarSystem.GREGORIAN
+        dataStore.edit { prefs ->
+            result =
+                when (prefs[KEY_CALENDAR_SYSTEM].toEnum(CalendarSystem.GREGORIAN)) {
+                    CalendarSystem.GREGORIAN -> CalendarSystem.SHAMSI
+                    CalendarSystem.SHAMSI -> CalendarSystem.GREGORIAN
+                }
+            prefs[KEY_CALENDAR_SYSTEM] = result.name
+        }
+        return result
+    }
+
     override val dateTapSwitchesCalendar: Flow<Boolean> =
         dataStore.data.map { it[KEY_DATE_TAP_SWITCHES_CALENDAR] ?: true }
 

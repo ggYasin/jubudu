@@ -14,4 +14,6 @@
     <string name="shamsi_digits_ascii">Western digits (1405)</string>
     <string name="shamsi_digits_persian">Persian digits</string>
     <string name="date_tap_switch_click_label">Switch calendar</string>
+    <string name="calendar_switched_shamsi">Dates now in Shamsi calendar</string>
+    <string name="calendar_switched_gregorian">Dates now in Gregorian calendar</string>
 </resources>
