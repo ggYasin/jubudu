@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_calendar_system">Calendar</string>
+    <string name="settings_date_tap_switches_calendar">Tap a message time to switch calendar</string>
+    <string name="settings_date_tap_switches_calendar_on">On - tapping the time under a message flips between Gregorian and Shamsi</string>
+    <string name="settings_date_tap_switches_calendar_off">Off - tapping the time does nothing</string>
+    <string name="settings_shamsi_month_names">Shamsi month names</string>
+    <string name="settings_shamsi_digits">Shamsi digits</string>
+    <string name="settings_shamsi_requires_shamsi">%1$s (available when the calendar is Shamsi)</string>
+    <string name="calendar_system_gregorian">Gregorian</string>
+    <string name="calendar_system_shamsi">Shamsi (Jalali)</string>
+    <string name="shamsi_month_names_latin">Latin (Farvardin, Ordibehesht)</string>
+    <string name="shamsi_month_names_persian">Persian script</string>
+    <string name="shamsi_digits_ascii">Western digits (1405)</string>
+    <string name="shamsi_digits_persian">Persian digits</string>
+    <string name="date_tap_switch_click_label">Switch calendar</string>
+</resources>

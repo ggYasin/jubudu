@@ -162,6 +162,13 @@ enum class SettingsItem(
     // Appearance (GitHub #158): 12/24-hour clock for every time the app
     // writes; the default follows the phone.
     TIME_FORMAT(SettingsSection.APPEARANCE, R.string.settings_time_format),
+
+    // Appearance (F13): Shamsi dates. The last three rows only act while the calendar is Shamsi
+    // (tap switch excepted: it stays usable so the user can flip back).
+    CALENDAR_SYSTEM(SettingsSection.APPEARANCE, R.string.settings_calendar_system),
+    DATE_TAP_SWITCHES_CALENDAR(SettingsSection.APPEARANCE, R.string.settings_date_tap_switches_calendar),
+    SHAMSI_MONTH_NAMES(SettingsSection.APPEARANCE, R.string.settings_shamsi_month_names),
+    SHAMSI_DIGITS(SettingsSection.APPEARANCE, R.string.settings_shamsi_digits),
     // endregion
 
     // region Notifications

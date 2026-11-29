@@ -15,6 +15,10 @@ import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.ThemeMode
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.conversation.MessageSelectionAction
@@ -331,6 +335,31 @@ interface SettingsRepository {
     val timeFormat: Flow<TimeFormat>
 
     suspend fun setTimeFormat(value: TimeFormat)
+
+    /** Calendar every date is written in (F13). Default Gregorian. */
+    val calendarSystem: Flow<CalendarSystem>
+
+    suspend fun setCalendarSystem(value: CalendarSystem)
+
+    /** While true, tapping a message's time in a conversation flips [calendarSystem]. Default on. */
+    val dateTapSwitchesCalendar: Flow<Boolean>
+
+    suspend fun setDateTapSwitchesCalendar(value: Boolean)
+
+    /** Month names used in Shamsi dates (only matters while the calendar is Shamsi). */
+    val shamsiMonthNames: Flow<ShamsiMonthNames>
+
+    suspend fun setShamsiMonthNames(value: ShamsiMonthNames)
+
+    /** Digits used in Shamsi dates (only matters while the calendar is Shamsi). */
+    val shamsiDigits: Flow<ShamsiDigits>
+
+    suspend fun setShamsiDigits(value: ShamsiDigits)
+
+    /** The three calendar choices combined, for date surfaces. */
+    val calendarStyle: Flow<CalendarStyle>
+        get() =
+            kotlinx.coroutines.flow.combine(calendarSystem, shamsiMonthNames, shamsiDigits, ::CalendarStyle)
 
     // endregion
 

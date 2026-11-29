@@ -16,6 +16,9 @@ import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.ThemeMode
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.conversation.MessageSelectionAction
@@ -236,6 +239,30 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setTimeFormat(value: TimeFormat) {
         timeFormat.value = value
+    }
+
+    override val calendarSystem = MutableStateFlow(CalendarSystem.GREGORIAN)
+
+    override suspend fun setCalendarSystem(value: CalendarSystem) {
+        calendarSystem.value = value
+    }
+
+    override val dateTapSwitchesCalendar = MutableStateFlow(true)
+
+    override suspend fun setDateTapSwitchesCalendar(value: Boolean) {
+        dateTapSwitchesCalendar.value = value
+    }
+
+    override val shamsiMonthNames = MutableStateFlow(ShamsiMonthNames.LATIN)
+
+    override suspend fun setShamsiMonthNames(value: ShamsiMonthNames) {
+        shamsiMonthNames.value = value
+    }
+
+    override val shamsiDigits = MutableStateFlow(ShamsiDigits.ASCII)
+
+    override suspend fun setShamsiDigits(value: ShamsiDigits) {
+        shamsiDigits.value = value
     }
 
     // endregion

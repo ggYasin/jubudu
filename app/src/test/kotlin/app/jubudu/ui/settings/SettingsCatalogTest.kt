@@ -177,6 +177,11 @@ class SettingsCatalogTest {
                 // are written - display choices, so they live with Theme.
                 "Message text size",
                 "Time format",
+                // F13: calendar choice, tap switch and the two Shamsi display options.
+                "Calendar",
+                "Tap a message time to switch calendar",
+                "Shamsi month names",
+                "Shamsi digits",
             ).inOrder()
         assertThat(bySection["Notifications"])
             .containsExactly(
@@ -365,10 +370,15 @@ class SettingsCatalogTest {
                 "Time format",
                 // F18: master switch for the swipe rows.
                 "Swipe actions",
+                // F13: Shamsi dates.
+                "Calendar",
+                "Tap a message time to switch calendar",
+                "Shamsi month names",
+                "Shamsi digits",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 30 additions = 62 rows.
+        // No row lost, none dropped: 32 survivors + 34 additions = 66 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear

@@ -1,0 +1,29 @@
+package app.jubudu.domain.calendar
+
+/** Which calendar every date in the app is written in (requirement F13). Stored by name. */
+enum class CalendarSystem { GREGORIAN, SHAMSI }
+
+/** Month names of Shamsi dates: Latin transliterations or Persian script. */
+enum class ShamsiMonthNames { LATIN, PERSIAN }
+
+/** Digits of Shamsi dates: ASCII or Persian. */
+enum class ShamsiDigits { ASCII, PERSIAN }
+
+/**
+ * The four calendar choices as one value, so a view model or a composition local carries one thing.
+ * [shamsiNames] and [shamsiDigits] only matter while [system] is [CalendarSystem.SHAMSI].
+ */
+data class CalendarStyle(
+    val system: CalendarSystem = CalendarSystem.GREGORIAN,
+    val shamsiNames: ShamsiMonthNames = ShamsiMonthNames.LATIN,
+    val shamsiDigits: ShamsiDigits = ShamsiDigits.ASCII,
+) {
+    val isShamsi: Boolean get() = system == CalendarSystem.SHAMSI
+
+    val shamsiOptions: ShamsiFormatOptions
+        get() =
+            ShamsiFormatOptions(
+                persianNames = shamsiNames == ShamsiMonthNames.PERSIAN,
+                persianDigits = shamsiDigits == ShamsiDigits.PERSIAN,
+            )
+}

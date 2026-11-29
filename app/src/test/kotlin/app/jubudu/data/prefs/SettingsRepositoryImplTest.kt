@@ -1,5 +1,9 @@
 package app.jubudu.data.prefs
 
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -178,6 +182,25 @@ class SettingsRepositoryImplTest {
             assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
             repo.setSwipeActionsEnabled(true)
             assertThat(repo.swipeActionsEnabled.first()).isTrue()
+        }
+
+    @Test
+    fun `calendar settings default to Gregorian with tap on and round trip`() =
+        runBlocking {
+            val repo = repository()
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.GREGORIAN)
+            assertThat(repo.dateTapSwitchesCalendar.first()).isTrue()
+            assertThat(repo.shamsiMonthNames.first()).isEqualTo(ShamsiMonthNames.LATIN)
+            assertThat(repo.shamsiDigits.first()).isEqualTo(ShamsiDigits.ASCII)
+            assertThat(repo.calendarStyle.first()).isEqualTo(CalendarStyle())
+            repo.setCalendarSystem(CalendarSystem.SHAMSI)
+            repo.setDateTapSwitchesCalendar(false)
+            repo.setShamsiMonthNames(ShamsiMonthNames.PERSIAN)
+            repo.setShamsiDigits(ShamsiDigits.PERSIAN)
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
+            assertThat(repo.dateTapSwitchesCalendar.first()).isFalse()
+            assertThat(repo.calendarStyle.first())
+                .isEqualTo(CalendarStyle(CalendarSystem.SHAMSI, ShamsiMonthNames.PERSIAN, ShamsiDigits.PERSIAN))
         }
 
     @Test
