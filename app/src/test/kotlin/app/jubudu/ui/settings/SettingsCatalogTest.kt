@@ -142,6 +142,8 @@ class SettingsCatalogTest {
             .containsExactly(
                 "Archived messages",
                 "Recycle bin",
+                // Delete guard: beside the recycle bin, the other delete switch.
+                "Keep the phone's SMS store untouched",
                 "Block & allow list",
                 // The gentler sibling of the block list, directly under it.
                 "Muted senders",
@@ -365,10 +367,12 @@ class SettingsCatalogTest {
                 "Time format",
                 // F18: master switch for the swipe rows.
                 "Swipe actions",
+                // Messages: the delete guard (keep the phone's SMS store untouched).
+                "Keep the phone's SMS store untouched",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 30 additions = 62 rows.
+        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear

@@ -90,6 +90,11 @@ enum class SettingsItem(
     // region Messages
     ARCHIVED(SettingsSection.MESSAGES, R.string.settings_archived),
     RECYCLE_BIN(SettingsSection.MESSAGES, R.string.settings_recycle_bin),
+
+    // Delete guard: deleting in Jubudu never deletes from the phone's own
+    // SMS store (default ON). Beside the recycle bin: the two switches that
+    // decide what a delete does.
+    KEEP_PROVIDER_MESSAGES(SettingsSection.MESSAGES, R.string.settings_keep_provider_messages),
     BLOCK_LIST(SettingsSection.MESSAGES, R.string.settings_block_list),
 
     // Muted senders: the quiet middle between normal delivery and blocking

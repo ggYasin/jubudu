@@ -233,7 +233,13 @@ internal object SettingsBackupCatalog {
      *   device. Restoring true would either lie (a toggle reading ON with
      *   the permission ungranted) or silently re-enable one-click calling
      *   from a file; re-opting in on the new device is the one path that
-     *   requests the permission, so the user takes it again deliberately.
+     *   requests the permission, so the user takes it again deliberately;
+     * - `keep_provider_messages` - the delete guard, safety-relevant like
+     *   `show_balance`: ON means deleting in Jubudu never deletes from the
+     *   phone's SMS store. Turning it OFF goes through a confirmation
+     *   dialog, so a restored file must never be able to switch it off
+     *   silently (and a stricter file must not change it either: the
+     *   choice belongs to this device).
      */
     val excludedKeys: Set<String> =
         setOf(
@@ -243,6 +249,7 @@ internal object SettingsBackupCatalog {
             "schedule_send_tip_shown",
             "last_sorted_version_code",
             "direct_call",
+            "keep_provider_messages",
         )
 }
 
