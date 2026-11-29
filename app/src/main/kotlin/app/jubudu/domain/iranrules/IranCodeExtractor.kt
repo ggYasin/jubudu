@@ -211,7 +211,12 @@ class IranCodeExtractor(
             p: Pattern,
             from: Int,
             to: Int = c.length,
-        ): Matcher = p.matcher(c).region(from, to).useTransparentBounds(true).useAnchoringBounds(false)
+        ): Matcher =
+            p
+                .matcher(c)
+                .region(from, to)
+                .useTransparentBounds(true)
+                .useAnchoringBounds(false)
 
         /** Pair(isNonSecret, end of the qualifier) of the first qualifier right after [end]; non-secret wins over hand-over. */
         private fun qualifierAfter(end: Int): Pair<Boolean, Int>? {
