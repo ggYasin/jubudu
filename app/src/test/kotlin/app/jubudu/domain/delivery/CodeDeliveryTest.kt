@@ -21,7 +21,6 @@ class CodeDeliveryTest {
         locked: Boolean = false,
     ) = CodeDeliveryInput(kind, contact, mode, neverFromContacts, markRead, muted, neverRetrieve, showing, locked)
 
-
     @Test
     fun `copy and notify copies then notifies with the code notification`() {
         val a = CodeDelivery.decide(input())
@@ -151,12 +150,17 @@ class CodeDeliveryTest {
 
     @Test
     fun `every combination keeps the invariants`() {
-        val bools = listOf(false, true)
         var count = 0
         for (kind in listOf(null, CodeKind.VERIFICATION, CodeKind.OTHER)) {
             for (contact in ContactStatus.entries) {
                 for (mode in CodeArrivalMode.entries) {
-                    for (never in bools) for (mark in bools) for (muted in bools) for (nr in bools) for (show in bools) for (lock in bools) {
+                    for (bits in 0 until 64) {
+                        val never = bits and 1 != 0
+                        val mark = bits and 2 != 0
+                        val muted = bits and 4 != 0
+                        val nr = bits and 8 != 0
+                        val show = bits and 16 != 0
+                        val lock = bits and 32 != 0
                         val a = CodeDelivery.decide(CodeDeliveryInput(kind, contact, mode, never, mark, muted, nr, show, lock))
                         count++
                         // Order lists exactly the effects that apply, in the fixed relative order.

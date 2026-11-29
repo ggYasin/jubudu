@@ -246,7 +246,8 @@ class CodeDeliveryRoutingTest {
                 codeEffects = real,
             )
         runBlocking { deliver.route(message) }
-        assertThat(clipboard.primaryClip?.getItemAt(0)?.text?.toString()).isEqualTo("482913")
+        val clip = clipboard.primaryClip
+        assertThat(clip?.getItemAt(0)?.text?.toString()).isEqualTo("482913")
         assertThat(manager.activeNotifications.map { it.id }).contains(NotificationIds.otp(message.id))
     }
 }
