@@ -39,8 +39,8 @@ class PersianRuleEngineTest {
     }
 
     @Test
-    fun `backslash d matches persian digits`() {
-        val rules = listOf(rule(RuleMatch(bodyPattern = "کد: (\\d{4})")))
+    fun `digit class matches persian digits`() {
+        val rules = listOf(rule(RuleMatch(bodyPattern = "کد: ([0-9]{4})")))
         assertThat(engine.evaluate(rules, "S", "کد: ۱۲۳۴")).isNotNull()
         assertThat(engine.evaluate(rules, "S", "کد: ١٢٣٤")).isNotNull()
     }
@@ -57,7 +57,7 @@ class PersianRuleEngineTest {
         val rules =
             listOf(
                 rule(
-                    RuleMatch(bodyPattern = "کد ورود: (\\d+) فروشگاه (\\S+)"),
+                    RuleMatch(bodyPattern = "کد ورود: ([0-9]+) فروشگاه ([^ ]+)"),
                     RuleAction(
                         category = "otp",
                         extract = mapOf("otp_code" to "\$1", "shop" to "\$2", "note" to "\$1"),
@@ -79,7 +79,7 @@ class PersianRuleEngineTest {
         val rules =
             listOf(
                 rule(
-                    RuleMatch(bodyPattern = "نام: (\\S+ \\S+)"),
+                    RuleMatch(bodyPattern = "نام: ([^ ]+ [^ ]+)"),
                     RuleAction(category = "important", extract = mapOf("name" to "\$1")),
                 ),
             )

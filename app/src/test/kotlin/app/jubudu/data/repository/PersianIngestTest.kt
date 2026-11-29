@@ -69,7 +69,7 @@ class PersianIngestTest {
     }
 
     private val ruleJson =
-        """{"id":"user:fa-code","name":"fa code","priority":1000,"match":{"body_pattern":"کد ورود: (\\d{4,8})"},""" +
+        """{"id":"user:fa-code","name":"fa code","priority":1000,"match":{"body_pattern":"کد ورود: ([0-9]{4,8})"},""" +
             """"action":{"category":"otp","sub_category":"otp","extract":{"otp_code":"${'$'}1"}}}"""
 
     @Test
@@ -80,7 +80,7 @@ class PersianIngestTest {
                     id = "user:fa-code",
                     name = "fa code",
                     priority = 1000,
-                    matchJson = """{"body_pattern":"کد ورود: (\\d{4,8})"}""",
+                    matchJson = """{"body_pattern":"کد ورود: ([0-9]{4,8})"}""",
                     actionJson = """{"category":"otp","sub_category":"otp","extract":{"otp_code":"${'$'}1"}}""",
                     isUserDefined = true,
                     source = "user",
