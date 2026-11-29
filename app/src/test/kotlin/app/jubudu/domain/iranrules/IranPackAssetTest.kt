@@ -37,13 +37,26 @@ class IranPackAssetTest {
     fun everyPhraseFileIsAFamilyWithItsHeaderKindAndPhraseCount() {
         val phraseKinds =
             setOf(
-                "block", "protect", "keywords", "keywords-after", "context", "skip", "cleanup", "qualifier",
-                "reject-after", "reject-before", "veto",
+                "block",
+                "protect",
+                "keywords",
+                "keywords-after",
+                "context",
+                "skip",
+                "cleanup",
+                "qualifier",
+                "reject-after",
+                "reject-before",
+                "veto",
             )
         val packDir = IranPackTestSupport.repoFile("rules/iran/pack")
         val txtFiles =
-            packDir.walkTopDown().filter { it.isFile && it.extension == "txt" }
-                .map { it.relativeTo(packDir).invariantSeparatorsPath }.sorted().toList()
+            packDir
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "txt" }
+                .map { it.relativeTo(packDir).invariantSeparatorsPath }
+                .sorted()
+                .toList()
         val byFile = asset.families.associateBy { it.file }
         var phraseFiles = 0
         for (rel in txtFiles) {
@@ -70,7 +83,8 @@ class IranPackAssetTest {
             .inOrder()
         assertThat(asset.linkHostsGeneric).containsExactlyElementsIn(phraseLines("spam/link-hosts-generic.txt")).inOrder()
         assertThat(asset.relationship.notEvidence.map { it.text })
-            .containsExactlyElementsIn(phraseLines("spam/relationship.txt")).inOrder()
+            .containsExactlyElementsIn(phraseLines("spam/relationship.txt"))
+            .inOrder()
         val settingsHeader = packLines("spam/settings.txt").first()
         for ((k, v) in asset.settings) assertThat(settingsHeader).contains("$k=$v")
         assertThat(asset.settings).hasSize(4)
