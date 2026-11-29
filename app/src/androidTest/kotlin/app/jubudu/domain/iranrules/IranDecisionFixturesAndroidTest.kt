@@ -16,7 +16,12 @@ class IranDecisionFixturesAndroidTest {
     /** The fixture file: a test asset, or a classpath resource of the test APK (both are packaged from `testdata/persian/spam`). */
     private fun fixtureText(): String {
         val name = IranDecisionFixtures.FILE
-        val fromAssets = runCatching { instrumentation.context.assets.open(name).use { it.readBytes() } }.getOrNull()
+        val fromAssets =
+            runCatching {
+                instrumentation.context.assets
+                    .open(name)
+                    .use { it.readBytes() }
+            }.getOrNull()
         val bytes =
             fromAssets
                 ?: javaClass.classLoader?.getResourceAsStream(name)?.use { it.readBytes() }
