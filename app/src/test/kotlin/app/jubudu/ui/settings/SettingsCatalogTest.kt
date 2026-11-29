@@ -179,8 +179,6 @@ class SettingsCatalogTest {
                 // are written - display choices, so they live with Theme.
                 "Message text size",
                 "Time format",
-                // Delete guard: keep the phone's SMS store untouched.
-                "Keep the phone's SMS store untouched",
             ).inOrder()
         assertThat(bySection["Notifications"])
             .containsExactly(
@@ -365,10 +363,12 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // Messages: the delete guard (keep the phone's SMS store untouched).
+                "Keep the phone's SMS store untouched",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
+        // No row lost, none dropped: 32 survivors + 32 additions = 64 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
