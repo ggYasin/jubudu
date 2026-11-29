@@ -254,7 +254,12 @@ class IranAnalyserTest {
         val rows = listOf(OverlayRow("gambling", "x", "شرط~بندی", OverlayRow.ACTION_ADD))
         val withPhrase = IranPackMerge.merge(base, IranOverlay(rows = rows))
         val a = analyse("سایت شرط بندی جدید", a = IranAnalyser(withPhrase))
-        assertThat(a.families.getValue("gambling").single().strength).isEqualTo(PackStrength.STRONG)
+        assertThat(
+            a.families
+                .getValue("gambling")
+                .single()
+                .strength,
+        ).isEqualTo(PackStrength.STRONG)
         val d = IranDecider.decide(a, withPhrase)
         assertThat(d.outcome).isEqualTo(PackOutcome.SPAM)
         assertThat(d.matchedRuleId).isEqualTo("ir:family:gambling")

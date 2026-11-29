@@ -44,7 +44,11 @@ object IranDecisionFixtures {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun parse(jsonl: String): List<Fixture> =
-        jsonl.lineSequence().filter { it.isNotBlank() }.map { json.decodeFromString(Fixture.serializer(), it) }.toList()
+        jsonl
+            .lineSequence()
+            .filter { it.isNotBlank() }
+            .map { json.decodeFromString(Fixture.serializer(), it) }
+            .toList()
 
     fun senderKey(sender: String): String = SenderNormalizer.normalize(sender, null)
 
@@ -99,7 +103,9 @@ object IranDecisionFixtures {
             val d = run(analyser, pack, f).decision
             val stepOk = d.step.spec == f.step
             if (d.outcome.name != f.expect || d.matchedRuleId != f.expectId || !stepOk) {
-                out.add("${f.id}: expected ${f.expect} ${f.expectId} step ${f.step}, got ${d.outcome} ${d.matchedRuleId} step ${d.step.spec} (${f.note})")
+                out.add(
+                    "${f.id}: expected ${f.expect} ${f.expectId} step ${f.step}, got ${d.outcome} ${d.matchedRuleId} step ${d.step.spec} (${f.note})",
+                )
             }
         }
         return out

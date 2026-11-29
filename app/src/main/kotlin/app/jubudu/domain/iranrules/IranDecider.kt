@@ -158,11 +158,15 @@ object IranDecider {
                 reasons.add(IranReason("conversation:never-spam"))
                 return result(PackOutcome.OK, IranStep.CONVERSATION, "conv:not-spam", null, emptyList())
             }
+
             SpamOverride.ALWAYS -> {
                 reasons.add(IranReason("conversation:always-spam"))
                 return result(PackOutcome.SPAM, IranStep.CONVERSATION, "conv:spam", null, emptyList())
             }
-            SpamOverride.NONE -> Unit
+
+            SpamOverride.NONE -> {
+                Unit
+            }
         }
         // Step 1: the user's own rules.
         if (userRule != null) {
@@ -185,11 +189,23 @@ object IranDecider {
             val firstPromo = switched.firstOrNull()
             if (firstPlain != null) {
                 reasons.add(IranReason("strong-family", firstPlain.name))
-                return result(PackOutcome.SPAM, IranStep.STRONG_FAMILY, "ir:family:${firstPlain.name}", firstPlain.name, analysis.families.getValue(firstPlain.name))
+                return result(
+                    PackOutcome.SPAM,
+                    IranStep.STRONG_FAMILY,
+                    "ir:family:${firstPlain.name}",
+                    firstPlain.name,
+                    analysis.families.getValue(firstPlain.name),
+                )
             }
             if (firstPromo != null) {
                 reasons.add(IranReason("strong-family-switched", firstPromo.name))
-                return result(PackOutcome.PROMO, IranStep.STRONG_FAMILY, "ir:promo:${firstPromo.name}", firstPromo.name, analysis.families.getValue(firstPromo.name))
+                return result(
+                    PackOutcome.PROMO,
+                    IranStep.STRONG_FAMILY,
+                    "ir:promo:${firstPromo.name}",
+                    firstPromo.name,
+                    analysis.families.getValue(firstPromo.name),
+                )
             }
         }
 

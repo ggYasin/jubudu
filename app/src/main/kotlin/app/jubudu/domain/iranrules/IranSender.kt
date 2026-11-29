@@ -103,9 +103,54 @@ class IranLinkScanner(
 
         private val BASE_TLDS =
             setOf(
-                "ir", "com", "net", "org", "info", "biz", "io", "co", "me", "ly", "link", "app", "xyz", "ai", "shop", "online",
-                "site", "store", "top", "ink", "tv", "cc", "ws", "gl", "eu", "ac", "gov", "edu", "ae", "tr", "pro", "club", "live",
-                "ml", "tk", "cf", "ga", "gq", "click", "fun", "vip", "life", "world", "today", "cloud", "page", "dev", "mobi",
+                "ir",
+                "com",
+                "net",
+                "org",
+                "info",
+                "biz",
+                "io",
+                "co",
+                "me",
+                "ly",
+                "link",
+                "app",
+                "xyz",
+                "ai",
+                "shop",
+                "online",
+                "site",
+                "store",
+                "top",
+                "ink",
+                "tv",
+                "cc",
+                "ws",
+                "gl",
+                "eu",
+                "ac",
+                "gov",
+                "edu",
+                "ae",
+                "tr",
+                "pro",
+                "club",
+                "live",
+                "ml",
+                "tk",
+                "cf",
+                "ga",
+                "gq",
+                "click",
+                "fun",
+                "vip",
+                "life",
+                "world",
+                "today",
+                "cloud",
+                "page",
+                "dev",
+                "mobi",
             )
 
         /** `d` of spec 2.2: the last two labels of [host], or three when the second last is `co ac gov org net sch id`. Null for an IP address or one label. */
@@ -113,7 +158,13 @@ class IranLinkScanner(
             val parts = host.split('.')
             if (parts.size < 2 || parts.any { it.isEmpty() }) return null
             if (parts.all { p -> p.all { it in '0'..'9' } }) return null
-            return if (parts.size >= 3 && parts[parts.size - 2] in SECOND_LEVEL) parts.takeLast(3).joinToString(".") else parts.takeLast(2).joinToString(".")
+            return if (parts.size >= 3 &&
+                parts[parts.size - 2] in SECOND_LEVEL
+            ) {
+                parts.takeLast(3).joinToString(".")
+            } else {
+                parts.takeLast(2).joinToString(".")
+            }
         }
     }
 }

@@ -85,7 +85,18 @@ class IranAnalyser(
             val structural = f.header["structural"]?.split(',')?.any { it.trim() == senderType.key } == true
             families[f.name] =
                 if (structural) {
-                    hits + PhraseHit(f.name, PhraseHit.STRUCTURAL_ID, PhraseHit.STRUCTURAL_ID, PackStrength.WEAK, PhraseHit.ROLE_STRUCTURAL, -1, -1, -1, -1)
+                    hits +
+                        PhraseHit(
+                            f.name,
+                            PhraseHit.STRUCTURAL_ID,
+                            PhraseHit.STRUCTURAL_ID,
+                            PackStrength.WEAK,
+                            PhraseHit.ROLE_STRUCTURAL,
+                            -1,
+                            -1,
+                            -1,
+                            -1,
+                        )
                 } else {
                     hits
                 }
@@ -130,7 +141,10 @@ class IranAnalyser(
 
         val optOut: Boolean by lazy(LazyThreadSafetyMode.NONE) {
             blockFamilies.any { f ->
-                f.phrases.any { p -> p.section.role == ROLE_MARKER && p.outcomeOverride != PackOutcome.OK && evalPhrase(this, f, p, protect = false) != null }
+                f.phrases.any { p ->
+                    p.section.role == ROLE_MARKER && p.outcomeOverride != PackOutcome.OK &&
+                        evalPhrase(this, f, p, protect = false) != null
+                }
             }
         }
         val amountAnywhere: Boolean by lazy(LazyThreadSafetyMode.NONE) { AMOUNT.matcher(t).find() }
@@ -264,7 +278,12 @@ class IranAnalyser(
     }
 
     private fun typesOf(token: String): Set<String> =
-        token.substringAfter(':', "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        token
+            .substringAfter(':', "")
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
 
     /** The text after a match: at most [reach] characters, on the same line. */
     private fun window(

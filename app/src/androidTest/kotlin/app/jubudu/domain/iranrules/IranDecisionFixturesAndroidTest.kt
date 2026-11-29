@@ -14,10 +14,15 @@ class IranDecisionFixturesAndroidTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private fun fixtureText(): String =
-        instrumentation.context.assets.open(IranDecisionFixtures.FILE).use { it.readBytes().toString(Charsets.UTF_8) }
+        instrumentation.context.assets
+            .open(IranDecisionFixtures.FILE)
+            .use { it.readBytes().toString(Charsets.UTF_8) }
 
     private fun pack(): IranPack {
-        val text = instrumentation.targetContext.assets.open(IranPackAsset.ASSET_PATH).use { it.readBytes().toString(Charsets.UTF_8) }
+        val text =
+            instrumentation.targetContext.assets
+                .open(IranPackAsset.ASSET_PATH)
+                .use { it.readBytes().toString(Charsets.UTF_8) }
         return IranDecisionFixtures.pack(text)
     }
 
@@ -43,7 +48,16 @@ class IranDecisionFixturesAndroidTest {
         }
         val mean = times.average() / 1_000_000.0
         val worst = times.max() / 1_000_000.0
-        val phrases = (pack.blockFamilies + pack.protectClasses).flatMap { f -> f.phrases.map { it.text.replace("{n}", "123").replace("{gap}", "xxxxxxxxxx").replace("~", "").trim('*') } }
+        val phrases =
+            (pack.blockFamilies + pack.protectClasses).flatMap { f ->
+                f.phrases.map {
+                    it.text
+                        .replace("{n}", "123")
+                        .replace("{gap}", "xxxxxxxxxx")
+                        .replace("~", "")
+                        .trim('*')
+                }
+            }
         val adversarial = StringBuilder()
         var i = 0
         while (adversarial.length < 5000) adversarial.append(phrases[i++ % phrases.size]).append(' ')

@@ -54,7 +54,12 @@ class IranDecisionFixtureTest {
         assertThat(used("state_broadcast", "SPAM")).isTrue()
         assertThat(fixtures.any { f -> "state_broadcast" !in f.settings && f.expectId == "ir:promo:state-broadcast" }).isTrue()
         assertThat(used("footer_number_senders", "off")).isTrue()
-        assertThat(fixtures.any { f -> "footer_number_senders" !in f.settings && f.expectId == "ir:family:marketing" && f.covers == listOf("marketing") }).isTrue()
+        assertThat(
+            fixtures.any { f ->
+                "footer_number_senders" !in f.settings && f.expectId == "ir:family:marketing" &&
+                    f.covers == listOf("marketing")
+            },
+        ).isTrue()
         assertThat(used("political_rally_outcome", "promotions")).isTrue()
         assertThat(used("political_rally_outcome", "spam")).isTrue()
         assertThat(used("charity_appeal_outcome", "promotions")).isTrue()
