@@ -1,0 +1,8 @@
+# Exceptions for scripts/ci/check_no_real_data.py.
+# One entry per line: <exact value, no spaces or dashes> <reason>. Lines starting with # are comments.
+# Numbers in the fake range (09/989/+989 then 00000dddd) need no entry.
+09876543210 placeholder in upstream tests (descending digits)
++989120000000 placeholder in upstream MessageTextDirectionTest (zero-tail digits)
+09223766666 public bank missed-call balance-enquiry service number, from upstream TransactionParserTest
+4111111111111111 standard public Visa test card number
+1019060010113406 upstream loan account number from upstream test text; already public; not owner data (to be replaced in ReminderAmountDueTest by a non-Luhn fake, then dropped here)
