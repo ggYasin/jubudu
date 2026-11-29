@@ -8,6 +8,7 @@ import app.jubudu.data.repository.RuleRepository
 import app.jubudu.data.rules.RuleAction
 import app.jubudu.data.rules.RuleDefinition
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RuleMatch
 import app.jubudu.data.rules.toDefinition
 import app.jubudu.di.IoDispatcher
@@ -96,12 +97,18 @@ enum class WizardValidationError(
     /** A must-not-match regex (body or sender) is not valid regex; detail = the engine's reason. */
     INVALID_NEGATIVE_PATTERN(WizardField.CONDITIONS),
 
+    /** A must-not-match field has more than the allowed number of regexes; detail = the maximum. */
+    TOO_MANY_NEGATIVE_PATTERNS(WizardField.CONDITIONS),
+
     /** A must-not-match regex is found in the sample, so the rule would never fire; detail = the regex. */
     NEGATIVE_PATTERN_MATCHES_SAMPLE(WizardField.CONDITIONS),
 
     /** The engine rejects the sample for a reason the checks above did not isolate. */
     NO_SOURCE_MATCH(WizardField.PATTERN),
 }
+
+/** The two must-not-match regex fields of the conditions step. */
+enum class NegativeField { BODY, SENDER }
 
 data class RuleWizardUiState(
     /**
@@ -153,6 +160,8 @@ data class RuleWizardUiState(
     val validationError: WizardValidationError? = null,
     /** The word, field or regex reason the validation message quotes, when there is one. */
     val validationDetail: String? = null,
+    /** Which must-not-match field the validation error is about; null for any other error. */
+    val validationNegativeField: NegativeField? = null,
     /**
      * Set when Save was tapped while the rule was invalid. The FAB cannot be
      * disabled without hiding why, so the screen answers the tap with the
@@ -383,6 +392,7 @@ class RuleWizardViewModel
                 recomposed.copy(
                     validationError = error,
                     validationDetail = problem?.detail,
+                    validationNegativeField = problem?.negativeField,
                     // A fixed rule clears the "not saved" banner on its own.
                     saveBlocked = next.saveBlocked && error != null,
                     sourceResult =
@@ -406,6 +416,7 @@ class RuleWizardViewModel
         private data class Problem(
             val error: WizardValidationError,
             val detail: String? = null,
+            val negativeField: NegativeField? = null,
         )
 
         /**
@@ -451,12 +462,29 @@ class RuleWizardViewModel
             if (needed > have) {
                 return Problem(WizardValidationError.CAPTURE_MISMATCH, "$needed/$have")
             }
-            // Negative regexes must compile (checked before the sample comparison below).
-            for (pattern in patternLines(s.senderMustNotMatch) + patternLines(s.bodyMustNotMatch)) {
-                try {
-                    Regex(PersianText.normalizeText(pattern))
-                } catch (e: Exception) {
-                    return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, regexReason(e))
+            // Negative regexes: same limits as the importer, so an export of this rule imports again.
+            val negatives =
+                listOf(
+                    NegativeField.SENDER to patternLines(s.senderMustNotMatch),
+                    NegativeField.BODY to patternLines(s.bodyMustNotMatch),
+                )
+            for ((field, patterns) in negatives) {
+                if (patterns.size > RuleImporter.MAX_NEGATIVE_PATTERNS) {
+                    return Problem(
+                        WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS,
+                        RuleImporter.MAX_NEGATIVE_PATTERNS.toString(),
+                        field,
+                    )
+                }
+                for (pattern in patterns) {
+                    RuleImporter.patternProblem(pattern)?.let {
+                        return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, it, field)
+                    }
+                    try {
+                        Regex(PersianText.normalizeText(pattern))
+                    } catch (e: Exception) {
+                        return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, regexReason(e), field)
+                    }
                 }
             }
             // Editing an existing rule has no source message to match against.
@@ -473,14 +501,13 @@ class RuleWizardViewModel
             mustNotContainWords(s.mustNotContain).firstOrNull { s.sourceBody.contains(it, ignoreCase = true) }?.let {
                 return Problem(WizardValidationError.MUST_NOT_CONTAIN_PRESENT, it)
             }
-            val negatives =
-                listOf(patternLines(s.senderMustNotMatch) to s.sourceSender, patternLines(s.bodyMustNotMatch) to s.sourceBody)
-            for ((patterns, text) in negatives) {
+            for ((field, patterns) in negatives) {
+                val text = if (field == NegativeField.SENDER) s.sourceSender else s.sourceBody
                 for (pattern in patterns) {
                     // Same normalisation as the engine, so the live verdict agrees with it.
                     val regex = Regex(PersianText.normalizeText(pattern))
                     if (regex.containsMatchIn(PersianText.normalizeText(text))) {
-                        return Problem(WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE, pattern)
+                        return Problem(WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE, pattern, field)
                     }
                 }
             }
@@ -499,11 +526,12 @@ class RuleWizardViewModel
                     ?.firstOrNull()
                     .orEmpty()
 
+        /** One regex per line; blank lines and a trailing CR are dropped, spaces inside a line are kept. */
         private fun patternLines(raw: String): List<String> =
             raw
                 .lines()
-                .map(String::trim)
-                .filter(String::isNotEmpty)
+                .map { it.removeSuffix("\r") }
+                .filter { it.isNotBlank() }
 
         private fun mustNotContainWords(raw: String): List<String> =
             raw

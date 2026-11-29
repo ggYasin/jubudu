@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,9 +47,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -353,8 +357,8 @@ private fun RuleDetailDialog(
                         detail.subCategory?.let { RuleEngine.subCategoryOf(it)?.displayName() },
                     ).joinToString(" / "),
                 )
-                detail.senderPattern?.let { DetailField(stringResource(R.string.rule_detail_sender_pattern), it) }
-                detail.bodyPattern?.let { DetailField(stringResource(R.string.rule_detail_body_pattern), it) }
+                detail.senderPattern?.let { DetailField(stringResource(R.string.rule_detail_sender_pattern), it, pattern = true) }
+                detail.bodyPattern?.let { DetailField(stringResource(R.string.rule_detail_body_pattern), it, pattern = true) }
                 if (detail.mustContain.isNotEmpty()) {
                     DetailField(stringResource(R.string.rule_detail_must_contain), detail.mustContain.joinToString(", "))
                 }
@@ -368,12 +372,14 @@ private fun RuleDetailDialog(
                     DetailField(
                         stringResource(R.string.rule_detail_body_must_not_match),
                         detail.bodyMustNotMatch.joinToString("\n"),
+                        pattern = true,
                     )
                 }
                 if (detail.senderMustNotMatch.isNotEmpty()) {
                     DetailField(
                         stringResource(R.string.rule_detail_sender_must_not_match),
                         detail.senderMustNotMatch.joinToString("\n"),
+                        pattern = true,
                     )
                 }
                 if (detail.guardsNone.isNotEmpty()) {
@@ -404,6 +410,21 @@ private fun RuleDetailDialog(
 private fun DetailField(
     label: String,
     value: String,
+    pattern: Boolean = false,
+) {
+    // Regexes read left to right whatever the locale: layout and text direction forced.
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (pattern) LayoutDirection.Ltr else LocalLayoutDirection.current,
+    ) {
+        DetailFieldContent(label, value, pattern)
+    }
+}
+
+@Composable
+private fun DetailFieldContent(
+    label: String,
+    value: String,
+    pattern: Boolean,
 ) {
     Column {
         Text(
@@ -413,7 +434,11 @@ private fun DetailField(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            style =
+                MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    textDirection = if (pattern) TextDirection.Ltr else TextDirection.Content,
+                ),
         )
     }
 }

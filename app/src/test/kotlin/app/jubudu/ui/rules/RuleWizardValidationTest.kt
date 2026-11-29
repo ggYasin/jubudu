@@ -2,6 +2,9 @@ package app.jubudu.ui.rules
 
 import androidx.lifecycle.SavedStateHandle
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.data.rules.RuleExporter
+import app.jubudu.data.rules.RuleImporter
+import app.jubudu.data.rules.toDefinition
 import app.jubudu.domain.rules.RuleSuggester
 import app.jubudu.domain.rules.SenderRule
 import app.jubudu.domain.rules.TokenKind
@@ -178,6 +181,50 @@ class RuleWizardValidationTest {
     }
 
     @Test
+    fun `negative regexes obey the importer limits and the error names the field`() {
+        val vm = viewModel()
+        vm.onSenderMustNotMatchChange(".*AD")
+        assertThat(vm.uiState.value.validationError).isEqualTo(WizardValidationError.INVALID_NEGATIVE_PATTERN)
+        assertThat(vm.uiState.value.validationNegativeField).isEqualTo(NegativeField.SENDER)
+        vm.onSenderMustNotMatchChange("")
+        vm.onBodyMustNotMatchChange("a".repeat(RuleImporter.MAX_PATTERN_LENGTH + 1))
+        assertThat(vm.uiState.value.validationError).isEqualTo(WizardValidationError.INVALID_NEGATIVE_PATTERN)
+        assertThat(vm.uiState.value.validationNegativeField).isEqualTo(NegativeField.BODY)
+        vm.onBodyMustNotMatchChange((1..RuleImporter.MAX_NEGATIVE_PATTERNS + 1).joinToString("\n") { "zz$it" })
+        assertThat(vm.uiState.value.validationError).isEqualTo(WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS)
+        assertThat(vm.uiState.value.validationDetail).isEqualTo(RuleImporter.MAX_NEGATIVE_PATTERNS.toString())
+        vm.onBodyMustNotMatchChange((1..RuleImporter.MAX_NEGATIVE_PATTERNS).joinToString("\r\n") { "zz$it" })
+        assertThat(vm.uiState.value.validationError).isNull()
+    }
+
+    @Test
+    fun `spaces inside a negative line are kept and blank lines dropped`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onBodyMustNotMatchChange("  refund \n\n   \nzzz")
+            vm.save()
+            advanceUntilIdle()
+            val saved = rules.rules.value.single()
+            assertThat(saved.matchJson).contains("\"  refund \"")
+            assertThat(saved.matchJson).contains("\"zzz\"")
+        }
+
+    @Test
+    fun `a rule the wizard saves with negatives exports and imports again`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+            vm.onBodyMustNotMatchChange("(?<![0-9])99999(?![0-9])\nکد [\\u0600-\\u06FF]+")
+            vm.onSenderMustNotMatchChange("^AD-")
+            vm.save()
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.saved).isTrue()
+            val exported = RuleExporter(json).export(rules.rules.value)
+            val back = RuleImporter(json).import(exported).single().toDefinition(json)!!
+            assertThat(back.match.bodyMustNotMatch).hasSize(2)
+            assertThat(back.match.senderMustNotMatch).containsExactly("^AD-")
+        }
+
+    @Test
     fun `a pattern that compiles but misses the sample is told apart from a broken one`() {
         val vm = viewModel()
         // Drop the extracts first so the only remaining complaint is the mismatch.
@@ -224,6 +271,7 @@ class RuleWizardValidationTest {
                 WizardValidationError.MUST_CONTAIN_MISSING to "rule_error_must_contain_missing",
                 WizardValidationError.MUST_NOT_CONTAIN_PRESENT to "rule_error_must_not_present",
                 WizardValidationError.INVALID_NEGATIVE_PATTERN to "rule_error_negative_invalid",
+                WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS to "rule_error_negative_too_many",
                 WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE to "rule_error_negative_matches_sample",
                 WizardValidationError.NO_SOURCE_MATCH to "rule_error_no_source_match",
             )
@@ -248,6 +296,7 @@ class RuleWizardValidationTest {
                         WizardValidationError.MUST_NOT_CONTAIN_PRESENT,
                         WizardValidationError.INVALID_NEGATIVE_PATTERN,
                         WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE,
+                        WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS,
                     )
             assertThat(quotesDetail).isEqualTo(hasDetail)
         }

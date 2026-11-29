@@ -9,8 +9,9 @@ Usage:
 
 Which files count: every *.json under rules/ holding a top-level "rules" list,
 except the separate assets (brands/, tables/, sender_ids/, guards.json,
-rule_guards.json). A folder without rule files (e.g. rules/iran/ before any
-pack lands) contributes nothing.
+rule_guards.json) and rules/iran/pack/ (its own format and build script).
+A .json elsewhere under rules/ that is not a rules document stops the build,
+naming the file. A folder without rule files contributes nothing.
 
 Order: the asset's legacy order is frozen in scripts/default_rules_order.txt;
 ids listed there come first in that order, all other rules follow sorted by
@@ -19,9 +20,11 @@ skipped. Format: json.dumps(indent=2, ensure_ascii=False), no trailing newline.
 """
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import regex_policy  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES_DIR = ROOT / "rules"
@@ -35,44 +38,19 @@ EXCLUDED_FILES = {"guards.json", "rule_guards.json"}
 def rule_files():
     for path in sorted(RULES_DIR.rglob("*.json")):
         rel = path.relative_to(RULES_DIR)
+        if rel.parts[:2] == ("iran", "pack"):
+            continue  # data files in their own format, built by their own script
         if rel.parts[0] in EXCLUDED_DIRS or (len(rel.parts) == 1 and rel.name in EXCLUDED_FILES):
             continue
         yield path
 
 
 POLICY_FIELDS = ("sender_pattern", "body_pattern", "body_must_not_match", "sender_must_not_match")
-# \d \w \b \s (and negations), \p{IsArabic}; the source is scanned token by token so `\\d` is not flagged.
-POLICY_TOKEN = re.compile(r"\\(?:[dDwWbBsS]|[pP]\{IsArabic\})|\\.|\(\?<[=!]")
 
 
 def policy_violations(pattern):
-    """Regex policy findings (docs/regex-facts.md) for one pattern source."""
-    found = []
-    for tok in POLICY_TOKEN.finditer(pattern):
-        text = tok.group(0)
-        if text.startswith("(?<"):
-            # Unbounded lookbehind: * + or {n,} inside the group.
-            depth, i, in_class = 1, tok.end(), False
-            while i < len(pattern) and depth:
-                ch = pattern[i]
-                if ch == "\\":
-                    i += 2
-                    continue
-                if in_class:
-                    in_class = ch != "]"
-                elif ch == "[":
-                    in_class = True
-                elif ch == "(":
-                    depth += 1
-                elif ch == ")":
-                    depth -= 1
-                elif ch in "*+" or re.match(r"\{[0-9]+,\}", pattern[i:]):
-                    found.append("unbounded lookbehind")
-                    break
-                i += 1
-        elif len(text) > 2 or text[1] in "dDwWbBsS":
-            found.append("uses " + text)
-    return found
+    """Regex policy findings (docs/regex-facts.md) for one pattern source; see regex_policy.py."""
+    return regex_policy.violations(pattern)
 
 
 def check_policy(found):
@@ -96,7 +74,10 @@ def collect():
     for path in rule_files():
         doc = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(doc, dict) or not isinstance(doc.get("rules"), list):
-            raise SystemExit(f"{path}: no top-level 'rules' list")
+            raise SystemExit(
+                f"{path.relative_to(ROOT)}: not a rules document (no top-level 'rules' list); "
+                "a data file belongs in an excluded folder (see the module docstring)"
+            )
         for index, rule in enumerate(doc["rules"]):
             found.append((path.relative_to(ROOT).as_posix(), index, rule))
     check_policy(found)

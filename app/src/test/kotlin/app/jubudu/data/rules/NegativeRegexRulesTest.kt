@@ -133,6 +133,25 @@ class NegativeRegexRulesTest {
     }
 
     @Test
+    fun `importer caps the number of negative patterns per field`() {
+        val ok = (1..RuleImporter.MAX_NEGATIVE_PATTERNS).joinToString(",") { "\"x$it\"" }
+        assertThat(RuleImporter(json).import(doc("""{"body_must_not_match":[$ok],"sender_must_not_match":[$ok]}"""))).hasSize(1)
+        val many = ok + ",\"one-more\""
+        for (field in listOf("body_must_not_match", "sender_must_not_match")) {
+            val e = runCatching { RuleImporter(json).import(doc("""{"$field":[$many]}""")) }.exceptionOrNull()
+            assertThat(e).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(e).hasMessageThat().contains("at most ${RuleImporter.MAX_NEGATIVE_PATTERNS}")
+        }
+    }
+
+    @Test
+    fun `patternProblem is the importer's own check`() {
+        assertThat(RuleImporter.patternProblem("ok[0-9]")).isNull()
+        assertThat(RuleImporter.patternProblem(".*x")).contains("must not start with")
+        assertThat(RuleImporter.patternProblem("a".repeat(RuleImporter.MAX_PATTERN_LENGTH + 1))).contains("maximum")
+    }
+
+    @Test
     fun `importer returns policy warnings without rejecting the rule`() {
         val match =
             """{"body_pattern":"\\d+","body_must_not_match":["\\bfoo","(?<=a.*)b","\\p{IsArabic}"],"sender_must_not_match":["\\s"]}"""
@@ -161,10 +180,22 @@ class NegativeRegexRulesTest {
 
     @Test
     fun `bundled iran rules follow the regex policy`() {
-        val dir = listOf(File("../rules/iran"), File("rules/iran")).firstOrNull { it.isDirectory } ?: return
+        val dir = listOf(File("../rules/iran"), File("rules/iran")).firstOrNull { it.isDirectory }
+        checkNotNull(dir) { "rules/iran not found from ${File(".").absolutePath}" }
         val problems = mutableListOf<String>()
-        for (file in dir.walkTopDown().filter { it.isFile && it.extension == "json" }) {
-            val doc = json.decodeFromString(RuleDocument.serializer(), file.readText())
+        // rules/iran/pack holds data files in another format (own build script): skipped, like the Python build.
+        val files =
+            dir
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "json" }
+                .filter { "pack" !in it.relativeTo(dir).path.split(File.separatorChar) }
+        for (file in files) {
+            val doc =
+                try {
+                    json.decodeFromString(RuleDocument.serializer(), file.readText())
+                } catch (e: Exception) {
+                    throw AssertionError("${file.path} is not a rules document: ${e.message}", e)
+                }
             for (r in doc.rules) {
                 val m = r.match
                 val all = listOfNotNull(m.senderPattern, m.bodyPattern) + m.bodyMustNotMatch + m.senderMustNotMatch

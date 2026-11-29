@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -53,6 +55,8 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -456,21 +460,23 @@ private fun ConditionsStep(
             singleLine = true,
         )
         val negativeError =
-            state.validationError == WizardValidationError.INVALID_NEGATIVE_PATTERN ||
-                state.validationError == WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE
-        OutlinedTextField(
+            state.validationError in
+                setOf(
+                    WizardValidationError.INVALID_NEGATIVE_PATTERN,
+                    WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS,
+                    WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE,
+                )
+        RegexTextField(
             value = state.bodyMustNotMatch,
             onValueChange = viewModel::onBodyMustNotMatchChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.rule_wizard_body_must_not_match)) },
-            isError = negativeError,
+            label = stringResource(R.string.rule_wizard_body_must_not_match),
+            isError = negativeError && state.validationNegativeField == NegativeField.BODY,
         )
-        OutlinedTextField(
+        RegexTextField(
             value = state.senderMustNotMatch,
             onValueChange = viewModel::onSenderMustNotMatchChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.rule_wizard_sender_must_not_match)) },
-            isError = negativeError,
+            label = stringResource(R.string.rule_wizard_sender_must_not_match),
+            isError = negativeError && state.validationNegativeField == NegativeField.SENDER,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -577,12 +583,10 @@ private fun TestStep(
             Text(stringResource(R.string.rule_wizard_advanced))
         }
         if (advancedOpen) {
-            OutlinedTextField(
+            RegexTextField(
                 value = state.effectiveBodyPattern,
                 onValueChange = viewModel::onPatternOverrideChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.rule_wizard_body_pattern)) },
-                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                label = stringResource(R.string.rule_wizard_body_pattern),
                 isError = patternError,
                 minLines = 2,
             )
@@ -593,6 +597,35 @@ private fun TestStep(
             }
         }
         StepError(state, WizardField.PATTERN)
+    }
+}
+
+/**
+ * Regex entry: monospace, left-to-right text and layout, so a pattern mixing
+ * Persian letters and ASCII symbols reads in the order it is written.
+ */
+@Composable
+private fun RegexTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    isError: Boolean,
+    minLines: Int = 1,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            textStyle =
+                MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    textDirection = TextDirection.Ltr,
+                ),
+            isError = isError,
+            minLines = minLines,
+        )
     }
 }
 
@@ -826,6 +859,10 @@ private fun validationErrorText(
 
         WizardValidationError.INVALID_NEGATIVE_PATTERN -> {
             stringResource(R.string.rule_error_negative_invalid, quoted)
+        }
+
+        WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS -> {
+            stringResource(R.string.rule_error_negative_too_many, quoted)
         }
 
         WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE -> {

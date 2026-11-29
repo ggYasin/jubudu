@@ -677,6 +677,7 @@
     <string name="rule_error_must_contain_missing">The sample message does not contain \"%1$s\", which the rule requires. Deselect that keyword in step 4.</string>
     <string name="rule_error_must_not_present">The sample message contains \"%1$s\", which the rule excludes. Remove that word from \"Must NOT contain\" in step 4.</string>
     <string name="rule_error_negative_invalid">A \"must NOT match\" regex is not valid: %1$s. Fix it in step 4.</string>
+    <string name="rule_error_negative_too_many">A \"must NOT match\" field has more than %1$s regexes. Remove some in step 4.</string>
     <string name="rule_error_negative_matches_sample">The sample message matches the excluded regex \"%1$s\", so the rule would never fire. Change it in step 4.</string>
     <string name="rule_error_no_source_match">The rule does not match the sample message. Loosen the conditions in step 4 or reset the pattern in step 5.</string>
     <!-- One-step sender rule ("always sort this sender as ...") -->

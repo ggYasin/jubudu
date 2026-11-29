@@ -1,0 +1,233 @@
+{
+ "_comment": "Shared cases for RegexPolicy.kt and scripts/regex_policy.py; 'codes' is the exact expected violation list.",
+ "cases": [
+  {
+   "pattern": "\\d{5}",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "\\\\d",
+   "codes": []
+  },
+  {
+   "pattern": "\\\\\\d",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "[\\d]",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "[^\\s]",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "\\p{L}+",
+   "codes": []
+  },
+  {
+   "pattern": "\\p{IsArabic}",
+   "codes": [
+    "is_arabic"
+   ]
+  },
+  {
+   "pattern": "\\P{IsArabic}",
+   "codes": [
+    "is_arabic"
+   ]
+  },
+  {
+   "pattern": "(?<=a*)b",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?<!a+b)c",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?<=a{2,})b",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?<=a{2,5})b",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=(?:ab|c)+)d",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?<=[*+])x",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=\\*)x",
+   "codes": []
+  },
+  {
+   "pattern": "(?<![0-9])[0-9]{5}(?![0-9])",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a)b*",
+   "codes": []
+  },
+  {
+   "pattern": "[a\\]](?<=x+)",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "[]a](?<=x+)",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?<name>a+)",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=\\p{L}{2,})x",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "\\bfoo\\B",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "[a-z&&[^\\w]]",
+   "codes": [
+    "shorthand"
+   ]
+  },
+  {
+   "pattern": "\\x{5c}d",
+   "codes": []
+  },
+  {
+   "pattern": "\\h+",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a|bc)",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=.*)",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "\\p{isArabic}",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a.{0,5})b",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a{1,3}+)x",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a?+)x",
+   "codes": []
+  },
+  {
+   "pattern": "\\Q\\d\\E",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=\\Q*\\E)",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a(?=b*))c",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "(?U)abc",
+   "codes": [
+    "unicode_flag"
+   ]
+  },
+  {
+   "pattern": "\\p{Isarabic}",
+   "codes": [
+    "is_arabic"
+   ]
+  },
+  {
+   "pattern": "\\p{IsArab}",
+   "codes": [
+    "is_arabic"
+   ]
+  },
+  {
+   "pattern": "[(?<=a+)]",
+   "codes": []
+  },
+  {
+   "pattern": "(?iU)abc",
+   "codes": [
+    "unicode_flag"
+   ]
+  },
+  {
+   "pattern": "(?i-U)abc",
+   "codes": []
+  },
+  {
+   "pattern": "(?i)abc",
+   "codes": []
+  },
+  {
+   "pattern": "(?u)abc",
+   "codes": []
+  },
+  {
+   "pattern": "\\p{InArabic}",
+   "codes": []
+  },
+  {
+   "pattern": "\\p{script=Arabic}",
+   "codes": []
+  },
+  {
+   "pattern": "(?<=a++)b",
+   "codes": [
+    "unbounded_lookbehind"
+   ]
+  },
+  {
+   "pattern": "[a\\](?<=x+)]",
+   "codes": []
+  }
+ ]
+}

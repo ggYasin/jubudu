@@ -47,6 +47,10 @@ class RuleImporter(
         val warnings = ArrayList<String>()
         for (rule in document.rules) {
             val m = rule.match
+            require(m.bodyMustNotMatch.size <= MAX_NEGATIVE_PATTERNS && m.senderMustNotMatch.size <= MAX_NEGATIVE_PATTERNS) {
+                "Rule '${rule.id}': at most $MAX_NEGATIVE_PATTERNS body_must_not_match and $MAX_NEGATIVE_PATTERNS " +
+                    "sender_must_not_match patterns"
+            }
             val fields =
                 listOf("sender_pattern" to listOfNotNull(m.senderPattern), "body_pattern" to listOfNotNull(m.bodyPattern)) +
                     listOf("body_must_not_match" to m.bodyMustNotMatch, "sender_must_not_match" to m.senderMustNotMatch)
@@ -65,14 +69,7 @@ class RuleImporter(
         pattern: String?,
     ) {
         if (pattern == null) return
-        require(pattern.length <= MAX_PATTERN_LENGTH) {
-            "Rule '$ruleId': pattern is ${pattern.length} characters (maximum $MAX_PATTERN_LENGTH)"
-        }
-        require(!LEADING_WRAPPER.containsMatchIn(pattern)) {
-            "Rule '$ruleId': pattern must not start with '.*' or '[\\s\\S]*' - " +
-                "matching already searches anywhere in the message, and such wrappers " +
-                "cause catastrophic regex backtracking"
-        }
+        patternProblem(pattern)?.let { throw IllegalArgumentException("Rule '$ruleId': $it") }
     }
 
     companion object {
@@ -81,6 +78,31 @@ class RuleImporter(
 
         /** Upper bound on a single regex pattern's length. */
         const val MAX_PATTERN_LENGTH = 512
+
+        /** Upper bound on the entries of each negative list (`body_must_not_match`, `sender_must_not_match`). */
+        const val MAX_NEGATIVE_PATTERNS = 20
+
+        /**
+         * Why [pattern] is not acceptable as a rule regex (length cap, leading
+         * catch-all wrapper), or null. Shared with the rule wizard so that
+         * nothing it saves is rejected when its export is imported again.
+         */
+        fun patternProblem(pattern: String): String? =
+            when {
+                pattern.length > MAX_PATTERN_LENGTH -> {
+                    "pattern is ${pattern.length} characters (maximum $MAX_PATTERN_LENGTH)"
+                }
+
+                LEADING_WRAPPER.containsMatchIn(pattern) -> {
+                    "pattern must not start with '.*' or '[\\s\\S]*' - " +
+                        "matching already searches anywhere in the message, and such wrappers " +
+                        "cause catastrophic regex backtracking"
+                }
+
+                else -> {
+                    null
+                }
+            }
 
         /**
          * A `.*` / `.+` / `[\s\S]*` style wrapper at the very start of the
