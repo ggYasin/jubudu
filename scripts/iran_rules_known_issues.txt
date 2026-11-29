@@ -1,0 +1,8 @@
+# Known data findings of rules/iran/pack (reported to the lead; the pack content is not edited by the build work order).
+# One ERROR text per line, exactly as printed by scripts/build_iran_rules.py without the "ERROR " prefix.
+# Delete a line when the data is fixed; a line whose error no longer occurs fails the build.
+spam/brands.txt:48: domain 'igap.net' is also in link-hosts-generic.txt
+spam/brands.txt:49: domain 'rubika.ir' is also in link-hosts-generic.txt
+spam/brands.txt:54: domain 'bale.ai' is also in link-hosts-generic.txt
+spam/brands.txt:55: domain 'eitaa.com' is also in link-hosts-generic.txt
+spam/block-marketing.txt, spam/block-state-broadcast.txt: phrase 'دعوتید' is in more than one block/protect file
