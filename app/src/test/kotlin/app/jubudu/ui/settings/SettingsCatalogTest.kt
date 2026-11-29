@@ -179,6 +179,8 @@ class SettingsCatalogTest {
                 // are written - display choices, so they live with Theme.
                 "Message text size",
                 "Time format",
+                // Delete guard: keep the phone's SMS store untouched.
+                "Keep the phone's SMS store untouched",
             ).inOrder()
         assertThat(bySection["Notifications"])
             .containsExactly(
@@ -431,9 +433,13 @@ class SettingsCatalogTest {
         // Only Direct call (see the test below) and then the Sort messages
         // again action follow it - the exact tail, so a row cannot be slipped
         // in between the two button preferences and the closing action.
-        assertThat(messagesRows.takeLast(3))
-            .containsExactly(SettingsItem.SELECTION_ACTION_ORDER, SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
-            .inOrder()
+        assertThat(messagesRows.takeLast(4))
+            .containsExactly(
+                SettingsItem.SELECTION_ACTION_ORDER,
+                SettingsItem.DIRECT_CALL,
+                SettingsItem.SORT_AGAIN,
+                SettingsItem.KEEP_PROVIDER_MESSAGES,
+            ).inOrder()
         assertThat(search("message action order")).containsExactly(SettingsItem.SELECTION_ACTION_ORDER)
         assertThat(search("action order")).contains(SettingsItem.SELECTION_ACTION_ORDER)
     }
@@ -454,8 +460,8 @@ class SettingsCatalogTest {
             .isEqualTo(messagesRows.indexOf(SettingsItem.SELECTION_ACTION_ORDER) + 1)
         // Direct call is the last PREFERENCE; only the Sort messages again
         // ACTION sits after it, closing the section.
-        assertThat(messagesRows.takeLast(2))
-            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
+        assertThat(messagesRows.takeLast(3))
+            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN, SettingsItem.KEEP_PROVIDER_MESSAGES)
             .inOrder()
         assertThat(SettingsItem.entries.count { title(it) == "Direct call" }).isEqualTo(1)
         assertThat(SettingsItem.entries.filter { it.section == SettingsSection.NOTIFICATIONS }.map(::title))
