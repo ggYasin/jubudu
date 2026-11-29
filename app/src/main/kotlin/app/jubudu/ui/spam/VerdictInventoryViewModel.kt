@@ -72,7 +72,10 @@ class VerdictInventoryViewModel
 
         fun toggle(messageId: Long) = selected.update { if (messageId in it) it - messageId else it + messageId }
 
-        fun selectAll() = selected.update { uiState.value.entries.map { e -> e.message.id }.toSet() }
+        fun selectAll() {
+            val all = uiState.value.entries
+            selected.value = all.map { it.message.id }.toSet()
+        }
 
         fun clearSelection() {
             selected.value = emptySet()
