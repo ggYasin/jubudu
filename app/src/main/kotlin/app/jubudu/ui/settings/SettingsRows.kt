@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -89,9 +90,10 @@ internal class SettingsContext(
         section: SettingsSection,
         title: String,
         summary: String,
+        enabled: Boolean = true,
         onClick: () -> Unit,
     ) = SettingsRowEntry(section, title, summary) { leadingIcon ->
-        SettingRow(title = title, subtitle = summary, onClick = onClick, leadingIcon = leadingIcon)
+        SettingRow(title = title, subtitle = summary, onClick = onClick, leadingIcon = leadingIcon, enabled = enabled)
     }
 
     fun toggle(
@@ -293,9 +295,11 @@ internal fun SettingRow(
     /** Sub-screen entries list the rows they hold: one ellipsised line, not a paragraph. */
     singleLineSubtitle: Boolean = false,
     leadingIcon: ImageVector? = null,
+    /** False draws the row dimmed and ignores taps; its stored value is untouched. */
+    enabled: Boolean = true,
 ) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else 0.38f),
         leadingContent = leadingIcon?.let { { DecorativeRowIcon(it) } },
         headlineContent = { Text(title) },
         supportingContent = {

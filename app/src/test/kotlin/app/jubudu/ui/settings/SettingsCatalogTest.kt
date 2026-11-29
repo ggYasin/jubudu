@@ -200,6 +200,8 @@ class SettingsCatalogTest {
                 "Visible pills",
                 "Unread switch",
                 "Default inbox filter",
+                // Master switch for the swipe rows below it (F18).
+                "Swipe actions",
                 "Swipe right action",
                 "Swipe left action",
                 // Directly under the two swipe-action rows it refines: the

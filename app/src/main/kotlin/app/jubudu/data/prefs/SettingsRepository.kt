@@ -166,6 +166,11 @@ interface SettingsRepository {
 
     // region Inbox
 
+    /** Master switch for row swipe actions; the per-side settings are kept while off. */
+    val swipeActionsEnabled: Flow<Boolean>
+
+    suspend fun setSwipeActionsEnabled(value: Boolean)
+
     /** Action for a left-to-right (start) swipe on an inbox row. */
     val swipeActionStart: Flow<SwipeAction>
 

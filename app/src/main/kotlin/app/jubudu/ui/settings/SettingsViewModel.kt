@@ -106,6 +106,7 @@ data class SettingsUiState(
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
     // endregion
     // region Inbox
+    val swipeActionsEnabled: Boolean = true,
     val swipeActionStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeActionEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
@@ -404,6 +405,7 @@ class SettingsViewModel
             val financeFilter: FinanceTab,
             /** Filled by the second combine stage (combine() maxes out at 5 flows). */
             val swipeDeadZone: SwipeDeadZone = SwipeDeadZone.DEFAULT,
+            val swipeActionsEnabled: Boolean = true,
             /** Filled by the third combine stage. */
             val sections: EnabledSections = EnabledSections(),
             /** Filled by the fourth combine stage. */
@@ -462,6 +464,8 @@ class SettingsViewModel
                 ::GestureStartupState,
             ).combine(settings.swipeDeadZone) { gestures, zone ->
                 gestures.copy(swipeDeadZone = zone)
+            }.combine(settings.swipeActionsEnabled) { gestures, enabled ->
+                gestures.copy(swipeActionsEnabled = enabled)
             }.combine(settings.enabledSections) { gestures, sections ->
                 gestures.copy(sections = sections)
             }.combine(settings.financeCurrency) { gestures, currency ->
@@ -535,6 +539,7 @@ class SettingsViewModel
                     transactionNotifications = notificationState.transactionNotifications,
                     conversationShortcuts = notificationState.conversationShortcuts,
                     directCall = notificationState.directCall,
+                    swipeActionsEnabled = gestures.swipeActionsEnabled,
                     swipeActionStart = gestures.swipeStart,
                     swipeActionEnd = gestures.swipeEnd,
                     swipeDeadZone = gestures.swipeDeadZone,
@@ -682,6 +687,8 @@ class SettingsViewModel
         // endregion
 
         // region Inbox
+        fun setSwipeActionsEnabled(value: Boolean) = launchIo { settings.setSwipeActionsEnabled(value) }
+
         fun setSwipeActionStart(value: SwipeAction) = launchIo { settings.setSwipeActionStart(value) }
 
         fun setSwipeActionEnd(value: SwipeAction) = launchIo { settings.setSwipeActionEnd(value) }

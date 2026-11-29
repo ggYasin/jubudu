@@ -165,6 +165,8 @@ data class InboxUiState(
     val latestOtp: LatestOtp? = null,
     val richAvatars: Boolean = true,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
+    /** Master switch: when false rows ignore horizontal drags entirely. */
+    val swipeActionsEnabled: Boolean = true,
     val swipeStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
@@ -404,6 +406,7 @@ class InboxViewModel
             /** Filled by the later combine stages (combine() maxes out at 5 flows). */
             val swipeDeadZone: SwipeDeadZone = SwipeDeadZone.DEFAULT,
             val showUnreadToggle: Boolean = true,
+            val swipeActionsEnabled: Boolean = true,
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
         )
@@ -418,6 +421,7 @@ class InboxViewModel
             ) { rich, otpSize, start, end, pills -> Chrome(rich, otpSize, start, end, pills) }
                 .combine(settings.swipeDeadZone) { chrome, zone -> chrome.copy(swipeDeadZone = zone) }
                 .combine(settings.inboxUnreadToggle) { chrome, shown -> chrome.copy(showUnreadToggle = shown) }
+                .combine(settings.swipeActionsEnabled) { chrome, on -> chrome.copy(swipeActionsEnabled = on) }
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
 
@@ -436,6 +440,7 @@ class InboxViewModel
                     latestOtp = otp,
                     richAvatars = chromeState.richAvatars,
                     otpDisplaySize = chromeState.otpDisplaySize,
+                    swipeActionsEnabled = chromeState.swipeActionsEnabled,
                     swipeStart = chromeState.swipeStart,
                     swipeEnd = chromeState.swipeEnd,
                     swipeDeadZone = chromeState.swipeDeadZone,

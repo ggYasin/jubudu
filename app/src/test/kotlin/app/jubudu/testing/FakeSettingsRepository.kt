@@ -127,6 +127,12 @@ open class FakeSettingsRepository : SettingsRepository {
     // endregion
 
     // region Inbox
+    override val swipeActionsEnabled = MutableStateFlow(true)
+
+    override suspend fun setSwipeActionsEnabled(value: Boolean) {
+        swipeActionsEnabled.value = value
+    }
+
     override val swipeActionStart = MutableStateFlow(SwipeAction.ARCHIVE)
 
     override suspend fun setSwipeActionStart(value: SwipeAction) = Unit
