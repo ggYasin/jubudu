@@ -167,6 +167,20 @@ class SettingsRepositoryImplTest {
         }
 
     @Test
+    fun `swipe actions master switch defaults on and round trips`() =
+        runBlocking {
+            val repo = repository()
+            assertThat(repo.swipeActionsEnabled.first()).isTrue()
+            repo.setSwipeActionStart(SwipeAction.TOGGLE_READ)
+            repo.setSwipeActionsEnabled(false)
+            assertThat(repo.swipeActionsEnabled.first()).isFalse()
+            // The per-side value is kept while the switch is off.
+            assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
+            repo.setSwipeActionsEnabled(true)
+            assertThat(repo.swipeActionsEnabled.first()).isTrue()
+        }
+
+    @Test
     fun `swipe dead zone round trips, defaults off, and clamps out-of-range values`() =
         runBlocking {
             val repo = repository()

@@ -36,3 +36,4 @@ __pycache__/
 adb_findings.txt
 device_corpus.jsonl
 
+!/testdata/persian/corpus.jsonl

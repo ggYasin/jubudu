@@ -90,6 +90,11 @@ enum class SettingsItem(
     // region Messages
     ARCHIVED(SettingsSection.MESSAGES, R.string.settings_archived),
     RECYCLE_BIN(SettingsSection.MESSAGES, R.string.settings_recycle_bin),
+
+    // Delete guard: deleting in Jubudu never deletes from the phone's own
+    // SMS store (default ON). Beside the recycle bin: the two switches that
+    // decide what a delete does.
+    KEEP_PROVIDER_MESSAGES(SettingsSection.MESSAGES, R.string.settings_keep_provider_messages),
     BLOCK_LIST(SettingsSection.MESSAGES, R.string.settings_block_list),
 
     // Muted senders: the quiet middle between normal delivery and blocking
@@ -147,11 +152,6 @@ enum class SettingsItem(
     // tune, and the only Messages row with a confirmation dialog and a
     // progress banner.
     SORT_AGAIN(SettingsSection.MESSAGES, R.string.settings_sort_again),
-
-    // Delete guard: deleting in Jubudu never deletes from the phone's own
-    // SMS store (default ON). Last in the section per the settings house
-    // rule; its summary points at the recycle bin above it.
-    KEEP_PROVIDER_MESSAGES(SettingsSection.MESSAGES, R.string.settings_keep_provider_messages),
     // endregion
 
     // region Appearance
@@ -196,6 +196,7 @@ enum class SettingsItem(
     INBOX_VISIBLE_PILLS(SettingsSection.INBOX, R.string.settings_inbox_visible_pills),
     INBOX_UNREAD_TOGGLE(SettingsSection.INBOX, R.string.settings_inbox_unread_toggle),
     DEFAULT_INBOX_FILTER(SettingsSection.INBOX, R.string.settings_default_inbox_filter),
+    SWIPE_ACTIONS_ENABLED(SettingsSection.INBOX, R.string.settings_swipe_actions_enabled),
     SWIPE_RIGHT(SettingsSection.INBOX, R.string.settings_swipe_right),
     SWIPE_LEFT(SettingsSection.INBOX, R.string.settings_swipe_left),
     SWIPE_DEAD_ZONE(SettingsSection.INBOX, R.string.settings_swipe_dead_zone),

@@ -4,19 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import app.jubudu.data.db.MessageDao
-import app.jubudu.data.repository.MessageRepository
 import app.jubudu.di.ApplicationScope
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
-import app.jubudu.diagnostics.DiagField.Companion.id
-import app.jubudu.diagnostics.DiagField.Companion.label
 import app.jubudu.diagnostics.DiagField.Companion.sender
 import app.jubudu.domain.model.sentTimestampOrNull
-import app.jubudu.notification.IncomingMessageRouter
-import app.jubudu.sms.TelephonyWriter
-import app.jubudu.work.ReminderAlarmScheduler
+import app.jubudu.sms.IncomingSmsPipeline
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -30,25 +24,12 @@ import javax.inject.Inject
  * Multipart messages arrive as several PDUs in one intent; parts are merged
  * per sender before ingestion. Each merged message is written to the system
  * SMS provider, run through the categorization pipeline, and then routed to
- * the appropriate notification via [IncomingMessageRouter] (shared with the
- * catch-up import so both paths notify identically).
+ * the appropriate notification - all by [IncomingSmsPipeline].
  */
 @AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
     @Inject
-    lateinit var messageRepository: MessageRepository
-
-    @Inject
-    lateinit var messageDao: MessageDao
-
-    @Inject
-    lateinit var telephonyWriter: TelephonyWriter
-
-    @Inject
-    lateinit var incomingMessageRouter: IncomingMessageRouter
-
-    @Inject
-    lateinit var reminderAlarmScheduler: ReminderAlarmScheduler
+    lateinit var incomingSmsPipeline: IncomingSmsPipeline
 
     @Inject
     @ApplicationScope
@@ -97,67 +78,11 @@ class SmsReceiver : BroadcastReceiver() {
                             count("parts", parts.size),
                         )
                     },
-                ) { merged -> process(merged, subscriptionId, delivery, receivedAtMs) }
+                ) { merged -> incomingSmsPipeline.deliver(merged, subscriptionId, delivery = delivery, receivedAtMs = receivedAtMs) }
             } finally {
                 pendingResult.finish()
             }
         }
-    }
-
-    private suspend fun process(
-        merged: Part,
-        subscriptionId: Int?,
-        delivery: Long,
-        receivedAtMs: Long,
-    ) {
-        // Keep the provider row id: without it a later delete commit cannot
-        // remove the provider copy, resurrecting the message in other apps.
-        // A failed provider write (null) degrades to a Room-only row - the
-        // message MUST stay visible in the app either way.
-        val providerUri = telephonyWriter.writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs)
-        val systemSmsId = providerUri?.lastPathSegment?.toLongOrNull()
-        // The platform's conversation id for the row - the primary thread
-        // anchor (issue #42); null degrades to the sender key.
-        val providerThreadId = providerUri?.let(telephonyWriter::threadIdOf)
-        val ingest =
-            messageRepository.ingestIncoming(
-                merged.sender,
-                merged.body,
-                merged.timestampMs,
-                systemSmsId,
-                dateSentMs = merged.sentAtMs,
-                providerThreadId = providerThreadId,
-            )
-        val entity = ingest.entity
-        // Provenance for dual-SIM users: which SIM received the message.
-        // Recorded post-ingest (the ingestion contract is subscription-
-        // agnostic); a duplicate row keeps the import's NULL - harmless.
-        if (subscriptionId != null && !ingest.duplicate) {
-            messageDao.setSubscriptionId(entity.id, subscriptionId)
-        }
-        reminderAlarmScheduler.scheduleForMessage(entity.id)
-        // The delivery number pairs this line with its "deliver received";
-        // elapsedMs is how long the platform's broadcast window was used.
-        Diag.i(
-            TAG,
-            "ingested",
-            sender(merged.sender),
-            count("delivery", delivery),
-            count("elapsedMs", System.currentTimeMillis() - receivedAtMs),
-            id("message", entity.id),
-            id("thread", entity.threadId),
-            label("category", entity.category),
-            label("sub", entity.subCategory),
-            flag("providerRow", systemSmsId != null),
-            flag("providerThread", providerThreadId != null),
-            flag("duplicate", ingest.duplicate),
-            flag("sim", subscriptionId != null),
-        )
-        // Duplicate = a concurrent catch-up import committed this provider
-        // row first. The import sees the row as post-watermark (it just
-        // arrived) and notifies it; notifying here too would double-post.
-        if (ingest.duplicate) return
-        incomingMessageRouter.route(entity)
     }
 
     /**

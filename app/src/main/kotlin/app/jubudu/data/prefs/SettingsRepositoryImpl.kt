@@ -187,6 +187,13 @@ class SettingsRepositoryImpl(
     // endregion
 
     // region Inbox
+    override val swipeActionsEnabled: Flow<Boolean> =
+        dataStore.data.map { it[KEY_SWIPE_ACTIONS_ENABLED] ?: true }
+
+    override suspend fun setSwipeActionsEnabled(value: Boolean) {
+        dataStore.edit { it[KEY_SWIPE_ACTIONS_ENABLED] = value }
+    }
+
     override val swipeActionStart: Flow<SwipeAction> =
         dataStore.data.map { it[KEY_SWIPE_ACTION_START].toEnum(SwipeAction.ARCHIVE) }
 
@@ -556,6 +563,7 @@ class SettingsRepositoryImpl(
         // endregion
 
         // region Inbox
+        val KEY_SWIPE_ACTIONS_ENABLED = booleanPreferencesKey("swipe_actions_enabled")
         val KEY_SWIPE_ACTION_START = stringPreferencesKey("swipe_action_start")
         val KEY_SWIPE_ACTION_END = stringPreferencesKey("swipe_action_end")
         val KEY_SWIPE_DEAD_ZONE = stringPreferencesKey("swipe_dead_zone")

@@ -142,6 +142,8 @@ class SettingsCatalogTest {
             .containsExactly(
                 "Archived messages",
                 "Recycle bin",
+                // Delete guard: beside the recycle bin, the other delete switch.
+                "Keep the phone's SMS store untouched",
                 "Block & allow list",
                 // The gentler sibling of the block list, directly under it.
                 "Muted senders",
@@ -166,8 +168,6 @@ class SettingsCatalogTest {
                 // block the way "Clear older OTPs" closes OTP - a maintenance
                 // ACTION after every preference, not a setting among them.
                 "Sort messages again",
-                // Delete guard: keep the phone's SMS store untouched.
-                "Keep the phone's SMS store untouched",
             ).inOrder()
         assertThat(bySection["Appearance"])
             .containsExactly(
@@ -202,6 +202,8 @@ class SettingsCatalogTest {
                 "Visible pills",
                 "Unread switch",
                 "Default inbox filter",
+                // Master switch for the swipe rows below it (F18).
+                "Swipe actions",
                 "Swipe right action",
                 "Swipe left action",
                 // Directly under the two swipe-action rows it refines: the
@@ -363,12 +365,14 @@ class SettingsCatalogTest {
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
                 "Time format",
+                // F18: master switch for the swipe rows.
+                "Swipe actions",
                 // Messages: the delete guard (keep the phone's SMS store untouched).
                 "Keep the phone's SMS store untouched",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 32 additions = 64 rows.
+        // No row lost, none dropped: 32 survivors + 31 additions = 63 rows.
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
@@ -433,13 +437,9 @@ class SettingsCatalogTest {
         // Only Direct call (see the test below) and then the Sort messages
         // again action follow it - the exact tail, so a row cannot be slipped
         // in between the two button preferences and the closing action.
-        assertThat(messagesRows.takeLast(4))
-            .containsExactly(
-                SettingsItem.SELECTION_ACTION_ORDER,
-                SettingsItem.DIRECT_CALL,
-                SettingsItem.SORT_AGAIN,
-                SettingsItem.KEEP_PROVIDER_MESSAGES,
-            ).inOrder()
+        assertThat(messagesRows.takeLast(3))
+            .containsExactly(SettingsItem.SELECTION_ACTION_ORDER, SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
+            .inOrder()
         assertThat(search("message action order")).containsExactly(SettingsItem.SELECTION_ACTION_ORDER)
         assertThat(search("action order")).contains(SettingsItem.SELECTION_ACTION_ORDER)
     }
@@ -460,8 +460,8 @@ class SettingsCatalogTest {
             .isEqualTo(messagesRows.indexOf(SettingsItem.SELECTION_ACTION_ORDER) + 1)
         // Direct call is the last PREFERENCE; only the Sort messages again
         // ACTION sits after it, closing the section.
-        assertThat(messagesRows.takeLast(3))
-            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN, SettingsItem.KEEP_PROVIDER_MESSAGES)
+        assertThat(messagesRows.takeLast(2))
+            .containsExactly(SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
             .inOrder()
         assertThat(SettingsItem.entries.count { title(it) == "Direct call" }).isEqualTo(1)
         assertThat(SettingsItem.entries.filter { it.section == SettingsSection.NOTIFICATIONS }.map(::title))

@@ -137,6 +137,7 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.StringSetEntry("notification_actions"),
             // endregion
             // region Inbox
+            SettingsBackupEntry.BooleanEntry("swipe_actions_enabled"),
             SettingsBackupEntry.StringEntry("swipe_action_start"),
             SettingsBackupEntry.StringEntry("swipe_action_end"),
             SettingsBackupEntry.StringEntry("swipe_dead_zone"),
