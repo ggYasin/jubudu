@@ -13,10 +13,17 @@ import java.io.Writer
  *   decimal character reference of the code point, as the original does.
  * - Other C0 controls (U+0000..U+001F) are illegal in XML 1.0; the original
  *   silently drops them and so do we, so the file stays well-formed.
- * - Original bug fixed: a lone surrogate or U+FFFE/U+FFFF corrupts the
- *   original's output. We drop them (just that character), never the next one.
+ * - Original bug fixed: a lone surrogate corrupts the original's output. We
+ *   write U+FFFD for it (just that character), never touching the next one.
+ *   U+FFFE/U+FFFF are dropped. See [sanitize].
  * - Everything else is written literally (Persian text stays readable).
  */
+/** Reading an attachment's bytes failed (or stalled): the cause is the SOURCE, not the output. */
+internal class SourceReadException(
+    message: String,
+    cause: Throwable? = null,
+) : java.io.IOException(message, cause)
+
 internal object XmlText {
     /**
      * `dd/MM/yyyy HH:mm:ss` (the original's header stamp) built from fields:
@@ -38,14 +45,74 @@ internal object XmlText {
             "${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
     }
 
+    /**
+     * The character cleaning the file format needs, as a pure function: C0
+     * controls other than TAB/LF/CR and U+FFFE/U+FFFF are dropped, an unpaired
+     * surrogate becomes U+FFFD (so the user can see something was there). The
+     * writer applies it to everything it writes and duplicate detection
+     * applies it to both sides of a comparison, so a body that was cleaned in
+     * the file still matches the original row. Returns [value] itself (same
+     * instance) when nothing needs cleaning.
+     */
+    fun sanitize(value: String): String {
+        val n = value.length
+        var sb: StringBuilder? = null
+        var i = 0
+        while (i < n) {
+            val c = value[i]
+            var keep = true
+            var replacement: Char? = null
+            var skipNext = false
+            when {
+                c.code < 0x20 && c != '\t' && c != '\n' && c != '\r' -> {
+                    keep = false
+                }
+
+                Character.isHighSurrogate(c) -> {
+                    if (i + 1 < n && Character.isLowSurrogate(value[i + 1])) {
+                        skipNext = true
+                    } else {
+                        keep = false
+                        replacement = REPLACEMENT
+                    }
+                }
+
+                Character.isLowSurrogate(c) -> {
+                    keep = false
+                    replacement = REPLACEMENT
+                }
+
+                c == '\uFFFE' || c == '\uFFFF' -> {
+                    keep = false
+                }
+            }
+            if (!keep && sb == null) sb = StringBuilder(n).append(value, 0, i)
+            if (sb != null) {
+                if (keep) {
+                    sb.append(c)
+                    if (skipNext) sb.append(value[i + 1])
+                } else if (replacement != null) {
+                    sb.append(replacement)
+                }
+            }
+            if (skipNext) i++
+            i++
+        }
+        return sb?.toString() ?: value
+    }
+
+    private const val REPLACEMENT = '\uFFFD'
+
+    /** Writes [value] (after [sanitize]) as attribute text; see the class notes for the table. */
     fun writeAttributeValue(
         out: Writer,
         value: String,
     ) {
+        val clean = sanitize(value)
         var i = 0
-        val n = value.length
+        val n = clean.length
         while (i < n) {
-            val c = value[i]
+            val c = clean[i]
             when {
                 c == '&' -> {
                     out.write("&amp;")
@@ -75,25 +142,12 @@ internal object XmlText {
                     out.write("&#13;")
                 }
 
-                c.code < 0x20 -> {
-                    Unit
-                }
-
                 Character.isHighSurrogate(c) -> {
-                    if (i + 1 < n && Character.isLowSurrogate(value[i + 1])) {
-                        out.write("&#")
-                        out.write(Character.toCodePoint(c, value[i + 1]).toString())
-                        out.write(";")
-                        i++
-                    }
-                }
-
-                Character.isLowSurrogate(c) -> {
-                    Unit
-                }
-
-                c == '￾' || c == '￿' -> {
-                    Unit
+                    // sanitize() guarantees a low surrogate follows
+                    out.write("&#")
+                    out.write(Character.toCodePoint(c, clean[i + 1]).toString())
+                    out.write(";")
+                    i++
                 }
 
                 else -> {
@@ -108,7 +162,7 @@ internal object XmlText {
     fun commentSafe(text: String): String {
         val sb = StringBuilder()
         for (c in text) {
-            if (c.code < 0x20 || Character.isSurrogate(c) || c == '￾' || c == '￿') continue
+            if (c.code < 0x20 || Character.isSurrogate(c) || c == '\uFFFE' || c == '\uFFFF') continue
             sb.append(c)
         }
         var s = sb.toString()
@@ -131,10 +185,16 @@ internal object XmlText {
         val chars = CharArray(CHUNK / 3 * 4)
         while (true) {
             var filled = 0
+            var zeroReads = 0
             while (filled < buf.size) {
                 val r = input.read(buf, filled, buf.size - filled)
                 if (r < 0) break
-                filled += r
+                if (r == 0) {
+                    if (++zeroReads > MAX_ZERO_READS) throw SourceReadException("the source keeps returning no data")
+                } else {
+                    zeroReads = 0
+                    filled += r
+                }
             }
             if (filled == 0) break
             total += filled
@@ -198,5 +258,6 @@ internal object XmlText {
         }
     }
 
-    private const val CHUNK = 24 * 1024
+    const val CHUNK = 24 * 1024
+    private const val MAX_ZERO_READS = 1000
 }

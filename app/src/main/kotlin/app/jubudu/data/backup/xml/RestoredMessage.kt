@@ -40,6 +40,12 @@ class RestoredMessage(
     /** MMS only: the `m_id` and `tr_id` columns, used by MMS duplicate detection. */
     val mmsMessageId: String? = null,
     val mmsTransactionId: String? = null,
+    /** MMS only: To/Cc addresses of the `addrs` rows (without the own-address token). */
+    val recipients: List<String> = emptyList(),
+    /** MMS only: [BackupXmlMapping.mmsContentKey] of the message (date, box class, addresses, text, attachment sizes). */
+    val mmsContentKey: String? = null,
+    /** Reasons the record should not be restored as is (for example a missing date); empty when fine. */
+    val problems: List<String> = emptyList(),
 ) {
     /** First address, or "" when none. */
     val address: String get() = addresses.firstOrNull() ?: ""

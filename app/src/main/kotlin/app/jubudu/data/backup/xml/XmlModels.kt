@@ -11,7 +11,16 @@ data class XmlBackupHeader(
     val backupSet: String?,
     val backupDate: Long?,
     val type: String?,
-)
+    /**
+     * `jubudu_format` marker of files written by this app (null in files of the
+     * original app). With a marker, a literal `null` body is real text, see
+     * [BackupXmlMapping.toRestored].
+     */
+    val jubuduFormat: Int? = null,
+) {
+    /** True when the writer was this app: a body `null` is text, not a missing value. */
+    val literalNullBodies: Boolean get() = jubuduFormat != null
+}
 
 /** One record of a backup file: an [XmlSms] or an [XmlMms]. */
 sealed interface XmlRecord
@@ -40,6 +49,8 @@ data class XmlSms(
     val subId: String = "-1",
     val readableDate: String? = null,
     val contactName: String? = null,
+    /** Unknown attributes found by the reader (for example `s_chat`), kept and written back after the known ones. */
+    val extraAttributes: Map<String, String> = emptyMap(),
 ) : XmlRecord {
     /** Attribute name/value pairs in the documented order. */
     fun attributes(): List<Pair<String, String>> =
@@ -60,6 +71,7 @@ data class XmlSms(
             add("sub_id" to subId)
             readableDate?.let { add("readable_date" to it) }
             contactName?.let { add("contact_name" to it) }
+            extraAttributes.forEach { (k, v) -> add(k to v) }
         }
 
     companion object {
@@ -101,6 +113,7 @@ data class XmlSms(
                 subId = a["sub_id"] ?: XML_NULL,
                 readableDate = a["readable_date"],
                 contactName = a["contact_name"],
+                extraAttributes = a.filterKeys { it !in CORE_ATTRIBUTES && it != "readable_date" && it != "contact_name" },
             )
     }
 }
@@ -132,6 +145,8 @@ class XmlPart(
     val dataSource: (() -> InputStream)? = null,
     val dataLength: Long = data?.size?.toLong() ?: -1L,
     val hasData: Boolean = data != null || dataSource != null || dataLength >= 0,
+    /** Writer only: the size the source is expected to have (-1 unknown); a different streamed size is reported as an error. */
+    val expectedSize: Long = -1L,
 ) {
     operator fun get(name: String): String? = attributes[name]
 

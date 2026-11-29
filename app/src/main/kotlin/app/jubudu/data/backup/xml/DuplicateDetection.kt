@@ -14,10 +14,11 @@ import java.security.MessageDigest
  * existing candidate with equal date and body but an EMPTY address ends the
  * check as "not a duplicate".
  *
- * Deliberate difference from the original (its pitfalls table): Persian and
- * Arabic-Indic digits are folded to ASCII before addresses are compared, and
- * the calling-code table is replaced by trying every 1 to 3 digit prefix of
- * the international form (the remainder must still be at least 7 digits).
+ * Deliberate differences from the original (its pitfalls table): Persian and
+ * Arabic-Indic digits are folded to ASCII before addresses are compared; bodies
+ * are compared after the same cleaning the writer applies ([XmlText.sanitize]),
+ * on BOTH sides, so a row whose control characters were dropped in the file
+ * still matches the original; MMS can also compare a content key.
  */
 object DuplicateDetection {
     fun truncateToSeconds(dateMillis: Long): Long = dateMillis / 1000L * 1000L
@@ -61,17 +62,31 @@ object DuplicateDetection {
         if (digits.isEmpty() || !digits.all { it.isDigit() }) return false
         val n = strip(national)
         if (n.isEmpty() || !n.all { it.isDigit() } || national.trim().startsWith("+")) return false
-        for (len in 1..3) {
-            if (digits.length - len < 7) break
-            val rest = digits.substring(len)
-            if (n == rest || n == "0$rest") return true
-        }
-        return false
+        val len = callingCodeLength(digits)
+        if (digits.length - len < 7) return false
+        val rest = digits.substring(len)
+        return n == rest || n == "0$rest"
     }
+
+    /** Two-digit country calling codes (ITU E.164); every other code except 1 and 7 has three digits. */
+    private val TWO_DIGIT_CODES: Set<String> =
+        setOf(
+            "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49",
+            "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66",
+            "81", "82", "84", "86", "90", "91", "92", "93", "94", "95", "98",
+        )
+
+    /** Length (1 to 3) of the country calling code at the start of [digits] (international form without `+`). */
+    fun callingCodeLength(digits: String): Int =
+        when {
+            digits.startsWith("1") || digits.startsWith("7") -> 1
+            digits.length >= 2 && digits.substring(0, 2) in TWO_DIGIT_CODES -> 2
+            else -> 3
+        }
 
     /** First 8 bytes of SHA-256 of the UTF-8 body, as in the original's index. */
     fun bodyHash(body: String?): Long {
-        val d = MessageDigest.getInstance("SHA-256").digest((body ?: "").toByteArray(Charsets.UTF_8))
+        val d = MessageDigest.getInstance("SHA-256").digest(XmlText.sanitize(body ?: "").toByteArray(Charsets.UTF_8))
         var h = 0L
         for (i in 0 until 8) h = h shl 8 or (d[i].toLong() and 0xFF)
         return h
@@ -87,7 +102,7 @@ object DuplicateDetection {
         address: String?,
     ): Boolean {
         if (existingDate != date && existingDate != truncateToSeconds(date)) return false
-        if ((existingBody ?: "") != (body ?: "")) return false
+        if (XmlText.sanitize(existingBody ?: "") != XmlText.sanitize(body ?: "")) return false
         val ea = existingAddress ?: ""
         if (ea.isEmpty()) return false
         return addressesMatch(ea, address ?: "")
@@ -97,7 +112,10 @@ object DuplicateDetection {
      * MMS rule: same date in SECONDS and ids compatible: `m_id` both non-empty
      * and equal, or (a `tr_id` is missing or they match) and (an `m_id` is
      * missing or they match). Two MMS in one second with no ids at all are
-     * therefore treated as duplicates, as in the original.
+     * therefore treated as duplicates, as in the original, UNLESS both sides
+     * give a content key ([BackupXmlMapping.mmsContentKey]) and the keys differ:
+     * then they are different messages. Files written by this app always carry
+     * an `m_id` (deterministic), so this only matters for foreign files and rows.
      */
     fun mmsMatches(
         existingDateSeconds: Long,
@@ -106,8 +124,11 @@ object DuplicateDetection {
         dateSeconds: Long,
         mid: String?,
         trid: String?,
+        existingContentKey: String? = null,
+        contentKey: String? = null,
     ): Boolean {
         if (existingDateSeconds != dateSeconds) return false
+        if (existingContentKey != null && contentKey != null && existingContentKey != contentKey) return false
         val em = existingMid.orEmpty()
         val m = mid.orEmpty()
         if (em.isNotEmpty() && m.isNotEmpty() && em == m) return true
@@ -189,4 +210,56 @@ class SmsDuplicateIndex {
         add(date, body, address)
         return false
     }
+}
+
+/**
+ * In-memory MMS duplicate index (rule of [DuplicateDetection.mmsMatches]): keyed by the
+ * date in whole seconds; keeps ids and content key per row, never the content.
+ */
+class MmsDuplicateIndex {
+    private class Entry(
+        val mid: String?,
+        val trid: String?,
+        val contentKey: String?,
+    )
+
+    private val bySecond = HashMap<Long, MutableList<Entry>>()
+
+    var size: Int = 0
+        private set
+
+    fun add(
+        dateSeconds: Long,
+        mid: String?,
+        trid: String?,
+        contentKey: String? = null,
+    ) {
+        bySecond.getOrPut(dateSeconds) { ArrayList(1) } += Entry(mid, trid, contentKey)
+        size++
+    }
+
+    fun isDuplicate(
+        dateSeconds: Long,
+        mid: String?,
+        trid: String?,
+        contentKey: String? = null,
+    ): Boolean =
+        bySecond[dateSeconds]?.any {
+            DuplicateDetection.mmsMatches(dateSeconds, it.mid, it.trid, dateSeconds, mid, trid, it.contentKey, contentKey)
+        } ?: false
+
+    /** Checks and, when new, records the message; returns true when it was a duplicate. */
+    fun checkAndAdd(
+        dateSeconds: Long,
+        mid: String?,
+        trid: String?,
+        contentKey: String? = null,
+    ): Boolean {
+        if (isDuplicate(dateSeconds, mid, trid, contentKey)) return true
+        add(dateSeconds, mid, trid, contentKey)
+        return false
+    }
+
+    /** Convenience for a restored message: date in seconds from its millisecond date. */
+    fun checkAndAdd(m: RestoredMessage): Boolean = checkAndAdd(m.date / 1000L, m.mmsMessageId, m.mmsTransactionId, m.mmsContentKey)
 }

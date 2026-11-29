@@ -6,12 +6,53 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
+import java.io.PushbackInputStream
 import java.io.Reader
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.CodingErrorAction
+
+/** The record that was being read when reading stopped (never yielded): enough to tell what to clean up. */
+class PartialRecord(
+    /** `sms` or `mms`. */
+    val kind: String,
+    /** Attributes parsed so far (for an `mms`, the root attributes of the record). */
+    val attributes: Map<String, String>,
+    /** Attributes of the `part` that was open, when the failure was inside one (those before `data`). */
+    val partAttributes: Map<String, String>?,
+    /** Ordinal of the record (0-based, counting yielded records before it). */
+    val recordIndex: Int,
+)
+
+/** Base of the reader's own errors; [partial] identifies a record cut in the middle. */
+open class BackupReadException(
+    message: String,
+    cause: Throwable? = null,
+    val partial: PartialRecord? = null,
+) : IOException(message, cause) {
+    internal open fun withPartial(p: PartialRecord): BackupReadException = BackupReadException(message ?: "", cause, p)
+}
 
 /** The input ended inside an element (a file cut short). */
 class TruncatedBackupException(
     message: String,
-) : IOException(message)
+    partial: PartialRecord? = null,
+) : BackupReadException(message, null, partial) {
+    override fun withPartial(p: PartialRecord): BackupReadException = TruncatedBackupException(message ?: "", p)
+}
+
+/** The input is not a backup file this reader supports (wrong root, UTF-16, invalid UTF-8). */
+class InvalidBackupException(
+    message: String,
+    cause: Throwable? = null,
+) : BackupReadException(message, cause)
+
+/** A `data` attribute larger than the in-memory limit was met and no data sink was given. */
+class DataSinkRequiredException(
+    message: String,
+    partial: PartialRecord? = null,
+) : BackupReadException(message, null, partial) {
+    override fun withPartial(p: PartialRecord): BackupReadException = DataSinkRequiredException(message ?: "", p)
+}
 
 /**
  * Streaming pull reader for the SMS Backup & Restore XML format. It has its
@@ -32,22 +73,58 @@ class TruncatedBackupException(
  *   one UTF-16 unit, so legacy surrogate-pair references decode correctly.
  *   Unknown or malformed references are kept as literal text. Literal CR, LF
  *   and TAB inside an attribute value read as a space (XML attribute rule).
- * - Part `data` is decoded from base64 as it is read. By default it lands in
- *   [XmlPart.data]; when [dataSink] returns a stream for the part's attributes
- *   (those parsed before `data`, which is last in files of this format), the
- *   bytes go there instead (the reader flushes and closes it), [XmlPart.data]
- *   is null and [XmlPart.dataLength] holds the count.
+ * - Part `data` is decoded from base64 as it is read. When [dataSink] returns
+ *   a stream for the part's attributes (those parsed before `data`, which is
+ *   last in files of this format), the bytes go there (the reader flushes and
+ *   closes it), [XmlPart.data] is null and [XmlPart.dataLength] holds the
+ *   count. EVERY restore path must pass a sink: without one the bytes are kept
+ *   in memory only up to [maxBufferedDataBytes] (default 256 KiB); a larger
+ *   `data` ends reading with a [DataSinkRequiredException] instead of
+ *   exhausting the heap. If reading stops inside `data`, the sink is closed
+ *   and [onAbortedData] is called with the part's attributes so the caller can
+ *   delete the partial file.
  * - A file cut short yields every complete record, then ends; [error] holds a
- *   [TruncatedBackupException]. A record cut in the middle is not yielded.
- *   Any other read failure ends the sequence the same way.
+ *   [TruncatedBackupException] whose [BackupReadException.partial] names the
+ *   record that was cut. A record cut in the middle is not yielded. Any other
+ *   read failure ends the sequence the same way.
+ * - The root element must be `smses`; anything else (a call-log file, another
+ *   XML document) sets [error] to an [InvalidBackupException] and yields
+ *   nothing. Input must be UTF-8: UTF-16 and invalid UTF-8 are errors, not
+ *   silently altered text.
  *
  * The reader does not close [input]; the caller does.
  */
 class SmsBackupXmlReader(
-    input: InputStream,
+    private val input: InputStream,
+    private val maxBufferedDataBytes: Int = DEFAULT_MAX_BUFFERED_DATA,
+    private val onAbortedData: ((partAttributes: Map<String, String>) -> Unit)? = null,
     private val dataSink: ((partAttributes: Map<String, String>) -> OutputStream?)? = null,
 ) {
-    private val reader: Reader = InputStreamReader(input, Charsets.UTF_8)
+    private val reader: Reader by lazy { openReader() }
+
+    private fun openReader(): Reader {
+        val pb = PushbackInputStream(input, 4)
+        val head = ByteArray(4)
+        var n = 0
+        while (n < 4) {
+            val r = pb.read(head, n, 4 - n)
+            if (r < 0) break
+            n += r
+        }
+        if (n > 0) pb.unread(head, 0, n)
+
+        fun b(i: Int) = if (i < n) head[i].toInt() and 0xFF else -1
+        val utf16 =
+            (b(0) == 0xFE && b(1) == 0xFF) || (b(0) == 0xFF && b(1) == 0xFE) ||
+                (b(0) == 0x00 && b(1) == 0x3C) || (b(0) == 0x3C && b(1) == 0x00)
+        if (utf16) throw InvalidBackupException("the file is UTF-16; only UTF-8 backup files are supported")
+        val decoder =
+            Charsets.UTF_8
+                .newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+        return InputStreamReader(pb, decoder)
+    }
     private val buf = CharArray(BUF_SIZE)
     private var pos = 0
     private var lim = 0
@@ -76,6 +153,15 @@ class SmsBackupXmlReader(
                 while (true) {
                     val tag = nextTag() ?: break
                     if (tag.kind == Kind.END) continue
+                    if (tag.name != "smses") {
+                        error =
+                            if (tag.name == "calls") {
+                                InvalidBackupException("this is a call-log backup (root <calls>), not an SMS backup")
+                            } else {
+                                InvalidBackupException("not an SMS backup file: root element is <${tag.name}>, expected <smses>")
+                            }
+                        break
+                    }
                     val a = tag.attrs
                     header =
                         XmlBackupHeader(
@@ -83,11 +169,12 @@ class SmsBackupXmlReader(
                             backupSet = a["backup_set"],
                             backupDate = a["backup_date"]?.trim()?.toLongOrNull(),
                             type = a["type"],
+                            jubuduFormat = a["jubudu_format"]?.trim()?.toIntOrNull(),
                         )
                     rootEmpty = tag.kind == Kind.EMPTY
                     break
                 }
-                if (header == null) error = TruncatedBackupException("no root element")
+                if (header == null && error == null) error = TruncatedBackupException("no root element")
             } catch (e: IOException) {
                 error = e
             }
@@ -146,12 +233,30 @@ class SmsBackupXmlReader(
             }
         } catch (e: IOException) {
             finished = true
-            error = e
+            error = enrich(e)
             return null
         }
     }
 
+    /** Attaches the identity of the record that was being read to the reader's own errors. */
+    private fun enrich(e: IOException): IOException {
+        if (e !is BackupReadException || e.partial != null) return e
+        val mms = curMmsAttrs
+        val partial =
+            when {
+                mms != null -> PartialRecord("mms", mms, if (curTagName == "part") curTagAttrs else null, recordCount)
+                curTagName == "sms" || curTagName == "mms" -> PartialRecord(curTagName!!, curTagAttrs ?: emptyMap(), null, recordCount)
+                else -> null
+            }
+        return if (partial == null) e else e.withPartial(partial)
+    }
+
+    private var curMmsAttrs: Map<String, String>? = null
+    private var curTagName: String? = null
+    private var curTagAttrs: Map<String, String>? = null
+
     private fun readMms(open: Tag): XmlMms {
+        curMmsAttrs = open.attrs
         val parts = ArrayList<XmlPart>()
         val addrs = ArrayList<XmlAddr>()
         if (open.kind == Kind.START) {
@@ -172,6 +277,7 @@ class SmsBackupXmlReader(
                 }
             }
         }
+        curMmsAttrs = null
         return XmlMms(open.attrs, parts, addrs)
     }
 
@@ -254,7 +360,12 @@ class SmsBackupXmlReader(
             pos = 0
         }
         while (lim < n && !eof) {
-            val r = reader.read(buf, lim, buf.size - lim)
+            val r =
+                try {
+                    reader.read(buf, lim, buf.size - lim)
+                } catch (e: CharacterCodingException) {
+                    throw InvalidBackupException("the file is not valid UTF-8", e)
+                }
             if (r < 0) eof = true else lim += r
         }
         return lim - pos
@@ -330,9 +441,15 @@ class SmsBackupXmlReader(
 
     private fun skipDeclaration() {
         var depth = 0
+        var quote = -1
         while (true) {
             val c = next()
             if (c < 0) throw TruncatedBackupException("file ends inside a declaration")
+            if (quote >= 0) {
+                if (c == quote) quote = -1
+                continue
+            }
+            if (c == '"'.code || c == '\''.code) quote = c
             if (c == '['.code) depth++
             if (c == ']'.code) depth--
             if (c == '>'.code && depth <= 0) return
@@ -354,6 +471,8 @@ class SmsBackupXmlReader(
     private fun readStartTag(): Tag {
         val name = readName()
         val attrs = LinkedHashMap<String, String>()
+        curTagName = name
+        curTagAttrs = attrs
         var hadData = false
         var data: ByteArray? = null
         var dataLength = -1L
@@ -397,21 +516,66 @@ class SmsBackupXmlReader(
             }
             pos++
             if (name == "part" && attrName == "data") {
-                val sink = dataSink?.invoke(attrs)
-                val bytes = if (sink == null) ByteArrayOutputStream() else null
-                val out = sink?.let { BufferedOutputStream(it, 16384) } ?: bytes!!
-                val decoder = XmlText.Base64Decoder(out)
-                readAttrValue(quote) { decoder.feed(it) }
-                out.flush()
-                if (sink != null) out.close()
+                val partAttrs = LinkedHashMap(attrs)
+                val sink = dataSink?.invoke(partAttrs)
+                if (sink != null) {
+                    val out = BufferedOutputStream(sink, 16384)
+                    val decoder = XmlText.Base64Decoder(out)
+                    var ok = false
+                    try {
+                        readAttrValue(quote) { decoder.feed(it) }
+                        out.flush()
+                        ok = true
+                    } finally {
+                        try {
+                            out.close()
+                        } catch (e: IOException) {
+                            if (ok) throw e
+                        }
+                        if (!ok) onAbortedData?.invoke(partAttrs)
+                    }
+                    data = null
+                    dataLength = decoder.bytesWritten
+                } else {
+                    val bytes = CappedBytes(maxBufferedDataBytes)
+                    val decoder = XmlText.Base64Decoder(bytes)
+                    readAttrValue(quote) { decoder.feed(it) }
+                    data = bytes.toByteArray()
+                    dataLength = decoder.bytesWritten
+                }
                 hadData = true
-                data = bytes?.toByteArray()
-                dataLength = decoder.bytesWritten
             } else {
                 val sb = StringBuilder()
                 readAttrValue(quote) { sb.append(it) }
                 attrs[attrName] = sb.toString()
             }
+        }
+    }
+
+    /** In-memory data buffer with a hard limit: beyond it a sink is required. */
+    private class CappedBytes(
+        private val limit: Int,
+    ) : ByteArrayOutputStream() {
+        private fun check(extra: Int) {
+            if (count + extra > limit) {
+                throw DataSinkRequiredException(
+                    "a part has more than $limit bytes of data and no data sink was given: pass dataSink to SmsBackupXmlReader",
+                )
+            }
+        }
+
+        override fun write(b: Int) {
+            check(1)
+            super.write(b)
+        }
+
+        override fun write(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ) {
+            check(len)
+            super.write(b, off, len)
         }
     }
 
@@ -424,6 +588,8 @@ class SmsBackupXmlReader(
         tag.partHadData = hadData
         tag.partData = data
         tag.partDataLength = dataLength
+        curTagName = null
+        curTagAttrs = null
         return tag
     }
 
@@ -485,6 +651,8 @@ class SmsBackupXmlReader(
     }
 
     companion object {
+        /** Largest `data` the reader keeps in memory when no sink is given. */
+        const val DEFAULT_MAX_BUFFERED_DATA = 256 * 1024
         private const val BUF_SIZE = 32768
         private const val MAX_ENTITY = 12
     }
