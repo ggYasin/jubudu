@@ -145,6 +145,29 @@ class TelephonyWriter
             )
         }
 
+        /**
+         * Turns the provider row [systemId] (a failed outgoing message being
+         * retried) back into a normal sent row, so a retry reuses the row
+         * instead of deleting it and inserting a second one. Returns the
+         * row's uri, or null when the row no longer exists / not the default
+         * app / the provider refused - the caller then writes a fresh row.
+         */
+        fun markSent(systemId: Long): Uri? {
+            if (!DefaultSmsAppHelper.isDefaultSmsApp(context)) return null
+            val uri = Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, systemId.toString())
+            return try {
+                val values =
+                    ContentValues().apply {
+                        put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
+                        put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_NONE)
+                    }
+                if (context.contentResolver.update(uri, values, null, null) > 0) uri else null
+            } catch (e: Exception) {
+                Diag.w(TAG, "provider mark-sent failed", e, flag("denied", e is SecurityException))
+                null
+            }
+        }
+
         /** Records a successful delivery report against an outgoing message. */
         fun markDelivered(messageUri: Uri) {
             update(

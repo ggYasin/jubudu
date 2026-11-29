@@ -722,6 +722,13 @@ interface MessageDao {
         status: DeliveryStatus = DeliveryStatus.SENDING,
     )
 
+    /** Records the provider row id of a message whose row was written after the claim. */
+    @Query("UPDATE messages SET systemSmsId = :systemSmsId WHERE id = :id")
+    suspend fun setSystemSmsId(
+        id: Long,
+        systemSmsId: Long?,
+    )
+
     // endregion
 
     // region scheduled messages

@@ -1,11 +1,6 @@
 package app.jubudu.data.repository
 
-import android.app.role.RoleManager
-import android.content.ContentProvider
-import android.content.ContentValues
 import android.content.Context
-import android.database.Cursor
-import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
@@ -21,6 +16,7 @@ import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.TelephonyWriter
+import app.jubudu.testing.RecordingSmsProvider
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -31,9 +27,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 /**
  * The delete guard end to end: the repository wired to a REAL
@@ -44,50 +38,6 @@ import org.robolectric.Shadows.shadowOf
  */
 @RunWith(RobolectricTestRunner::class)
 class DeleteGuardTest {
-    /** Stand-in for `content://sms`: records every delete and insert it receives. */
-    class RecordingSmsProvider : ContentProvider() {
-        override fun onCreate() = true
-
-        override fun query(
-            uri: Uri,
-            projection: Array<out String>?,
-            selection: String?,
-            selectionArgs: Array<out String>?,
-            sortOrder: String?,
-        ): Cursor? = null
-
-        override fun getType(uri: Uri): String? = null
-
-        override fun insert(
-            uri: Uri,
-            values: ContentValues?,
-        ): Uri? {
-            inserts++
-            return Uri.parse("content://sms/inbox/777")
-        }
-
-        override fun delete(
-            uri: Uri,
-            selection: String?,
-            selectionArgs: Array<out String>?,
-        ): Int {
-            deleted += selectionArgs.orEmpty().map(String::toLong)
-            return selectionArgs?.size ?: 0
-        }
-
-        override fun update(
-            uri: Uri,
-            values: ContentValues?,
-            selection: String?,
-            selectionArgs: Array<out String>?,
-        ): Int = 0
-
-        companion object {
-            val deleted = mutableListOf<Long>()
-            var inserts = 0
-        }
-    }
-
     private object NoopStore : DataStore<Preferences> {
         override val data: Flow<Preferences> = flowOf(emptyPreferences())
 
@@ -103,12 +53,7 @@ class DeleteGuardTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        RecordingSmsProvider.deleted.clear()
-        RecordingSmsProvider.inserts = 0
-        Robolectric.setupContentProvider(RecordingSmsProvider::class.java, "sms")
-        val roles = shadowOf(context.getSystemService(RoleManager::class.java))
-        roles.addAvailableRole(RoleManager.ROLE_SMS)
-        roles.addHeldRole(RoleManager.ROLE_SMS)
+        RecordingSmsProvider.install(context)
         db =
             Room
                 .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
@@ -211,7 +156,7 @@ class DeleteGuardTest {
 
             val result = repository.restoreFromBin(listOf(1L))
 
-            assertThat(RecordingSmsProvider.inserts).isEqualTo(0)
+            assertThat(RecordingSmsProvider.inserts).isEmpty()
             assertThat(result.restored).isEqualTo(1)
             assertThat(result.fullyReinserted).isTrue()
             assertThat(db.messageDao().getById(1L)?.systemSmsId).isEqualTo(101L)
@@ -307,7 +252,7 @@ class DeleteGuardTest {
 
             repository.restoreFromBin(listOf(1L))
 
-            assertThat(RecordingSmsProvider.inserts).isEqualTo(1)
+            assertThat(RecordingSmsProvider.inserts).hasSize(1)
         }
 
     @Test
