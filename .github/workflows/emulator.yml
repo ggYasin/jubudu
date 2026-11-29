@@ -2,6 +2,17 @@ name: Emulator
 
 on:
   workflow_dispatch:
+    inputs:
+      api-level:
+        description: 'Emulator API level (the facts test only runs below 34)'
+        default: '34'
+  pull_request:
+    paths:
+      - 'app/src/androidTest/**'
+      - '.github/workflows/emulator.yml'
+      - 'scripts/ci/emulator_test.sh'
+      - 'gradle/libs.versions.toml'
+      - 'app/build.gradle.kts'
   schedule:
     # Nightly. Scheduled runs happen on the default branch only.
     - cron: '23 2 * * *'
@@ -15,9 +26,14 @@ concurrency:
 
 jobs:
   emulator:
-    name: API 34 emulator
+    name: API ${{ matrix.api }} emulator
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pull requests: API 34 only. Manual runs: the chosen level. Nightly: 34 and 26.
+        api: ${{ fromJSON(github.event_name == 'schedule' && '[34, 26]' || format('[{0}]', inputs.api-level || '34')) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -43,23 +59,47 @@ jobs:
 
       # Built before the emulator boots, so the build does not compete with it.
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
 
       # Target `default` is the AOSP image, where `adb root` works.
       - name: Run on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
           script: bash scripts/ci/emulator_test.sh
+        env:
+          EMULATOR_API_LEVEL: ${{ matrix.api }}
 
       - name: Upload screenshot
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: jubudu-emulator-screenshot
-          path: build/emulator/screenshot.png
+          name: jubudu-emulator-screenshot-api${{ matrix.api }}
+          path: |
+            build/emulator/screenshot.png
+            app/build/outputs/connected_android_test_additional_output/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload instrumentation results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jubudu-instrumentation-results-api${{ matrix.api }}
+          path: |
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload JubuduFacts logcat
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jubudu-facts-logcat-api${{ matrix.api }}
+          path: build/emulator/facts-logcat.txt
           if-no-files-found: ignore
           retention-days: 14
 
@@ -67,7 +107,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: jubudu-emulator-reports
+          name: jubudu-emulator-reports-api${{ matrix.api }}
           path: app/build/reports/
           if-no-files-found: ignore
           retention-days: 7
