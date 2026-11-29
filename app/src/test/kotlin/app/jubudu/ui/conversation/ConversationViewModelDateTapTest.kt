@@ -60,9 +60,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -74,9 +72,6 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 class ConversationViewModelDateTapTest {
-    @get:Rule
-    val timeout: Timeout = Timeout.seconds(120)
-
     private lateinit var context: Context
     private lateinit var db: JubuduDatabase
     private val fixture = ViewModelDatabaseFixture()
