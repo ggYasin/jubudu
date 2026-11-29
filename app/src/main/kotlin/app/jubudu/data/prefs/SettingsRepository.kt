@@ -1,5 +1,6 @@
 package app.jubudu.data.prefs
 
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -502,6 +503,23 @@ interface SettingsRepository {
     val lastSortedVersionCode: Flow<Int>
 
     suspend fun setLastSortedVersionCode(value: Int)
+    // endregion
+
+    // region Backup
+    /** How many message backups to keep (default 5). See [BackupKeep]. */
+    val backupKeep: Flow<BackupKeep>
+
+    suspend fun setBackupKeep(value: BackupKeep)
+
+    /** Whether message backups carry MMS attachment bytes (default on). */
+    val backupIncludeAttachments: Flow<Boolean>
+
+    suspend fun setBackupIncludeAttachments(value: Boolean)
+
+    /** Whether messages in the recycle bin are part of a backup (default on). */
+    val backupIncludeBin: Flow<Boolean>
+
+    suspend fun setBackupIncludeBin(value: Boolean)
     // endregion
 
     // region Persian

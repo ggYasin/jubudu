@@ -197,6 +197,11 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.StringSetEntry("blocked_senders"),
             SettingsBackupEntry.StringSetEntry("muted_senders"),
             // endregion
+            // region Backup
+            SettingsBackupEntry.StringEntry("backup_keep"),
+            SettingsBackupEntry.BooleanEntry("backup_include_attachments"),
+            SettingsBackupEntry.BooleanEntry("backup_include_bin"),
+            // endregion
             // region Persian
             // endregion
             // region Codes

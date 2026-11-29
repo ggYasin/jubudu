@@ -1,6 +1,7 @@
 package app.jubudu.testing
 
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -324,6 +325,26 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setLastSortedVersionCode(value: Int) {
         lastSortedVersionCode.value = value
+    }
+    // endregion
+
+    // region Backup
+    override val backupKeep = MutableStateFlow(BackupKeep.DEFAULT)
+
+    override suspend fun setBackupKeep(value: BackupKeep) {
+        backupKeep.value = value
+    }
+
+    override val backupIncludeAttachments = MutableStateFlow(true)
+
+    override suspend fun setBackupIncludeAttachments(value: Boolean) {
+        backupIncludeAttachments.value = value
+    }
+
+    override val backupIncludeBin = MutableStateFlow(true)
+
+    override suspend fun setBackupIncludeBin(value: Boolean) {
+        backupIncludeBin.value = value
     }
     // endregion
 
