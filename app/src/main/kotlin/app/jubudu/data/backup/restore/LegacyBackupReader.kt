@@ -9,6 +9,7 @@ import app.jubudu.data.backup.xml.ExtrasKey
 import app.jubudu.data.backup.xml.MessageExtras
 import app.jubudu.data.backup.xml.RestoredBox
 import app.jubudu.data.backup.xml.RestoredMessage
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.rules.RuleSources
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -81,7 +82,12 @@ object LegacyBackupReader {
             accounts = doc.accounts,
             transactions = doc.transactions.map { DataFileTransaction(it, keyById[it.rawSmsId]) },
             reminders = doc.reminders.map { DataFileReminder(it, keyById[it.rawSmsId]) },
-            pins = doc.pins,
+            // A pin of an old file may carry a key of an older keying rule; the sender of one of its messages gives the current key.
+            pins =
+                doc.pins.map { p ->
+                    val m = doc.messages.firstOrNull { it.normalizedSender == p.normalizedSender }
+                    if (m != null) p.copy(normalizedSender = SenderNormalizer.normalize(m.sender)) else p
+                },
             rules = doc.rules.filter { it.source == RuleSources.USER },
         )
     }

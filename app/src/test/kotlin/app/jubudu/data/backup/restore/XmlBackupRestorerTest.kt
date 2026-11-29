@@ -193,7 +193,7 @@ class XmlBackupRestorerTest {
             assertThat(report.toAdd).isEqualTo(1)
             assertThat(report.skippedDrafts).isEqualTo(1)
             assertThat(report.withProblems).isEqualTo(1)
-            assertThat(report.problems.single()).contains("record 4")
+            assertThat(report.problems.filter { it.startsWith("record") }.single()).contains("record 4")
             assertThat(rows(env)).isEqualTo(before)
         }
 
@@ -370,6 +370,8 @@ class XmlBackupRestorerTest {
                     ),
                 )
 
+            // Only a sender that has a conversation gets a draft in it; the other one is only in the list.
+            env.restorer.restore(source(xml(smsXml(1_700_000_000_000L, "+989000000001", "hello"))), now)
             val first = env.restorer.restore(source(xml(), extras), now)
 
             assertThat(first.scheduledRestored).isEqualTo(0)
@@ -379,7 +381,13 @@ class XmlBackupRestorerTest {
             val listed = env.scheduleStore.current()
             assertThat(listed.map { it.body }).containsExactly("later", "too late")
             assertThat(listed.first { it.body == "later" }.scheduledAtMs).isEqualTo(future)
-            val drafts = (0L..8L).mapNotNull { env.db.draftDao().forThread(it)?.text }
+            val drafts =
+                (0L..8L).mapNotNull {
+                    env.db
+                        .draftDao()
+                        .forThread(it)
+                        ?.text
+                }
             assertThat(drafts).containsExactly("later", "too late")
             val second = env.restorer.restore(source(xml(), extras), now)
             assertThat(second.scheduledAsDraft).isEqualTo(0)

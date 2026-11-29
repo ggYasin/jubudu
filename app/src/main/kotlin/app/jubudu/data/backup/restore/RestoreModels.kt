@@ -53,7 +53,7 @@ data class RestoreReport(
     val keptOutByBlockList: Int = 0,
     /** Messages the user had deleted for ever (the phone's copy stayed) that this restore brought back. */
     val broughtBack: Int = 0,
-    /** Of the messages added, those that exist ONLY in the app (not in the phone's SMS store): all MMS, and SMS without the default-app role. */
+    /** Of the messages added, those that exist ONLY in the app (not in the phone's store): all MMS, SMS without the default-app role. */
     val notInPhoneStore: Int = 0,
     /** Rows that got what the side file carries (category, choice, archive, bin, SIM, failure, delivery). */
     val extrasApplied: Int = 0,

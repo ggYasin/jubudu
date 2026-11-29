@@ -3,8 +3,10 @@ package app.jubudu.data.repository
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import app.jubudu.data.backup.BackupManager
+import app.jubudu.data.backup.BackupDataFile
+import app.jubudu.data.backup.DataFileDocument
 import app.jubudu.data.backup.RoomUserRuleStore
+import app.jubudu.data.backup.toBackup
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleDocument
@@ -146,10 +148,9 @@ class RuleSnapshotCacheTest {
                     "RoomUserRuleStore.upsertUserRules (settings restore)" to {
                         RoomUserRuleStore(db, revision).upsertUserRules(listOf(userRow.copy(id = "user_settings_restore")))
                     },
-                    "BackupManager.importFrom" to {
-                        val backup = BackupManager(db, json, revision)
-                        val bytes = ByteArrayOutputStream().also { backup.exportTo(it) }.toByteArray()
-                        backup.importFrom(ByteArrayInputStream(bytes))
+                    "BackupDataFile.restore (user rules of a backup)" to {
+                        val doc = DataFileDocument(createdAt = 0, rules = listOf(userRow.toBackup().copy(id = "user_data_file")))
+                        BackupDataFile(db, json, revision).restore(doc)
                     },
                     "BundledRuleLoader.reseed" to {
                         loader.reseed(RuleDocument(version = "test", rules = emptyList()))
@@ -179,19 +180,21 @@ class RuleSnapshotCacheTest {
         }
 
     @Test
-    fun `a backup restore replaces the rules that classify the next message`() =
+    fun `a data-file restore adds the rules that classify the next message`() =
         runBlocking {
             // Backup taken WITH the spam rule...
             rules.addUserRule(SenderRule.definition(sender, "spam", id = "user_backup_spam"))
-            val backup = BackupManager(db, json, revision)
-            val bytes = ByteArrayOutputStream().also { backup.exportTo(it) }.toByteArray()
+            val dataFile = BackupDataFile(db, json, revision)
+            val out = ByteArrayOutputStream()
+            dataFile.write(out, 1L)
+            val doc = dataFile.read(ByteArrayInputStream(out.toByteArray()))!!
             // ...then the rule is deleted, and messages flow without it.
             rules.deleteRule("user_backup_spam")
             assertThat(repository.insertIncoming(sender, body, 1_000L).category).isNotEqualTo(Category.SPAM)
 
-            backup.importFrom(ByteArrayInputStream(bytes))
+            dataFile.restore(doc)
 
-            // Restored under the namespaced user id, as BackupManager stores it.
+            // Restored under the namespaced user id, as the backup stores it.
             assertThat(db.ruleDao().getBySource(RuleSources.USER)).hasSize(1)
             assertThat(repository.insertIncoming(sender, body, 2_000L).category).isEqualTo(Category.SPAM)
         }

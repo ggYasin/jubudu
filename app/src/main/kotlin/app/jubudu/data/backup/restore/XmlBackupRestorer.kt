@@ -27,7 +27,6 @@ import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.MmsAttachmentDraft
 import app.jubudu.data.repository.ProviderTombstones
 import app.jubudu.data.repository.SenderNormalizer
-import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
@@ -477,7 +476,7 @@ class XmlBackupRestorer
             }
         }
 
-        /** Rows of the phone's own SMS store, when it is readable (no permission or no provider: empty and not [ProviderRowIndex.readable]). */
+        /** Rows of the phone's own SMS store, when it is readable (else the index is empty and not [ProviderRowIndex.readable]). */
         private fun readProviderRows(): ProviderRowIndex {
             val index = ProviderRowIndex()
             try {
@@ -875,8 +874,10 @@ class XmlBackupRestorer
                 tally.scheduledDraft++
                 if (tally.dryRun) continue
                 scheduleStore.addAll(listOf(RestoredScheduledItem(key, s.sender, s.body, s.scheduledAt, s.subscriptionId)))
+                // A draft needs a conversation that exists (a thread id of a sender with no message could later belong to
+                // someone else); without one the message is only in the list.
                 val normalized = SenderNormalizer.normalize(s.sender)
-                val thread = ThreadIdentity.resolve(database.messageDao(), s.sender, normalized, providerThreadId = null)
+                val thread = database.messageDao().threadIdFor(normalized) ?: continue
                 val current = database.draftDao().forThread(thread)
                 if (current == null || current.text.isBlank()) {
                     database.draftDao().upsert(DraftEntity(thread, s.body, nowMs))

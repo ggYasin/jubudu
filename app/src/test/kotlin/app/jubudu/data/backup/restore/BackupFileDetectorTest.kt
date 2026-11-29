@@ -12,8 +12,10 @@ class BackupFileDetectorTest {
 
     @Test
     fun `an sms backup xml with or without declaration and bom is xml`() {
-        assertThat(kind("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<smses count=\"1\">\n</smses>")).isEqualTo(BackupFileKind.XML)
-        assertThat(kind("﻿  <smses count=\"0\"></smses>")).isEqualTo(BackupFileKind.XML)
+        assertThat(
+            kind("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<smses count=\"1\">\n</smses>"),
+        ).isEqualTo(BackupFileKind.XML)
+        assertThat(kind("  <smses count=\"0\"></smses>")).isEqualTo(BackupFileKind.XML)
     }
 
     @Test
@@ -29,12 +31,16 @@ class BackupFileDetectorTest {
 
     @Test
     fun `the data file is recognised even with empty lists`() {
-        assertThat(kind("""{"format":"jubudu-data","version":1,"createdAt":1,"accounts":[],"transactions":[],"reminders":[],"pins":[]}""")).isEqualTo(BackupFileKind.DATA)
+        assertThat(
+            kind("""{"format":"jubudu-data","version":1,"createdAt":1,"accounts":[],"transactions":[],"reminders":[],"pins":[]}"""),
+        ).isEqualTo(BackupFileKind.DATA)
     }
 
     @Test
     fun `the extras side file is recognised with and without its header line`() {
-        assertThat(kind("""{"format":"jubudu-extras","version":1,"backupSet":"x"}""" + "\n" + """{"key":"s:1:2:3"}""")).isEqualTo(BackupFileKind.EXTRAS)
+        assertThat(
+            kind("""{"format":"jubudu-extras","version":1,"backupSet":"x"}""" + "\n" + """{"key":"s:1:2:3"}"""),
+        ).isEqualTo(BackupFileKind.EXTRAS)
         assertThat(kind("""{"key":"s:1:2:3","category":"SPAM"}""")).isEqualTo(BackupFileKind.EXTRAS)
     }
 

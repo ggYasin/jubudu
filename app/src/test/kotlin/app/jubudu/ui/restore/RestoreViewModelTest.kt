@@ -9,9 +9,9 @@ import app.jubudu.data.backup.restore.RestoreEngine
 import app.jubudu.data.backup.restore.RestoreLauncher
 import app.jubudu.data.backup.restore.RestoreMode
 import app.jubudu.data.backup.restore.RestoreProgress
+import app.jubudu.data.backup.restore.RestoreRejectedException
 import app.jubudu.data.backup.restore.RestoreReport
 import app.jubudu.data.backup.restore.RestoreRequest
-import app.jubudu.data.backup.restore.RestoreRejectedException
 import app.jubudu.data.backup.restore.RestoreSource
 import app.jubudu.data.backup.restore.RestoredScheduleStore
 import app.jubudu.data.backup.restore.RestoredScheduledItem
@@ -74,7 +74,10 @@ class RestoreViewModelTest {
         File(context.filesDir, "restored-scheduled.json").delete()
         val prefs = UiPrefs(InMemoryPreferencesDataStore())
         kotlinx.coroutines.runBlocking { prefs.setBackupDirectoryUri("content://tree/backup") }
-        val factory = BackupDocumentStore.Factory { store }
+        val factory =
+            object : BackupDocumentStore.Factory {
+                override fun create(treeUri: android.net.Uri) = store
+            }
         return RestoreViewModel(
             context,
             engine,
@@ -110,6 +113,18 @@ class RestoreViewModelTest {
 
     private val xmlText = "<?xml version='1.0'?>\n<smses count=\"0\"></smses>"
 
+    /** The kind of the picked file is read on the real IO dispatcher: let it finish before looking at the state. */
+    private fun kotlinx.coroutines.test.TestScope.settle(
+        vm: RestoreViewModel,
+        done: (RestorePhase) -> Boolean,
+    ) {
+        repeat(300) {
+            advanceUntilIdle()
+            if (done(vm.state.value.phase)) return
+            Thread.sleep(20)
+        }
+    }
+
     private fun pick(
         vm: RestoreViewModel,
         name: String,
@@ -123,7 +138,7 @@ class RestoreViewModelTest {
             write("jubudu-sms-20260101000000.xml", xmlText)
             val vm = vm()
             pick(vm, "jubudu-sms-20260101000000.xml")
-            advanceUntilIdle()
+            settle(vm) { it is RestorePhase.Preview }
             val preview = vm.state.value.phase as RestorePhase.Preview
             assertThat(preview.report.toAdd).isEqualTo(2)
 
@@ -175,7 +190,7 @@ class RestoreViewModelTest {
             write("c.txt", "hello")
             for (name in listOf("a.json", "b.jsonl", "c.txt")) {
                 pick(vm, name)
-                advanceUntilIdle()
+                settle(vm) { it is RestorePhase.Failed }
                 val failed = vm.state.value.phase as RestorePhase.Failed
                 assertThat(failed.reason).isNotEmpty()
                 vm.reset()
@@ -191,7 +206,7 @@ class RestoreViewModelTest {
             dryFails = RestoreRejectedException("not an SMS backup")
             val vm = vm()
             pick(vm, "x.xml")
-            advanceUntilIdle()
+            settle(vm) { it is RestorePhase.Failed }
             assertThat((vm.state.value.phase as RestorePhase.Failed).reason).isEqualTo("not an SMS backup")
             vm.confirm()
             assertThat(launched).isEmpty()
@@ -203,7 +218,7 @@ class RestoreViewModelTest {
             write("x.xml", xmlText)
             val vm = vm()
             pick(vm, "x.xml")
-            advanceUntilIdle()
+            settle(vm) { it is RestorePhase.Preview }
             assertThat(DataOperationLock.tryAcquireShared(DataOperationLock.Kind.IMPORT)).isTrue()
 
             vm.confirm()

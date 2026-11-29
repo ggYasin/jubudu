@@ -6,10 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.BackupDocument
-import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.MessageBackup
 import app.jubudu.data.backup.PinBackup
+import app.jubudu.data.backup.restore.RestoreSource
+import app.jubudu.data.backup.restore.RestoredScheduleStore
+import app.jubudu.data.backup.restore.XmlBackupRestorer
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleAction
@@ -25,6 +28,8 @@ import app.jubudu.domain.model.Category
 import app.jubudu.domain.rules.RuleApplyScope
 import app.jubudu.domain.rules.RuleScopeResolver
 import app.jubudu.domain.rules.SenderRule
+import app.jubudu.mms.AttachmentStore
+import app.jubudu.sms.TelephonyWriter
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -303,7 +308,7 @@ class ThreadIdentityRepositoryTest {
     // endregion
 
     @Test
-    fun `restoring a backup written under the OLD key does not bring the split threads back`() =
+    fun `restoring a backup written under the OLD key does not bring the split threads back (add-only restore)`() =
         runBlocking {
             val document =
                 BackupDocument(
@@ -317,11 +322,24 @@ class ThreadIdentityRepositoryTest {
                     pins = listOf(PinBackup("8601234567", 5)),
                 )
             val bytes = json.encodeToString(BackupDocument.serializer(), document).toByteArray()
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val restorer =
+                XmlBackupRestorer(
+                    context,
+                    db,
+                    repository,
+                    TelephonyWriter(context),
+                    AttachmentStore(context),
+                    BackupDataFile(db, json),
+                    RestoredScheduleStore(context),
+                    json,
+                )
 
-            BackupManager(db, json).importFrom(ByteArrayInputStream(bytes))
+            restorer.restore(RestoreSource("old", null, openOldJson = { ByteArrayInputStream(bytes) }), 5_000L)
 
             val rows = db.messageDao().getAll().sortedBy { it.id }
-            assertThat(rows.map { it.threadId }).containsExactly(1L, 1L, 3L).inOrder()
+            assertThat(rows[0].threadId).isEqualTo(rows[1].threadId)
+            assertThat(rows[2].threadId).isNotEqualTo(rows[0].threadId)
             assertThat(rows.map { it.normalizedSender }).containsExactly("601234567", "601234567", "HDFCBK").inOrder()
             assertThat(rows.map { it.isRead }).containsExactly(true, false, true).inOrder()
             assertThat(db.threadPinDao().getAll().map { it.normalizedSender }).containsExactly("601234567").inOrder()

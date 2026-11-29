@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.jubudu.data.backup.AccountBackup
 import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.BackupDocument
 import app.jubudu.data.backup.BackupOptions
 import app.jubudu.data.backup.DataFileDocument
 import app.jubudu.data.backup.MessageBackup
-import app.jubudu.data.backup.AccountBackup
 import app.jubudu.data.backup.RuleBackup
 import app.jubudu.data.backup.XmlBackupExporter
 import app.jubudu.data.backup.xml.ExtrasKey
@@ -167,7 +167,8 @@ class RestoreReviewFixesTest {
         return out.toByteArray()
     }
 
-    private fun smallFile(n: Int = 5) = xml(*(1..n).map { smsXml(1_700_000_000_000L + it * 1000L, number(it), "invented $it") }.toTypedArray())
+    private fun smallFile(n: Int = 5) =
+        xml(*(1..n).map { smsXml(1_700_000_000_000L + it * 1000L, number(it), "invented $it") }.toTypedArray())
 
     // region B2: a cancel never writes a message twice
 
@@ -189,7 +190,13 @@ class RestoreReviewFixesTest {
                 assertThat(StoreSmsProvider.rows).hasSize(5)
                 assertThat(StoreSmsProvider.rows.map { it.body }.toSet()).hasSize(5)
                 assertThat(env.db.messageDao().getAll()).hasSize(5)
-                assertThat(env.db.messageDao().getAll().map { it.systemSmsId }.toSet()).hasSize(5)
+                assertThat(
+                    env.db
+                        .messageDao()
+                        .getAll()
+                        .map { it.systemSmsId }
+                        .toSet(),
+                ).hasSize(5)
                 assertThat(StoreSmsProvider.deleted).isEmpty()
                 assertThat(again.writtenToPhoneStore).isEqualTo(0)
             }
@@ -256,7 +263,8 @@ class RestoreReviewFixesTest {
             val env = Env("busy")
             assertThat(DataOperationLock.tryAcquireShared(DataOperationLock.Kind.IMPORT)).isTrue()
 
-            val refused = assertThrows(RestoreRejectedException::class.java) { runBlocking { env.restorer.restore(source(smallFile(2)), now) } }
+            val refused =
+                assertThrows(RestoreRejectedException::class.java) { runBlocking { env.restorer.restore(source(smallFile(2)), now) } }
 
             assertThat(refused.message).contains("import or a backup is running")
             assertThat(StoreSmsProvider.rows).isEmpty()
@@ -278,15 +286,27 @@ class RestoreReviewFixesTest {
                 extrasFile(
                     MessageExtras(
                         key = ExtrasKey.forScheduled("+989000000001", future, "later"),
-                        scheduled = app.jubudu.data.backup.xml.ScheduledExtra("+989000000001", "later", future, future),
+                        scheduled =
+                            app.jubudu.data.backup.xml
+                                .ScheduledExtra("+989000000001", "later", future, future),
                     ),
                 )
 
             val report = env.restorer.restore(source(xml(), extras), now)
 
             assertThat(report.scheduledAsDraft).isEqualTo(1)
-            assertThat(env.db.messageDao().getAll().filter { it.deliveryStatus == DeliveryStatus.SCHEDULED }).isEmpty()
-            assertThat(env.scheduleStore.current().single().scheduledAtMs).isEqualTo(future)
+            assertThat(
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .filter { it.deliveryStatus == DeliveryStatus.SCHEDULED },
+            ).isEmpty()
+            assertThat(
+                env.scheduleStore
+                    .current()
+                    .single()
+                    .scheduledAtMs,
+            ).isEqualTo(future)
             assertThat(StoreSmsProvider.rows).isEmpty()
         }
 
@@ -310,7 +330,13 @@ class RestoreReviewFixesTest {
             assertThat(report.added).isEqualTo(1)
             assertThat(report.broughtBack).isEqualTo(1)
             assertThat(report.keptOutByBlockList).isEqualTo(0)
-            assertThat(env.db.messageDao().getAll().single().systemSmsId).isEqualTo(55L)
+            assertThat(
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .single()
+                    .systemSmsId,
+            ).isEqualTo(55L)
             assertThat(env.db.providerTombstoneDao().byIds(listOf(55L))).isEmpty()
             assertThat(StoreSmsProvider.rows).hasSize(1)
         }
@@ -341,7 +367,12 @@ class RestoreReviewFixesTest {
             assertThat(deleterCalls).isEmpty()
             assertThat(StoreSmsProvider.deleted).isEmpty()
             assertThat(StoreSmsProvider.rows.map { it.body }).containsExactly("from a blocked number", "fine")
-            assertThat(env.db.messageDao().getAll().map { it.body }).containsExactly("fine")
+            assertThat(
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .map { it.body },
+            ).containsExactly("fine")
         }
 
     // endregion
@@ -354,13 +385,21 @@ class RestoreReviewFixesTest {
             val env = Env("verdict")
             val d = 1_700_000_001_000L
             val body = "Rs 500.00 debited from A/c XX1234 at SHOP on 01-01-24. Avl Bal Rs 1000.00"
-            val extras = extrasFile(MessageExtras(key = ExtrasKey.forSms(d, "AX-BANK", body), userCategory = "SPAM", userCategoryAt = 1_700_000_900_000L))
+            val extras =
+                extrasFile(
+                    MessageExtras(key = ExtrasKey.forSms(d, "AX-BANK", body), userCategory = "SPAM", userCategoryAt = 1_700_000_900_000L),
+                )
 
             val report = env.restorer.restore(source(xml(smsXml(d, "AX-BANK", body)), extras), now)
 
             assertThat(report.extrasApplied).isEqualTo(1)
+
             suspend fun check() {
-                val row = env.db.messageDao().getAll().single()
+                val row =
+                    env.db
+                        .messageDao()
+                        .getAll()
+                        .single()
                 assertThat(row.userCategory).isEqualTo(Category.SPAM)
                 assertThat(row.category).isEqualTo(Category.SPAM)
                 assertThat(row.userCategoryAt).isEqualTo(1_700_000_900_000L)
@@ -404,17 +443,18 @@ class RestoreReviewFixesTest {
     fun `an mms the phone store already has is left to the importer`() =
         timed {
             val src = Env("mms-src")
-            val id = src.db.messageDao().insert(
-                MessageEntity(
-                    threadId = 1L,
-                    sender = number(7),
-                    normalizedSender = "n7",
-                    body = "caption",
-                    timestamp = 1_700_000_007_000L,
-                    category = Category.PERSONAL,
-                    mmsStatus = MmsStatus.DOWNLOADED,
-                ),
-            )
+            val id =
+                src.db.messageDao().insert(
+                    MessageEntity(
+                        threadId = 1L,
+                        sender = number(7),
+                        normalizedSender = "n7",
+                        body = "caption",
+                        timestamp = 1_700_000_007_000L,
+                        category = Category.PERSONAL,
+                        mmsStatus = MmsStatus.DOWNLOADED,
+                    ),
+                )
             assertThat(id).isGreaterThan(0L)
             val store = MemoryBackupDocumentStore()
             XmlBackupExporter(src.db, AttachmentStore(context)).export(store, BackupOptions(nowMs = now))
@@ -452,7 +492,9 @@ class RestoreReviewFixesTest {
                         systemSmsId = -5L,
                     ),
                 )
-            env.db.accountDao().insert(AccountEntity(accountNumber = "9999", bankName = "Kept Bank", type = AccountType.SAVINGS, lastUpdated = now))
+            env.db.accountDao().insert(
+                AccountEntity(accountNumber = "9999", bankName = "Kept Bank", type = AccountType.SAVINGS, lastUpdated = now),
+            )
             val doc =
                 BackupDocument(
                     createdAt = now,
@@ -474,9 +516,19 @@ class RestoreReviewFixesTest {
             assertThat(first.dataAccounts).isEqualTo(1)
             assertThat(first.dataRules).isEqualTo(1)
             assertThat(second.added).isEqualTo(0)
-            assertThat(env.db.messageDao().getAll().map { it.body }).containsExactly("only in the app", "from the old file")
+            assertThat(
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .map { it.body },
+            ).containsExactly("only in the app", "from the old file")
             assertThat(env.db.messageDao().getById(appOnly)).isNotNull()
-            assertThat(env.db.accountDao().getAll().map { it.bankName }).containsExactly("Kept Bank", "Bank Example")
+            assertThat(
+                env.db
+                    .accountDao()
+                    .getAll()
+                    .map { it.bankName },
+            ).containsExactly("Kept Bank", "Bank Example")
             assertThat(env.db.ruleDao().getBySource(RuleSources.USER)).hasSize(1)
         }
 
@@ -485,7 +537,14 @@ class RestoreReviewFixesTest {
         timed {
             val env = Env("dataonly")
             env.db.messageDao().insert(
-                MessageEntity(threadId = 1L, sender = number(5), normalizedSender = "n5", body = "kept", timestamp = 1_700_000_005_000L, category = Category.PERSONAL),
+                MessageEntity(
+                    threadId = 1L,
+                    sender = number(5),
+                    normalizedSender = "n5",
+                    body = "kept",
+                    timestamp = 1_700_000_005_000L,
+                    category = Category.PERSONAL,
+                ),
             )
             val before = env.db.messageDao().getAll()
             val doc =
@@ -505,11 +564,19 @@ class RestoreReviewFixesTest {
     @Test
     fun `a data file with empty finance lists is recognised as a data file and even if it were read as old JSON nothing is deleted`() =
         timed {
-            val dataFileText = """{"format":"jubudu-data","version":1,"createdAt":5,"accounts":[],"transactions":[],"reminders":[],"pins":[]}"""
+            val dataFileText =
+                """{"format":"jubudu-data","version":1,"createdAt":5,"accounts":[],"transactions":[],"reminders":[],"pins":[]}"""
             assertThat(BackupFileDetector.detect { dataFileText.byteInputStream() }).isEqualTo(BackupFileKind.DATA)
             val env = Env("datajson")
             env.db.messageDao().insert(
-                MessageEntity(threadId = 1L, sender = number(5), normalizedSender = "n5", body = "kept", timestamp = 1_700_000_005_000L, category = Category.PERSONAL),
+                MessageEntity(
+                    threadId = 1L,
+                    sender = number(5),
+                    normalizedSender = "n5",
+                    body = "kept",
+                    timestamp = 1_700_000_005_000L,
+                    category = Category.PERSONAL,
+                ),
             )
             val before = env.db.messageDao().getAll()
 
@@ -525,15 +592,41 @@ class RestoreReviewFixesTest {
             val src = Env("edit-src")
             val msgId =
                 src.db.messageDao().insert(
-                    MessageEntity(threadId = 1L, sender = number(3), normalizedSender = "n3", body = "invented statement", timestamp = 1_700_000_003_000L, category = Category.PERSONAL),
+                    MessageEntity(
+                        threadId = 1L,
+                        sender = number(3),
+                        normalizedSender = "n3",
+                        body = "invented statement",
+                        timestamp = 1_700_000_003_000L,
+                        category = Category.PERSONAL,
+                    ),
                 )
-            src.db.accountDao().insert(AccountEntity(accountNumber = "1234", bankName = "Bank Example", type = AccountType.CREDIT_CARD, creditLimit = 5000.0, lastUpdated = now))
-            src.db.transactionDao().insert(
-                TransactionEntity(amount = 50.0, type = TransactionType.DEBIT, accountNumber = "1234", bankName = "Bank Example", timestamp = 1_700_000_003_000L, rawSmsId = msgId, note = "my note"),
+            src.db.accountDao().insert(
+                AccountEntity(
+                    accountNumber = "1234",
+                    bankName = "Bank Example",
+                    type = AccountType.CREDIT_CARD,
+                    creditLimit = 5000.0,
+                    lastUpdated = now,
+                ),
             )
-            src.db.reminderDao().insert(ReminderEntity(type = ReminderType.OTHER, dueDate = now, rawSmsId = msgId, createdAt = now, dismissedAt = now))
+            src.db.transactionDao().insert(
+                TransactionEntity(
+                    amount = 50.0,
+                    type = TransactionType.DEBIT,
+                    accountNumber = "1234",
+                    bankName = "Bank Example",
+                    timestamp = 1_700_000_003_000L,
+                    rawSmsId = msgId,
+                    note = "my note",
+                ),
+            )
+            src.db.reminderDao().insert(
+                ReminderEntity(type = ReminderType.OTHER, dueDate = now, rawSmsId = msgId, createdAt = now, dismissedAt = now),
+            )
             src.db.ruleDao().insert(
-                app.jubudu.data.db.RuleEntity("user-1", "Mine", 5, "{}", "{}", true, RuleSources.USER, now),
+                app.jubudu.data.db
+                    .RuleEntity("user-1", "Mine", 5, "{}", "{}", true, RuleSources.USER, now),
             )
             val out = ByteArrayOutputStream()
             BackupDataFile(src.db, json).write(out, now)
