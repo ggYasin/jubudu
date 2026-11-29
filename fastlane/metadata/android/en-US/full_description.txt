@@ -4,7 +4,7 @@ Jubudu is an offline SMS app for Android, in early development. It is based on C
 <li>Sends and receives SMS and MMS as the default SMS app.</li>
 <li>Sorts messages into categories with readable, regex-based rules.</li>
 <li>Shows verification codes in notifications so they can be copied.</li>
-<li>Collects transactions from supported bank messages into a finance view.</li>
+<li>Collects transactions from supported (currently Indian) bank messages into a finance view.</li>
 <li>Backs up and restores messages and settings to local files.</li>
 <li>Requests no INTERNET permission. Picture messages go through the Android system's MMS service over the carrier network.</li>
 </ul>
