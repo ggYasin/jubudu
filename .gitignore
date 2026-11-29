@@ -37,3 +37,4 @@ adb_findings.txt
 device_corpus.jsonl
 
 !/testdata/persian/corpus.jsonl
+!/testdata/persian/codes/fixtures.jsonl
