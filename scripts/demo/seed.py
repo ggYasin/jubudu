@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed the ClearSMS demo corpus into an Android EMULATOR.
+"""Seed the Jubudu demo corpus into an Android EMULATOR.
 
 Replays scripts/demo/messages.jsonl into a running emulator, two ways:
 
@@ -18,7 +18,7 @@ against a real phone must be impossible, even deliberately.
 
 Idempotence: the SMS provider has no unique key, so re-running duplicates
 every row. For a clean slate use `--wipe --yes-i-know`, which clears the app
-(pm clear app.clearsms) and deletes all provider SMS rows first.
+(pm clear app.jubudu) and deletes all provider SMS rows first.
 
 Requires only python3 and adb. No other dependencies.
 """
@@ -31,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-APP_PACKAGE = "app.clearsms"
+APP_PACKAGE = "app.jubudu"
 DEFAULT_CORPUS = Path(__file__).resolve().parent / "messages.jsonl"
 
 

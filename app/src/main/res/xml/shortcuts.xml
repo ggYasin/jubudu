@@ -39,12 +39,12 @@
         <intent
             android:action="android.intent.action.SENDTO"
             android:data="smsto:"
-            android:targetPackage="app.clearsms"
-            android:targetClass="app.clearsms.MainActivity" />
+            android:targetPackage="app.jubudu"
+            android:targetClass="app.jubudu.MainActivity" />
     </shortcut>
-    <share-target android:targetClass="app.clearsms.MainActivity">
+    <share-target android:targetClass="app.jubudu.MainActivity">
         <data android:mimeType="text/plain" />
         <data android:mimeType="image/*" />
-        <category android:name="app.clearsms.category.CONVERSATION_SHARE_TARGET" />
+        <category android:name="app.jubudu.category.CONVERSATION_SHARE_TARGET" />
     </share-target>
 </shortcuts>

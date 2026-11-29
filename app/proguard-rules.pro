@@ -1,4 +1,4 @@
-# R8 rules for Clear SMS.
+# R8 rules for Jubudu.
 #
 # Room, Hilt, WorkManager, Compose, DataStore and Coil all ship consumer
 # proguard rules inside their artifacts, so they need nothing here. The rules
@@ -11,12 +11,12 @@
 -dontnote kotlinx.serialization.**
 
 # Keep generated serializer classes for the app's @Serializable models.
--keep,includedescriptorclasses class app.clearsms.**$$serializer { *; }
+-keep,includedescriptorclasses class app.jubudu.**$$serializer { *; }
 # serializer() lookups go through the Companion object.
--keepclassmembers class app.clearsms.** {
+-keepclassmembers class app.jubudu.** {
     *** Companion;
 }
--keepclasseswithmembers class app.clearsms.** {
+-keepclasseswithmembers class app.jubudu.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

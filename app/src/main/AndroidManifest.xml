@@ -68,12 +68,12 @@
          user-initiated exports only. With backup disabled no
          dataExtractionRules / fullBackupContent config is needed. -->
     <application
-        android:name=".ClearSmsApplication"
+        android:name=".JubuduApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ClearSms">
+        android:theme="@style/Theme.Jubudu">
 
         <!-- Default SMS app requirement #1: an activity handling SEND/SENDTO
              for sms/smsto/mms/mmsto schemes. -->
@@ -118,7 +118,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="clearsms" />
+                <data android:scheme="jubudu" />
             </intent-filter>
             <!-- Inbound share target: text OR a single image shared from
                  ANY app lands in the new-conversation screen - text
@@ -282,7 +282,7 @@
             android:exported="false" />
 
         <!-- WorkManager: on-demand initialization. The default initializer is
-             removed because ClearSmsApplication implements Configuration.Provider
+             removed because JubuduApplication implements Configuration.Provider
              (HiltWorkerFactory). -->
         <provider
             android:name="androidx.startup.InitializationProvider"

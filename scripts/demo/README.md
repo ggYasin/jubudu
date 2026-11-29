@@ -1,7 +1,7 @@
 # Demo corpus & emulator seeding
 
 A fully **synthetic** SMS corpus (`messages.jsonl`, 84 messages) that
-exercises nearly every ClearSMS feature, plus a seeding tool (`seed.py`)
+exercises nearly every Jubudu feature, plus a seeding tool (`seed.py`)
 that replays it into an Android emulator. No message here belongs to a real
 person; every name, account tail, PNR, amount and OTP is invented.
 
@@ -24,7 +24,7 @@ person; every name, account tail, PNR, amount and OTP is invented.
 - A running Android **emulator** (a non-Google-API image, so `adb root`
   works; the corpus was built on `emulator-5554`).
 - `adb` on your PATH, `python3` (no other dependencies).
-- ClearSMS installed on the emulator and granted the **default SMS app**
+- Jubudu installed on the emulator and granted the **default SMS app**
   role (needed for it to receive, categorize and notify).
 
 ## Happy path (two commands)
