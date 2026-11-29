@@ -19,10 +19,10 @@ if [ -d app/src/androidTest ]; then
   mkdir -p build/emulator
   adb logcat -c || true # can fail right after boot on older images
   status=0
-  # On other API levels (manual or nightly runs) only the regex facts and the pack pattern tests run.
+  # On other API levels (manual or nightly runs) only the regex facts, the pack pattern tests and the code extractor fixtures run.
   only=()
   if [ "${EMULATOR_API_LEVEL:-34}" != "34" ]; then
-    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest,app.jubudu.domain.iranrules.PackPatternsAndroidTest)
+    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest,app.jubudu.domain.iranrules.PackPatternsAndroidTest,app.jubudu.domain.iranrules.IranCodeExtractorAndroidTest)
   fi
   ./gradlew connectedDebugAndroidTest "${only[@]}" || status=$?
   adb logcat -d -s JubuduFacts:I > build/emulator/facts-logcat.txt || true
