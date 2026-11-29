@@ -9,7 +9,6 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.id
-import app.jubudu.diagnostics.DiagField.Companion.label
 import app.jubudu.domain.delivery.CodeNotificationStyle
 import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.CodeArrivalMode
@@ -138,6 +137,6 @@ class DefaultCodeEffects(
     }
 
     override fun requestPopup(message: MessageEntity) {
-        Diag.d("Router", "popup requested (overlay not available yet)", id("message", message.id), label("fallback", "heads-up"))
+        Diag.d("Router", "popup requested (overlay not available yet)", id("message", message.id))
     }
 }
