@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +69,7 @@ fun RulesScreen(
     onCreateRule: () -> Unit,
     onEditRule: (String) -> Unit,
     onDuplicateRule: (String) -> Unit,
+    onOpenSpamChoices: () -> Unit,
     viewModel: RulesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -131,6 +133,11 @@ fun RulesScreen(
                     )
                 },
                 actions = {
+                    TooltipIconButton(
+                        label = stringResource(R.string.verdict_open_inventory),
+                        onClick = onOpenSpamChoices,
+                        icon = Icons.Outlined.Report,
+                    )
                     TooltipIconButton(
                         label = stringResource(R.string.rules_import),
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },

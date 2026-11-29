@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.SubCategory
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -213,6 +214,10 @@ interface MessageDao {
 
     @Query("SELECT id FROM messages WHERE threadId = :threadId AND deletedAt IS NULL")
     suspend fun messageIdsInThread(threadId: Long): List<Long>
+
+    /** Received (not the owner's own sent) live messages: what a conversation-level verdict applies to. */
+    @Query("SELECT id FROM messages WHERE threadId = :threadId AND deletedAt IS NULL AND isOutgoing = 0")
+    suspend fun receivedMessageIdsInThread(threadId: Long): List<Long>
 
     /**
      * How many messages in the thread sort BEFORE [messageId] - its exact
@@ -906,6 +911,32 @@ interface MessageDao {
     @Update
     suspend fun update(message: MessageEntity)
 
+    @Query("UPDATE messages SET matchedRuleId = :matchedRuleId WHERE id = :id")
+    suspend fun setMatchedRuleId(
+        id: Long,
+        matchedRuleId: String?,
+    )
+
+    /** Writes ONLY the classification columns (a manual choice must not revert any other column). */
+    @Query(
+        """
+        UPDATE messages SET category = :category, subCategory = :subCategory, extractedOtp = :extractedOtp,
+            matchedRuleId = :matchedRuleId, extractedDataJson = :extractedDataJson,
+            userCategory = :userCategory, userCategoryAt = :userCategoryAt
+        WHERE id = :id
+        """,
+    )
+    suspend fun updateClassification(
+        id: Long,
+        category: Category,
+        subCategory: SubCategory?,
+        extractedOtp: String?,
+        matchedRuleId: String?,
+        extractedDataJson: String?,
+        userCategory: Category?,
+        userCategoryAt: Long?,
+    )
+
     @Query("UPDATE messages SET mmsStatus = :status WHERE id = :id")
     suspend fun setMmsStatus(
         id: Long,
@@ -1042,6 +1073,20 @@ interface MessageDao {
 
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>
+
+    /** Candidates for re-attaching a backed-up choice: same sender key and timestamp (body hash is checked by the caller). */
+    @Query("SELECT * FROM messages WHERE normalizedSender = :senderKey AND timestamp = :timestamp AND deletedAt IS NULL")
+    suspend fun verdictCandidates(
+        senderKey: String,
+        timestamp: Long,
+    ): List<MessageEntity>
+
+    /** Messages carrying a manual "Spam" / "Not spam" choice (live rows), newest first. */
+    @Query("SELECT * FROM messages WHERE userCategory IS NOT NULL AND deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
+    fun observeWithUserCategory(): Flow<List<MessageEntity>>
+
+    @Query("SELECT * FROM messages WHERE userCategory IS NOT NULL AND deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
+    suspend fun withUserCategory(): List<MessageEntity>
 
     /**
      * Restores one bin row to the inbox. [systemSmsId] is the freshly

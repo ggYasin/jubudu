@@ -36,6 +36,8 @@ import androidx.compose.material.icons.automirrored.outlined.Forward
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
@@ -118,6 +121,7 @@ import app.jubudu.ui.common.HighlightTiming
 import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.VerdictAction
 import app.jubudu.ui.common.calendarSwitchAction
 import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberDisplayLocale
@@ -391,6 +395,42 @@ fun ConversationScreen(
         }
     }
 
+    // Manual Spam / Not spam: say what happened (and what it does not cover) with an Undo.
+    LaunchedEffect(Unit) {
+        viewModel.verdictEventFlow.collect { event ->
+            val base =
+                when (event.action) {
+                    VerdictAction.SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.NOT_SPAM -> {
+                        resources.getQuantityString(R.plurals.verdict_applied_not_spam, event.count, event.count)
+                    }
+
+                    VerdictAction.CLEAR -> {
+                        resources.getQuantityString(R.plurals.verdict_cleared, event.count, event.count)
+                    }
+                }
+            val note =
+                if (event.action == VerdictAction.CLEAR) {
+                    ""
+                } else {
+                    buildString {
+                        if (event.action == VerdictAction.NOT_SPAM) append(" " + resources.getString(R.string.verdict_snack_not_spam_note))
+                        if (event.conversationLevel) append(" " + resources.getString(R.string.verdict_snack_conversation_note))
+                    }
+                }
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = base + note,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoVerdict(event)
+        }
+    }
+
     // A message id arriving via navigation (search result, Alerts/Finance
     // card or notification tap) is scrolled to and briefly highlighted. The
     // state machine keeps waiting across page loads until the target is in
@@ -484,6 +524,13 @@ fun ConversationScreen(
                         }
                     },
                     onSelectAll = viewModel::selectAll,
+                    onMarkSpam = viewModel::markSelectedSpam,
+                    onNotSpam = viewModel::markSelectedNotSpam,
+                    onClearChoice = viewModel::clearSelectedChoice,
+                    hasChoice =
+                        items.itemSnapshotList.items.any {
+                            it.id in selection.selected && it.message?.userCategory != null
+                        },
                     onCopyOtp = copyOtp,
                     onShowDetails = {
                         detailsMessage = singleSelected?.message
@@ -1068,6 +1115,10 @@ private fun ConversationSelectionBar(
     onForward: () -> Unit,
     onShare: () -> Unit,
     onSelectAll: () -> Unit,
+    onMarkSpam: () -> Unit,
+    onNotSpam: () -> Unit,
+    onClearChoice: () -> Unit,
+    hasChoice: Boolean,
     onCopyOtp: (String) -> Unit,
     onShowDetails: () -> Unit,
     onCreateRule: (body: String) -> Unit,
@@ -1211,6 +1262,33 @@ private fun ConversationSelectionBar(
                         onClick = {
                             menuOpen = false
                             spec.onClick()
+                        },
+                    )
+                }
+                // Manual verdicts: fixed entries, outside the configurable action order.
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_mark_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMarkSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_not_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onNotSpam()
+                    },
+                )
+                if (hasChoice) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.verdict_clear_choice)) },
+                        leadingIcon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onClearChoice()
                         },
                     )
                 }

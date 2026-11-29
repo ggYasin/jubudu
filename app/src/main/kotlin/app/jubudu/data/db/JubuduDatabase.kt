@@ -30,8 +30,10 @@ import java.time.ZoneId
         DraftEntity::class,
         ThreadPinEntity::class,
         AttachmentEntity::class,
+        RuleOverlayEntity::class,
+        FamilySwitchEntity::class,
     ],
-    version = 25,
+    version = 26,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -159,6 +161,10 @@ import java.time.ZoneId
         // searchBody, plus the (still unused) provider_tombstones table. The spec re-keys threads (Iran phone keys), fills searchBody
         // and rebuilds both FTS indexes - see [PersianSearchMigration].
         AutoMigration(from = 24, to = 25, spec = PersianSearchMigration::class),
+        // v25 -> v26: Iranian pack overlay - adds the rule_overlay table (user edits of pack
+        // phrases, keyed by family and phrase id) and the family_switch table (per-family
+        // enabled flag and outcome override). Pure additions; nothing is edited yet.
+        AutoMigration(from = 25, to = 26),
     ],
 )
 @TypeConverters(Converters::class)
@@ -182,6 +188,8 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun providerTombstoneDao(): ProviderTombstoneDao
 
     abstract fun restoreDao(): RestoreDao
+
+    abstract fun iranOverlayDao(): IranOverlayDao
 
     /**
      * The auto migration creates the empty `messages_fts` virtual table;

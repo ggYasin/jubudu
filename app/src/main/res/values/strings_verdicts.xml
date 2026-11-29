@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verdict_mark_spam">Mark as spam</string>
+    <string name="verdict_not_spam">Not spam</string>
+    <string name="verdict_clear_choice">Clear my choice</string>
+    <string name="verdict_marker_spam">Marked as spam by you</string>
+    <string name="verdict_marker_not_spam">Marked as not spam by you</string>
+    <string name="verdict_inventory_title">Spam choices</string>
+    <string name="verdict_tab_marked_spam">Marked spam, no rule matched</string>
+    <string name="verdict_tab_marked_not_spam">Marked not spam, a spam rule matched</string>
+    <string name="verdict_empty_spam">No message of yours is marked as spam without a rule matching it.</string>
+    <string name="verdict_empty_not_spam">No message of yours is marked as not spam while a spam rule matches it.</string>
+    <string name="verdict_matched_rule">Rule: %1$s (%2$s)</string>
+    <string name="verdict_select_all">Select all</string>
+    <string name="verdict_copy">Copy</string>
+    <string name="verdict_export_text">Export as text</string>
+    <string name="verdict_export_json">Export as JSON</string>
+    <string name="verdict_share">Share</string>
+    <string name="verdict_option_rules">Include my current rules</string>
+    <string name="verdict_option_mask">Mask digits</string>
+    <string name="verdict_copied">Copied</string>
+    <string name="verdict_open_inventory">Spam choices</string>
+    <plurals name="verdict_applied_spam">
+        <item quantity="one">Marked %d message as spam.</item>
+        <item quantity="other">Marked %d messages as spam.</item>
+    </plurals>
+    <plurals name="verdict_applied_not_spam">
+        <item quantity="one">Marked %d message as not spam.</item>
+        <item quantity="other">Marked %d messages as not spam.</item>
+    </plurals>
+    <plurals name="verdict_cleared">
+        <item quantity="one">Choice cleared on %d message.</item>
+        <item quantity="other">Choice cleared on %d messages.</item>
+    </plurals>
+    <string name="verdict_snack_conversation_note">This covers the messages already here, not new ones: those are still sorted by your rules.</string>
+    <string name="verdict_snack_not_spam_note">Spam rules no longer apply to them; they sort into the other categories.</string>
+    <string name="verdict_restore_result">%1$d of %2$d spam choices re-attached. Restore again after your messages are imported to attach the rest.</string>
+    <string name="verdict_confirm_title">Share real message text?</string>
+    <plurals name="verdict_confirm_body">
+        <item quantity="one">This contains the full text of %d message, including any codes and numbers, and leaves the app.</item>
+        <item quantity="other">This contains the full text of %d messages, including any codes and numbers, and leaves the app.</item>
+    </plurals>
+    <string name="verdict_confirm_go">Continue</string>
+    <string name="verdict_cancel">Cancel</string>
+    <string name="verdict_more">More</string>
+    <string name="verdict_exported">Exported</string>
+    <string name="verdict_export_failed">Could not write the file</string>
+</resources>

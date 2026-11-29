@@ -44,6 +44,13 @@ class MessageCategorizer(
          * for contexts without a message timestamp (rule-wizard previews).
          */
         anchor: LocalDate = LocalDate.now(),
+        /**
+         * "Not spam" mode: what the message would be if no spam rule, no spam
+         * directory entry and no scam heuristic existed (rules whose category is
+         * spam are skipped, the scam stage is off, a contact is Personal). Used
+         * to pick the category stored for a manual "Not spam" choice.
+         */
+        ignoreSpam: Boolean = false,
     ): CategorizationResult {
         // Regex engines only ever see a bounded prefix of the body: a
         // concatenated multipart SMS can be tens of thousands of characters,
@@ -60,7 +67,7 @@ class MessageCategorizer(
                 sender,
                 evalBody,
                 anchor,
-                rawCategorize(sender, capped, evalBody, userRules, builtinRules, anchor),
+                rawCategorize(sender, capped, evalBody, userRules, builtinRules, anchor, ignoreSpam),
             ),
         )
     }
@@ -85,19 +92,22 @@ class MessageCategorizer(
         userRules: List<RuleDefinition>,
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
+        ignoreSpam: Boolean,
     ): CategorizationResult {
-        ruleEngine.evaluate(userRules, sender, ruleBody, anchor)?.let { return it }
-        ruleEngine.evaluate(builtinRules, sender, ruleBody, anchor)?.let { return it }
+        val users = if (ignoreSpam) userRules.filterNot(::isSpamRule) else userRules
+        val builtins = if (ignoreSpam) builtinRules.filterNot(::isSpamRule) else builtinRules
+        ruleEngine.evaluate(users, sender, ruleBody, anchor)?.let { return it }
+        ruleEngine.evaluate(builtins, sender, ruleBody, anchor)?.let { return it }
 
-        senderIdLookup.lookup(sender)?.let { info ->
+        senderIdLookup.lookup(sender)?.takeUnless { ignoreSpam && it.category == Category.SPAM }?.let { info ->
             return CategorizationResult(
                 category = info.category,
-                subCategory = contentSubCategory(sender, evalBody, anchor),
+                subCategory = contentSubCategory(sender, evalBody, anchor)?.takeUnless { ignoreSpam && it == SubCategory.SCAM },
                 matchedRuleId = STAGE_DIRECTORY,
             )
         }
 
-        contentFallback(sender, evalBody, anchor)?.let { return it }
+        contentFallback(sender, evalBody, anchor, ignoreSpam)?.let { return it }
 
         if (contactLookup.isContact(sender)) {
             return CategorizationResult(category = Category.PERSONAL, matchedRuleId = STAGE_CONTACT)
@@ -278,6 +288,7 @@ class MessageCategorizer(
         sender: String,
         body: String,
         anchor: LocalDate,
+        ignoreSpam: Boolean = false,
     ): CategorizationResult? {
         otpParser.parse(body)?.let { otp ->
             return CategorizationResult(
@@ -316,7 +327,7 @@ class MessageCategorizer(
         // A sender no rule or directory entry knows, with a body the
         // heuristic detector calls a scam: junk, filed under SPAM and
         // FLAGGED, so it gets the Spam pill AND the warning treatment.
-        if (scamDetector.isScam(body)) {
+        if (!ignoreSpam && scamDetector.isScam(body)) {
             return CategorizationResult(
                 category = Category.SPAM,
                 subCategory = SubCategory.SCAM,
@@ -325,6 +336,8 @@ class MessageCategorizer(
         }
         return null
     }
+
+    private fun isSpamRule(rule: RuleDefinition): Boolean = RuleEngine.categoryOf(rule.action.category) == Category.SPAM
 
     /** Sub-category refinement for directory-matched senders. */
     private fun contentSubCategory(

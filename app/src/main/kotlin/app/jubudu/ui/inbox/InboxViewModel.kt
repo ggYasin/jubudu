@@ -32,6 +32,9 @@ import app.jubudu.notification.MutedSenderGate
 import app.jubudu.sms.ContactsSource
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.VerdictAction
+import app.jubudu.ui.common.VerdictUiEvent
+import app.jubudu.ui.common.applyVerdictWithUndo
 import app.jubudu.ui.common.displayLocaleChanges
 import app.jubudu.ui.components.BrandGlyph
 import app.jubudu.ui.components.SelectionState
@@ -266,6 +269,9 @@ class InboxViewModel
         /** One-shot undo snackbar requests (delete/archive just staged). */
         private val undoEvents = Channel<UndoUiEvent>(Channel.BUFFERED)
         val undoEventFlow: Flow<UndoUiEvent> = undoEvents.receiveAsFlow()
+
+        private val verdictEvents = Channel<VerdictUiEvent>(Channel.BUFFERED)
+        val verdictEventFlow: Flow<VerdictUiEvent> = verdictEvents.receiveAsFlow()
 
         /** One-shot mute/unmute confirmations (the change must be visible, not just silent). */
         private val muteEvents = Channel<MuteUiEvent>(Channel.BUFFERED)
@@ -681,6 +687,27 @@ class InboxViewModel
                 val count = undoManager.stageDeleteThreads(ids)
                 if (count > 0) undoEvents.send(UndoUiEvent.Deleted(count))
             }
+        }
+
+        /** Manual verdict on EVERY received message of the selected conversations (those already here). */
+        fun markSelectedSpam() = applyVerdict(VerdictAction.SPAM)
+
+        fun markSelectedNotSpam() = applyVerdict(VerdictAction.NOT_SPAM)
+
+        fun clearSelectedChoice() = applyVerdict(VerdictAction.CLEAR)
+
+        private fun applyVerdict(action: VerdictAction) {
+            val threads = selectionState.value.selected.toList()
+            exitSelection()
+            viewModelScope.launch(ioDispatcher) {
+                val ids = messageRepository.messageIdsInThreads(threads)
+                messageRepository.applyVerdictWithUndo(ids, action, conversationLevel = true)?.let { verdictEvents.send(it) }
+            }
+        }
+
+        /** Undo of the last manual choice (snackbar action). */
+        fun undoVerdict(event: VerdictUiEvent) {
+            viewModelScope.launch(ioDispatcher) { messageRepository.restoreVerdicts(event.previous) }
         }
 
         fun archiveSelected() {

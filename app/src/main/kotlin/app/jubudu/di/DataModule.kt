@@ -8,8 +8,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import app.jubudu.BuildConfig
 import app.jubudu.data.backup.BackupManager
+import app.jubudu.data.backup.RoomIranOverlayBackupStore
 import app.jubudu.data.backup.RoomUserRuleStore
 import app.jubudu.data.backup.SettingsBackupManager
+import app.jubudu.data.backup.VerdictBackupStore
+import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.AccountDao
 import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.BackfillMessageDirections
@@ -20,6 +23,8 @@ import app.jubudu.data.db.RekeyThreads
 import app.jubudu.data.db.ReminderDao
 import app.jubudu.data.db.RuleDao
 import app.jubudu.data.db.TransactionDao
+import app.jubudu.data.iranrules.IranOverlayRepository
+import app.jubudu.data.iranrules.IranPackLoader
 import app.jubudu.data.prefs.DeviceCurrency
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.prefs.SettingsRepositoryImpl
@@ -392,6 +397,9 @@ object DataModule {
         json: Json,
         database: JubuduDatabase,
         rulesRevision: RulesRevision,
+        iranOverlay: IranOverlayRepository,
+        iranPackLoader: dagger.Lazy<IranPackLoader>,
+        messageRepository: MessageRepository,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -399,6 +407,13 @@ object DataModule {
             BuildConfig.VERSION_NAME,
             RoomUserRuleStore(database, rulesRevision),
             RuleImporter(json),
+            verdicts =
+                object : VerdictBackupStore {
+                    override suspend fun records() = messageRepository.verdictRecords()
+
+                    override suspend fun attach(records: List<VerdictRecord>) = messageRepository.attachVerdicts(records)
+                },
+            iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
         )
 
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */

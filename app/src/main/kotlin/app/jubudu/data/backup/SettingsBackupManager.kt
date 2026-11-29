@@ -36,6 +36,12 @@ data class SettingsRestoreResult(
     val skipped: Int,
     /** User rules added or updated from the file's rules section (0 for a rules-less file). */
     val rules: Int = 0,
+    /** Iranian pack overlay rows and family switches restored (0 for a file without the section). */
+    val iranOverlay: Int = 0,
+    /** Manual Spam / Not spam choices re-attached to messages present now (0 when none or no messages yet). */
+    val verdicts: Int = 0,
+    /** Choices the file carried; [verdicts] of them found their message (the rest: messages not here yet). */
+    val verdictsInFile: Int = 0,
 )
 
 /**
@@ -250,6 +256,10 @@ internal object SettingsBackupCatalog {
      *   dialog, so a restored file must never be able to switch it off
      *   silently (and a stricter file must not change it either: the
      *   choice belongs to this device).
+     *
+     * Not listed because it is not a SettingsRepository preference: `iran_pack_fingerprint_sorted` (the pack fingerprint the
+     * messages were last sorted under, written by the Iranian pack loader). It is device/version state like
+     * `last_sorted_version_code`; the catalog does not carry it, so a restore skips it.
      */
     val excludedKeys: Set<String> =
         setOf(
@@ -294,6 +304,10 @@ class SettingsBackupManager(
     private val appVersion: String,
     private val userRules: UserRuleStore,
     private val ruleImporter: RuleImporter,
+    /** Carries the manual Spam / Not spam choices; null leaves them out of the document. */
+    private val verdicts: VerdictBackupStore? = null,
+    /** The Iranian pack overlay (rules-port-spec 5.3); null where the pack is not wired (tests). */
+    private val iranOverlay: IranOverlayBackupStore? = null,
 ) {
     /**
      * Serializes every set, non-excluded preference and every user rule to
@@ -331,6 +345,9 @@ class SettingsBackupManager(
                 put("settings", settings)
                 put("rules", json.encodeToJsonElement(RuleDocument.serializer(), rulesDocument))
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
+                iranOverlay?.let { put("iranOverlay", json.encodeToJsonElement(IranOverlayBackup.serializer(), it.export())) }
+                // Choices re-attach after a restore by (sender key, timestamp, body hash).
+                verdicts?.let { store -> put("verdicts", JsonArray(store.records().map { it.toJson() })) }
             }
         json.encodeToStream(JsonObject.serializer(), document, output)
     }
@@ -415,13 +432,40 @@ class SettingsBackupManager(
                 }
             }
 
+        // The overlay section is validated before any write too; a malformed one fails the whole restore.
+        val overlayParsed = parseOverlaySection(document["iranOverlay"])
+
         if (rows.isNotEmpty()) {
             userRules.upsertUserRules(rows)
         }
+        val overlayRestore =
+            if (overlayParsed != null && iranOverlay != null) iranOverlay.restore(overlayParsed.backup) else IranOverlayRestore(0, 0)
+        skipped += (overlayParsed?.skipped ?: 0) + overlayRestore.skipped
         if (writes.isNotEmpty()) {
             dataStore.edit { prefs -> writes.forEach { it(prefs) } }
         }
-        return SettingsRestoreResult(applied = writes.size, skipped = skipped, rules = rows.size)
+        // Restoring the settings AFTER the messages re-attaches the choices; before them, nothing
+        // matches yet and a second restore of the same file does it (idempotent).
+        val records = VerdictRecord.listFromJson(document["verdicts"])
+        val reattached = verdicts?.attach(records) ?: 0
+        return SettingsRestoreResult(
+            applied = writes.size,
+            skipped = skipped,
+            rules = rows.size,
+            iranOverlay = overlayRestore.applied,
+            verdicts = reattached,
+            verdictsInFile = if (verdicts == null) 0 else records.size,
+        )
+    }
+
+    /** Null for a file without the section; bad rows are skipped and counted, only a non-object section fails the restore. */
+    private fun parseOverlaySection(element: JsonElement?): IranOverlayBackup.Companion.Parsed? {
+        if (element == null || element is JsonNull) return null
+        return try {
+            IranOverlayBackup.parse(json, element)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("Settings backup has an invalid Iranian rules section: ${e.message}", e)
+        }
     }
 
     /**
