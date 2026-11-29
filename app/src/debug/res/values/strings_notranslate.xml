@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a distinct label, so a test build is never mistaken
+     for the release app installed next to it. -->
+<resources>
+    <string name="app_name" translatable="false">Jubudu test</string>
+</resources>

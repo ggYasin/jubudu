@@ -37,6 +37,7 @@ class NoTranslateStringsConventionTest {
     fun `the product name and every url_ string live only in strings_notranslate`() {
         val noTranslate = entries(DefaultStrings.file("strings_notranslate.xml")).keys
         assertThat(noTranslate).contains("app_name")
+        assertThat(values(DefaultStrings.file("strings_notranslate.xml"))["app_name"]).isEqualTo("Jubudu")
         assertThat(noTranslate.filter { it.startsWith("url_") }).isNotEmpty()
 
         for (fileName in translatedFiles) {

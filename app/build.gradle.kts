@@ -30,8 +30,8 @@ android {
         applicationId = "app.jubudu"
         minSdk = 23
         targetSdk = 35
-        versionCode = 76
-        versionName = "0.26.0"
+        versionCode = 1
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,6 +48,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to a release build, with its own label and
+            // shortcuts (see src/debug/res).
+            applicationIdSuffix = ".debug"
+        }
         release {
             // Signed only when all four SIGNING_* environment variables are set
             // (see the top of this file); otherwise the release APK is unsigned.
