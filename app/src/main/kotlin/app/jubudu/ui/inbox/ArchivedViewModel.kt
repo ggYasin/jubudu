@@ -9,6 +9,7 @@ import app.jubudu.data.repository.MessageRepository
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.sms.ContactsSource
 import app.jubudu.ui.common.RelativeTime
@@ -77,10 +78,10 @@ class ArchivedViewModel
                 context.displayLocaleChanges().runningFold(0) { n, _ -> n + 1 },
                 settings.recycleBinEnabled,
                 // ...as does a 12/24-hour change (#158): the labels carry it.
-                settings.timeFormat,
-            ) { messages, richAvatars, _, recycleBin, timeFormat ->
+                combine(settings.timeFormat, settings.calendarStyle, ::Pair),
+            ) { messages, richAvatars, _, recycleBin, (timeFormat, calendar) ->
                 ArchivedUiState(
-                    items = messages.map { it.toInboxItem(timeFormat) },
+                    items = messages.map { it.toInboxItem(timeFormat, calendar) },
                     richAvatars = richAvatars,
                     recycleBinEnabled = recycleBin,
                     loaded = true,
@@ -146,7 +147,10 @@ class ArchivedViewModel
 
         // endregion
 
-        private fun MessageEntity.toInboxItem(timeFormat: TimeFormat): InboxItem {
+        private fun MessageEntity.toInboxItem(
+            timeFormat: TimeFormat,
+            calendar: CalendarStyle,
+        ): InboxItem {
             val display =
                 displayCache.getOrPut(sender) {
                     resolveSenderDisplay(
@@ -159,7 +163,7 @@ class ArchivedViewModel
                 message = this,
                 display = display,
                 glyph = brandGlyphFor(subCategory, display.name),
-                timeLabel = RelativeTime.format(timestamp, RelativeTime.Strings.from(context, timeFormat)),
+                timeLabel = RelativeTime.format(timestamp, RelativeTime.Strings.from(context, timeFormat, calendar)),
             )
         }
     }

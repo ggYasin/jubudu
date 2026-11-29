@@ -6,6 +6,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.BuildConfig
 import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
@@ -221,6 +223,17 @@ object DataModule {
         val deviceCurrency = DeviceCurrency.detect(context)
         val override = settingsRepository.financeCurrency.stateIn(appScope, SharingStarted.Eagerly, null)
         return TransactionParser { CurrencyContext(deviceCurrency = deviceCurrency, override = override.value) }
+    }
+
+    /** Warm-cache calendar choice for notification text (F13): never a DataStore read per message. */
+    @Provides
+    @Singleton
+    fun provideCalendarStyleProvider(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CalendarStyleProvider {
+        val state = settingsRepository.calendarStyle.stateIn(appScope, SharingStarted.Eagerly, CalendarStyle())
+        return CalendarStyleProvider { state.value }
     }
 
     @Provides

@@ -114,10 +114,12 @@ import app.jubudu.notification.OtpClipboard
 import app.jubudu.sms.SimInfo
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.HighlightTiming
+import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
+import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.components.AmountKind
 import app.jubudu.ui.components.AmountText
@@ -167,6 +169,7 @@ fun ConversationScreen(
     val mmsAvailable by viewModel.mmsAvailableState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val dateTapEnabled by viewModel.dateTapEnabled.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -778,6 +781,8 @@ fun ConversationScreen(
                         onLongClick = { viewModel.longPressMessage(item.id, selectableText) },
                         onCopyOtp = copyOtp,
                         selectionActive = selection.active,
+                        dateTapEnabled = dateTapEnabled,
+                        onDateTap = viewModel::onDateTapped,
                     )
                 }
             }
@@ -1242,7 +1247,11 @@ private fun MessageBubble(
     attachments: List<AttachmentEntity> = emptyList(),
     onImageTap: (AttachmentEntity) -> Unit = {},
     onLinkClick: (BodyLink) -> Unit = {},
+    dateTapEnabled: Boolean = false,
+    onDateTap: () -> Unit = {},
 ) {
+    // The time label and metadata line flip the calendar on tap (F13); never in selection mode, where taps select.
+    val dateTap = dateTapEnabled && !selectionActive
     // In text-selection mode (issue #103) the screen hands the bubble the
     // field whose selection the bar's Copy reads; its presence IS the mode.
     val textSelecting = textSelectionField != null
@@ -1462,6 +1471,7 @@ private fun MessageBubble(
                                 text = item.timeLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = textColor.copy(alpha = 0.7f),
+                                modifier = Modifier.calendarSwitchTap(dateTap, onDateTap),
                             )
                             BubbleSimIcon(
                                 sim = BubbleSimIndicators.forItem(item, activeSims),
@@ -1484,7 +1494,7 @@ private fun MessageBubble(
                                     text =
                                         stringResource(
                                             R.string.conversation_scheduled_for,
-                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale),
+                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = LocalCalendarStyle.current),
                                         ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,
@@ -1562,7 +1572,7 @@ private fun MessageBubble(
             }
             AnimatedVisibility(visible = expanded) {
                 Column(horizontalAlignment = if (item.outgoing) Alignment.End else Alignment.Start) {
-                    MessageMetadataLine(item)
+                    MessageMetadataLine(item, dateTap, onDateTap)
                     if (DetailCardVisibility.shouldShow(item.details, showDetails)) {
                         ParsedDetailCard(details = item.details)
                     }
@@ -1641,11 +1651,18 @@ private fun TextSelectionBody(
  * incoming ones.
  */
 @Composable
-private fun MessageMetadataLine(item: ConversationItem) {
+private fun MessageMetadataLine(
+    item: ConversationItem,
+    dateTap: Boolean,
+    onDateTap: () -> Unit,
+) {
     val is24Hour = rememberIs24Hour()
     val locale = rememberDisplayLocale()
+    val calendar = LocalCalendarStyle.current
     val timestamp =
-        remember(item.id, locale, is24Hour) { MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale) }
+        remember(item.id, locale, is24Hour, calendar) {
+            MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale, calendar = calendar)
+        }
     val detail =
         if (item.outgoing) {
             stringResource(deliveryStatusLabelRes(item.deliveryStatus))
@@ -1658,7 +1675,7 @@ private fun MessageMetadataLine(item: ConversationItem) {
         text = listOfNotNull(timestamp, detail, item.simLabel).joinToString(" · "),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+        modifier = Modifier.calendarSwitchTap(dateTap, onDateTap).padding(top = 4.dp, start = 4.dp, end = 4.dp),
     )
 }
 

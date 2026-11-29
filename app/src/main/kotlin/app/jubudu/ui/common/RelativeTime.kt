@@ -7,11 +7,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.ConfigurationCompat
 import app.jubudu.R
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -37,6 +37,8 @@ object RelativeTime {
         val yesterday: String,
         val locale: Locale,
         val is24Hour: Boolean,
+        /** Calendar of the date forms (F13); relative words and weekdays are calendar-neutral. */
+        val calendar: CalendarStyle = CalendarStyle(),
     ) {
         companion object {
             /**
@@ -46,24 +48,19 @@ object RelativeTime {
             fun from(
                 context: Context,
                 timeFormat: TimeFormat,
+                calendar: CalendarStyle = CalendarStyle(),
             ): Strings =
                 Strings(
                     today = context.getString(R.string.date_today),
                     yesterday = context.getString(R.string.date_yesterday),
                     locale = displayLocale(context),
                     is24Hour = ClockFormat.is24Hour(context, timeFormat),
+                    calendar = calendar,
                 )
         }
     }
 
-    // Patterns only - the locale that renders them is applied per call via
-    // withLocale(), because a DateTimeFormatter freezes the locale it was
-    // created with and these are process-wide singletons. The clock itself
-    // lives in ClockFormat, with every other clock in the app.
-    private val dayFormat = DateTimeFormatter.ofPattern("EEE")
-    private val dateFormat = DateTimeFormatter.ofPattern("d MMM")
-    private val dateYearFormat = DateTimeFormatter.ofPattern("d MMM yyyy")
-    private val fullDateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy")
+    // No patterns here: clocks live in ClockFormat, calendar dates in AppCalendar.
 
     fun format(
         timestampMs: Long,
@@ -78,9 +75,9 @@ object RelativeTime {
         return when {
             thenDate == nowDate -> ClockFormat.clock(then, strings.is24Hour, locale)
             thenDate == nowDate.minusDays(1) -> strings.yesterday
-            thenDate.isAfter(nowDate.minusDays(7)) -> dayFormat.withLocale(locale).format(then)
-            thenDate.year == nowDate.year -> dateFormat.withLocale(locale).format(then)
-            else -> dateYearFormat.withLocale(locale).format(then)
+            thenDate.isAfter(nowDate.minusDays(7)) -> AppCalendar.weekday(then, locale)
+            AppCalendar.sameYear(thenDate, nowDate, strings.calendar) -> AppCalendar.dayMonth(thenDate, strings.calendar, locale)
+            else -> AppCalendar.dayMonthYear(thenDate, strings.calendar, locale)
         }
     }
 
@@ -96,7 +93,7 @@ object RelativeTime {
         return when (thenDate) {
             nowDate -> strings.today
             nowDate.minusDays(1) -> strings.yesterday
-            else -> fullDateFormat.withLocale(strings.locale).format(thenDate)
+            else -> AppCalendar.fullDate(thenDate, strings.calendar, strings.locale)
         }
     }
 
@@ -139,5 +136,6 @@ fun rememberRelativeTimeStrings(): RelativeTime.Strings {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val timeFormat = LocalTimeFormat.current
-    return remember(configuration, timeFormat) { RelativeTime.Strings.from(context, timeFormat) }
+    val calendar = LocalCalendarStyle.current
+    return remember(configuration, timeFormat, calendar) { RelativeTime.Strings.from(context, timeFormat, calendar) }
 }

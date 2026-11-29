@@ -7,8 +7,10 @@ import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.di.IoDispatcher
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.TransactionType
+import app.jubudu.ui.common.AppCalendar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -48,6 +51,8 @@ data class AccountDetailUiState(
     val bankName: String = "",
     val filter: TxFilter = TxFilter.ALL,
     val chart: List<MonthlyTotals> = emptyList(),
+    /** The calendar the chart and month groups were bucketed in (F13). */
+    val calendarStyle: CalendarStyle = CalendarStyle(),
     val groups: List<MonthGroup> = emptyList(),
     /** True while more transactions exist beyond the current page. */
     val hasMoreTransactions: Boolean = false,
@@ -99,8 +104,9 @@ class AccountDetailViewModel
                             financeRepository.observeTransactionsByAccount(accountNumber, bankName),
                             financeRepository.observeTransactionsByAccount(accountNumber, bankName, limit),
                             filter,
-                        ) { allTransactions, page, currentFilter ->
-                            buildState(allTransactions, page, currentFilter)
+                            settingsRepository.calendarStyle,
+                        ) { allTransactions, page, currentFilter, calendar ->
+                            buildState(allTransactions, page, currentFilter, calendar)
                         }
                     }.onEach { state ->
                         if (state.loadedCount >= txLimit.value || !state.hasMoreTransactions) loadingMore.value = false
@@ -129,6 +135,7 @@ class AccountDetailViewModel
             allTransactions: List<TransactionEntity>,
             page: List<TransactionEntity>,
             currentFilter: TxFilter,
+            calendar: CalendarStyle,
         ): AccountDetailUiState {
             val filtered =
                 when (currentFilter) {
@@ -140,9 +147,16 @@ class AccountDetailViewModel
                 accountNumber = accountNumber,
                 bankName = bankName,
                 filter = currentFilter,
-                chart = MonthlyAggregation.lastMonths(allTransactions, months = 6, endMonth = YearMonth.now()),
+                calendarStyle = calendar,
+                chart =
+                    MonthlyAggregation.lastMonths(
+                        allTransactions,
+                        months = 6,
+                        endMonth = AppCalendar.monthOf(LocalDate.now(), calendar),
+                        calendar = calendar,
+                    ),
                 groups =
-                    MonthlyAggregation.groupByMonth(filtered).map { (month, txs) ->
+                    MonthlyAggregation.groupByMonth(filtered, calendar = calendar).map { (month, txs) ->
                         // One currency per header - the account's dominant one;
                         // a foreign-currency spend on the card is listed in its
                         // own currency and counted, never added into the header.

@@ -27,6 +27,7 @@ import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.MessageSortOrder
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
 import app.jubudu.mms.DataSim
@@ -50,6 +51,7 @@ import app.jubudu.sms.SubscriptionSource
 import app.jubudu.ui.common.AttachmentError
 import app.jubudu.ui.common.ComposerAttachments
 import app.jubudu.ui.common.ComposerHandOffs
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.ScheduleTipGate
 import app.jubudu.ui.common.UndoUiEvent
@@ -309,6 +311,26 @@ class ConversationViewModel
         private val timeFormat: StateFlow<TimeFormat> =
             settings.timeFormat.stateIn(viewModelScope, SharingStarted.Eagerly, TimeFormat.SYSTEM)
 
+        /** The calendar for every date label (F13), as state for the same reason as [timeFormat]. */
+        private val calendarStyle: StateFlow<CalendarStyle> =
+            settings.calendarStyle.stateIn(viewModelScope, SharingStarted.Eagerly, CalendarStyle())
+
+        /** Whether tapping a message's time flips the calendar (F13, `date_tap_switches_calendar`). */
+        val dateTapEnabled: StateFlow<Boolean> =
+            settings.dateTapSwitchesCalendar.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+        /**
+         * A tap on a message's time: flips the GLOBAL calendar setting between Gregorian and Shamsi, when the
+         * tap switch is on. Every date in the app follows the setting; this conversation's labels re-map through
+         * the [calendarStyle] listener in `init`.
+         */
+        fun onDateTapped() {
+            viewModelScope.launch(ioDispatcher) {
+                if (!settings.dateTapSwitchesCalendar.first()) return@launch
+                settings.setCalendarSystem(AppCalendar.toggled(settings.calendarSystem.first()))
+            }
+        }
+
         /**
          * What the new-message composer handed over when it routed the user
          * into this existing conversation (issue #119): typed text, staged
@@ -420,7 +442,7 @@ class ConversationViewModel
             // switch or a time-format change re-maps the loaded pages in
             // place (see activePagingSource).
             viewModelScope.launch {
-                merge(appContext.displayLocaleChanges(), timeFormat.drop(1).map { })
+                merge(appContext.displayLocaleChanges(), timeFormat.drop(1).map { }, calendarStyle.drop(1).map { })
                     .collect { activePagingSource?.invalidate() }
             }
             // Prime the SIM chooser: remembered per-recipient choice, else
@@ -490,7 +512,7 @@ class ConversationViewModel
          * [activePagingSource]), so a bubble's label never outlives the
          * language it was formatted in.
          */
-        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(appContext, timeFormat.value)
+        private fun timeStrings(): RelativeTime.Strings = RelativeTime.Strings.from(appContext, timeFormat.value, calendarStyle.value)
 
         /**
          * The PagingSource the running pager loads from, so a language change

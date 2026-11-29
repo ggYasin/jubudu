@@ -27,3 +27,11 @@ data class CalendarStyle(
                 persianDigits = shamsiDigits == ShamsiDigits.PERSIAN,
             )
 }
+
+/**
+ * The current [CalendarStyle] as a synchronous read, for code on the receive path (notifications) that must never
+ * suspend on the DataStore. Backed by a warm cache (see `DataModule.provideCalendarStyleProvider`).
+ */
+fun interface CalendarStyleProvider {
+    fun current(): CalendarStyle
+}

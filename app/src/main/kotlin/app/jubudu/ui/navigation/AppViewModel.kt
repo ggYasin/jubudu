@@ -8,6 +8,7 @@ import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.ThemeMode
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.common.UiPrefs
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,8 @@ data class AppUiState(
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
     /** In-app multiplier for bubble text, on top of the system font scale (#157). */
     val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
+    /** Calendar of every date the app writes (F13). */
+    val calendarStyle: CalendarStyle = CalendarStyle(),
 )
 
 /**
@@ -41,6 +44,7 @@ data class AppUiState(
 private data class DisplayPrefs(
     val timeFormat: TimeFormat,
     val messageTextSize: MessageTextSize,
+    val calendarStyle: CalendarStyle,
 )
 
 @HiltViewModel
@@ -70,7 +74,11 @@ class AppViewModel
                 // clears the onboarding gate already carries the real flags -
                 // cold start can never flash a disabled tab.
                 state.copy(sections = sections)
-            }.combine(combine(settings.timeFormat, settings.messageTextSize, ::DisplayPrefs)) { state, display ->
-                state.copy(timeFormat = display.timeFormat, messageTextSize = display.messageTextSize)
+            }.combine(combine(settings.timeFormat, settings.messageTextSize, settings.calendarStyle, ::DisplayPrefs)) { state, display ->
+                state.copy(
+                    timeFormat = display.timeFormat,
+                    messageTextSize = display.messageTextSize,
+                    calendarStyle = display.calendarStyle,
+                )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
     }

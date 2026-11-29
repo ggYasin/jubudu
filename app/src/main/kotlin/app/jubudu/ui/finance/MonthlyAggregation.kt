@@ -1,12 +1,13 @@
 package app.jubudu.ui.finance
 
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.TransactionType
+import app.jubudu.ui.common.AppCalendar
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -21,18 +22,20 @@ data class MonthlyTotals(
     val currency: String = CurrencyCatalog.INR_CODE,
     val otherCurrencyCount: Int = 0,
 ) {
-    /** "Jun" - the bar's axis label, with the month name in [locale] (the display locale). */
-    fun label(locale: Locale): String = month.format(MONTH_FORMAT.withLocale(locale))
+    /**
+     * "Jun" - the bar's axis label, with the month name in [locale] (the display locale), or the Shamsi month name
+     * when [calendar] is Shamsi (then [month] holds a Jalali year and month, see [AppCalendar.monthOf]).
+     */
+    fun label(
+        locale: Locale,
+        calendar: CalendarStyle = CalendarStyle(),
+    ): String = AppCalendar.monthShort(month, calendar, locale)
 
     /** "June 2026" - used by the selection details row and bar accessibility labels. */
-    fun fullLabel(locale: Locale): String = month.format(FULL_MONTH_FORMAT.withLocale(locale))
-
-    private companion object {
-        // Patterns only: user-facing month names are rendered in the display
-        // locale per call (withLocale), so they follow the app language.
-        val MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM")
-        val FULL_MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
-    }
+    fun fullLabel(
+        locale: Locale,
+        calendar: CalendarStyle = CalendarStyle(),
+    ): String = AppCalendar.monthYear(month, calendar, locale)
 }
 
 /** Pure aggregation of transactions into month buckets (chart + list headers). */
@@ -46,6 +49,8 @@ object MonthlyAggregation {
         months: Int,
         endMonth: YearMonth,
         zone: ZoneId = ZoneId.systemDefault(),
+        /** The calendar the buckets follow: Shamsi buckets are Jalali months (F13); [endMonth] must be in the same calendar. */
+        calendar: CalendarStyle = CalendarStyle(),
         /**
          * The currency the bars are drawn in - one axis, one currency. Defaults
          * to the dominant currency of [transactions] (see
@@ -54,7 +59,7 @@ object MonthlyAggregation {
          */
         currency: String = MonthSummary.dominantCurrency(transactions),
     ): List<MonthlyTotals> {
-        val byMonth = transactions.groupBy { YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) }
+        val byMonth = transactions.groupBy { monthOf(it, zone, calendar) }
         return (months - 1 downTo 0).map { back ->
             val month = endMonth.minusMonths(back.toLong())
             val (txs, other) = byMonth[month].orEmpty().partition { it.currency == currency }
@@ -68,13 +73,20 @@ object MonthlyAggregation {
         }
     }
 
+    private fun monthOf(
+        transaction: TransactionEntity,
+        zone: ZoneId,
+        calendar: CalendarStyle,
+    ): YearMonth = AppCalendar.monthOf(Instant.ofEpochMilli(transaction.timestamp).atZone(zone).toLocalDate(), calendar)
+
     /** Transactions grouped by calendar month, newest month first, order inside preserved. */
     fun groupByMonth(
         transactions: List<TransactionEntity>,
         zone: ZoneId = ZoneId.systemDefault(),
+        calendar: CalendarStyle = CalendarStyle(),
     ): List<Pair<YearMonth, List<TransactionEntity>>> =
         transactions
-            .groupBy { YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) }
+            .groupBy { monthOf(it, zone, calendar) }
             .toList()
             .sortedByDescending { it.first }
 

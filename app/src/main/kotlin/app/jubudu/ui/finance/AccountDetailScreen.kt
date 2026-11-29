@@ -48,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.domain.model.MoneyFormat
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberRelativeTimeStrings
@@ -58,11 +59,9 @@ import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.theme.LocalSemanticAmountColors
 import kotlinx.coroutines.launch
-import java.time.format.DateTimeFormatter
 
 // Pattern only - a user-facing month header, rendered in the display locale
 // per call (withLocale), so the month name follows the app language.
-private val MONTH_HEADER = DateTimeFormatter.ofPattern("MMMM yyyy")
 
 /** Account detail: chart, direction filter, monthly groups and expandable rows. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -191,7 +190,7 @@ fun AccountDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = MONTH_HEADER.withLocale(rememberDisplayLocale()).format(group.month.atDay(1)),
+                            text = AppCalendar.monthYear(group.month, state.calendarStyle, rememberDisplayLocale()),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )

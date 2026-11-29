@@ -19,6 +19,7 @@ import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.mms.DataSimHint
 import app.jubudu.sms.SimInfo
+import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
 
@@ -142,7 +143,7 @@ private fun DetailRow(
             // With seconds: sent vs received of one message can differ by
             // seconds, and that difference is what the row is for.
             is MessageDetails.Row.Timestamp -> {
-                MessageMetadata.preciseTimestampLabel(row.timestampMs, is24Hour, locale = locale)
+                MessageMetadata.preciseTimestampLabel(row.timestampMs, is24Hour, locale = locale, calendar = LocalCalendarStyle.current)
             }
 
             is MessageDetails.Row.Delivered -> {
@@ -150,7 +151,7 @@ private fun DetailRow(
                     // A recorded acknowledgement: just the time (with seconds,
                     // like the other time rows) - no story about the carrier.
                     row.acknowledgedAtMs != null -> {
-                        MessageMetadata.preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale)
+                        MessageMetadata.preciseTimestampLabel(row.acknowledgedAtMs, is24Hour, locale = locale, calendar = LocalCalendarStyle.current)
                     }
 
                     else -> {

@@ -8,6 +8,7 @@ import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.sms.ContactsSource
 import app.jubudu.ui.common.RelativeTime
@@ -79,10 +80,10 @@ class BinViewModel
                 // moment; a language switch re-runs this mapping once.
                 context.displayLocaleChanges().runningFold(0) { n, _ -> n + 1 },
                 // ...as does a 12/24-hour change (#158): the labels carry it.
-                settings.timeFormat,
-            ) { messages, richAvatars, _, timeFormat ->
+                combine(settings.timeFormat, settings.calendarStyle, ::Pair),
+            ) { messages, richAvatars, _, (timeFormat, calendar) ->
                 BinUiState(
-                    items = messages.map { it.toInboxItem(timeFormat) },
+                    items = messages.map { it.toInboxItem(timeFormat, calendar) },
                     richAvatars = richAvatars,
                     loaded = true,
                 )
@@ -109,7 +110,10 @@ class BinViewModel
             }
         }
 
-        private fun MessageEntity.toInboxItem(timeFormat: TimeFormat): InboxItem {
+        private fun MessageEntity.toInboxItem(
+            timeFormat: TimeFormat,
+            calendar: CalendarStyle,
+        ): InboxItem {
             val display =
                 displayCache.getOrPut(sender) {
                     resolveSenderDisplay(
@@ -122,7 +126,7 @@ class BinViewModel
                 message = this,
                 display = display,
                 glyph = brandGlyphFor(subCategory, display.name),
-                timeLabel = RelativeTime.format(timestamp, RelativeTime.Strings.from(context, timeFormat)),
+                timeLabel = RelativeTime.format(timestamp, RelativeTime.Strings.from(context, timeFormat, calendar)),
             )
         }
     }

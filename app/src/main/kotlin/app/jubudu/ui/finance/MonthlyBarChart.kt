@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.jubudu.R
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MoneyFormat
+import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.theme.LocalSemanticAmountColors
 
@@ -88,11 +89,12 @@ fun MonthlyBarChart(
     // Buckets arrive pre-aggregated from the ViewModel; only cheap scaling happens here.
     val maxValue = remember(data) { ChartMath.maxValue(data) }
     val locale = rememberDisplayLocale()
+    val calendar = LocalCalendarStyle.current
     val chartSummary =
         if (data.isEmpty()) {
             stringResource(R.string.chart_empty_description)
         } else {
-            stringResource(R.string.chart_summary_description, data.first().fullLabel(locale), data.last().fullLabel(locale))
+            stringResource(R.string.chart_summary_description, data.first().fullLabel(locale, calendar), data.last().fullLabel(locale, calendar))
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -173,7 +175,7 @@ fun MonthlyBarChart(
                         val barLabel =
                             stringResource(
                                 R.string.chart_bar_description,
-                                month.fullLabel(locale),
+                                month.fullLabel(locale, calendar),
                                 MoneyFormat.format(month.debits, month.currency),
                                 MoneyFormat.format(month.credits, month.currency),
                             )
@@ -199,7 +201,7 @@ fun MonthlyBarChart(
                 Spacer(Modifier.width(AXIS_WIDTH))
                 data.forEach { month ->
                     Text(
-                        text = month.label(locale),
+                        text = month.label(locale, calendar),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -241,6 +243,7 @@ private fun SelectionDetailsRow(selected: MonthlyTotals?) {
         if (selected != null) shown = selected
         shown?.let { month ->
             val locale = rememberDisplayLocale()
+            val calendar = LocalCalendarStyle.current
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -250,7 +253,7 @@ private fun SelectionDetailsRow(selected: MonthlyTotals?) {
                     text =
                         stringResource(
                             R.string.chart_selection_details,
-                            month.fullLabel(locale),
+                            month.fullLabel(locale, calendar),
                             MoneyFormat.format(month.debits, month.currency),
                             MoneyFormat.format(month.credits, month.currency),
                         ),
