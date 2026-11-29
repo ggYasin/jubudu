@@ -6,6 +6,7 @@ import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.domain.model.AccountType
+import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -434,4 +435,16 @@ private class FakeSettingsRepository : SettingsRepository {
     override val handledOtpMessageId = MutableStateFlow(0L)
 
     override suspend fun setHandledOtpMessageId(value: Long) = Unit
+
+    override val backupKeep = MutableStateFlow(BackupKeep.KEEP_5)
+
+    override suspend fun setBackupKeep(value: BackupKeep) = Unit
+
+    override val backupIncludeAttachments = MutableStateFlow(true)
+
+    override suspend fun setBackupIncludeAttachments(value: Boolean) = Unit
+
+    override val backupIncludeBin = MutableStateFlow(true)
+
+    override suspend fun setBackupIncludeBin(value: Boolean) = Unit
 }

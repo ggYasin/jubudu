@@ -129,7 +129,7 @@ class XmlBackupExporterTest {
     @Test
     fun `writes sms and mms with attachment bytes, the extras file and no temporary file`() =
         timed {
-            db.messageDao().insertAll((1..3).map { sms(it, category = Category.TRANSACTIONS) })
+            db.messageDao().insertAll((1..3).map { sms(it, category = Category.IMPORTANT) })
             mmsWithAttachment(size = 5000)
 
             val outcome = exporter.export(store, BackupOptions(nowMs = now))
