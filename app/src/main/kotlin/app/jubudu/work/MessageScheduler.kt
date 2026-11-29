@@ -3,6 +3,7 @@ package app.jubudu.work
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.searchBodyFor
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.di.IoDispatcher
@@ -69,6 +70,7 @@ class MessageScheduler
                             sender = destination,
                             normalizedSender = normalized,
                             body = sendBody,
+                            searchBody = searchBodyFor(sendBody),
                             timestamp = scheduledAtMs,
                             isRead = true,
                             category = Category.PERSONAL,

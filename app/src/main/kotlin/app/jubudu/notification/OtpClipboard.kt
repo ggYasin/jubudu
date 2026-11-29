@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.annotation.ChecksSdkIntAtLeast
 import app.jubudu.R
+import app.jubudu.domain.text.PersianText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ object OtpClipboard {
     ) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
         val label = context.getString(R.string.otp_clip_label)
-        val clip = ClipData.newPlainText(label, otp)
+        val clip = ClipData.newPlainText(label, PersianText.normalizeText(otp))
         if (atLeast(sdkInt, Build.VERSION_CODES.TIRAMISU)) {
             clip.description.extras =
                 PersistableBundle().apply {
