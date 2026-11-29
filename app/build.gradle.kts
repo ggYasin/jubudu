@@ -147,6 +147,15 @@ android {
         // the list holds just en-US) and wires android:localeConfig into the
         // merged manifest.
         generateLocaleConfig = true
+        // The upstream (Indian) sender directory, 44 MB raw and about 16 MB
+        // in the APK, is not shipped; the file stays in the repository for
+        // tests. Production binds NoSenderDirectory instead of reading it.
+        ignoreAssetsPatterns +=
+            listOf(
+                // AGP's default ignores first: any explicit pattern replaces them.
+                "!.svn", "!.git", "!.ds_store", "!*.scc", ".*", "<dir>_*", "!CVS", "!thumbs.db", "!picasa.ini", "!*~",
+                "!sender_ids.db",
+            )
     }
 
     lint {
@@ -316,11 +325,6 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// Size note: assets/sender_ids.db (44 MB raw) is deflate-compressed by AAPT2
-// inside the APK (~16.5 MB stored) - .db is not on the default noCompress
-// list, so no androidResources tuning is required. The remaining size lever
-// (a more compact on-disk sender directory format) lives in the data layer.
-//
 // TODO(supply-chain): add Gradle dependency verification
 // (gradle/verification-metadata.xml) and/or version-catalog lockfiles so CI
 // can detect tampered dependencies. Tracked as a follow-up; see README.

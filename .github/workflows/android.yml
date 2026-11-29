@@ -100,12 +100,8 @@ jobs:
           fi
           ./gradlew assembleDebug
 
-      # Exit status 1 (a forbidden file is packaged) is tolerated for now:
-      # assets/sender_ids.db is still packaged and is excluded by a later work
-      # order. Exit 1 becomes fatal then (remove the `||` part). Any other
-      # failure, such as a missing or unreadable APK (2), already fails the job.
       - name: Check APK contents
-        run: bash scripts/ci/check_apk_contents.sh app/build/outputs/apk/debug/Jubudu-debug.apk || [ $? -eq 1 ]
+        run: bash scripts/ci/check_apk_contents.sh app/build/outputs/apk/debug/Jubudu-debug.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

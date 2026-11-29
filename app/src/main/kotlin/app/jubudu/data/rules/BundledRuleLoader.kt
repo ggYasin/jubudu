@@ -52,6 +52,18 @@ class BundledRuleLoader(
      * with the classifier's snapshot cache; see [RulesRevision].
      */
     val rulesRevision: RulesRevision = RulesRevision(),
+    /**
+     * Which bundled rules may enter the table; see [BundledRuleScope] for the
+     * production choice. Applied in [reseed] only: user rules are never
+     * filtered. The default keeps everything.
+     */
+    private val keep: (RuleDefinition) -> Boolean = { true },
+    /**
+     * Identifies [keep] in the stored fingerprint, because a changed filter
+     * must reseed even though the asset did not change. Bump it with every
+     * change to the predicate. Empty (the default) adds nothing.
+     */
+    private val filterVersion: String = "",
 ) {
     /**
      * Version and fingerprint of the bundled asset as read in THIS process.
@@ -103,7 +115,7 @@ class BundledRuleLoader(
                 return loadedVersion()
             }
         val document = parse(text) ?: return loadedVersion()
-        val fingerprint = fingerprint(text)
+        val fingerprint = markerFingerprint(text)
         val version = ensureLoaded(document, fingerprint)
         assetIdentity = AssetIdentity(document.version, fingerprint)
         return version
@@ -112,8 +124,12 @@ class BundledRuleLoader(
     /** [ensureLoaded] over an already-read document text (asset access factored out for tests). */
     suspend fun ensureLoaded(text: String): String? {
         val document = parse(text) ?: return loadedVersion()
-        return ensureLoaded(document, fingerprint(text))
+        return ensureLoaded(document, markerFingerprint(text))
     }
+
+    /** What the marker records: the asset's fingerprint plus the filter version. */
+    private fun markerFingerprint(text: String): String =
+        if (filterVersion.isEmpty()) fingerprint(text) else "${fingerprint(text)}+$filterVersion"
 
     private fun parse(text: String): RuleDocument? =
         try {
@@ -147,7 +163,7 @@ class BundledRuleLoader(
             if (isRecorded(document.version, fingerprint)) return@withLock document.version
             // The reseed itself; the loaded document version is part of the
             // diagnostic report's header rather than repeated here.
-            Diag.i(TAG, "bundled rules reseeded", count("rules", document.rules.size), flag("firstLoad", loadedVersion() == null))
+            Diag.i(TAG, "bundled rules reseeded", count("rules", document.rules.count(keep)), flag("firstLoad", loadedVersion() == null))
             reseed(document)
             dataStore.edit {
                 it[LOADED_VERSION_KEY] = document.version
@@ -157,7 +173,7 @@ class BundledRuleLoader(
         }
 
     /**
-     * Replaces the builtin rows with [document]'s rules.
+     * Replaces the builtin rows with the rules of [document] that pass [keep].
      *
      * Two things survive the replacement:
      * - **User rules, always.** The insert uses REPLACE-on-id, so a bundled
@@ -185,6 +201,7 @@ class BundledRuleLoader(
         ruleDao.deleteBySource(RuleSources.BUILTIN)
         val rows =
             document.rules
+                .filter(keep)
                 .filter { rule ->
                     val shadowed = rule.id in userIds
                     if (shadowed) Diag.w(TAG, "bundled rule skipped: a user rule owns that id", null, ruleId(rule.id))

@@ -43,6 +43,22 @@ class WhitespacePaddedBodyTest {
             "spent Rs 1 at " + " ".repeat(400) + "on your card " + "X".repeat(300),
         )
 
+    /**
+     * Best of [TIMED_RUNS] after one untimed warm-up: a GC or JIT pause on a
+     * busy machine hits one run, a catastrophic pattern is slow in all of them.
+     */
+    private fun bestMatchTimeMs(
+        regex: Regex,
+        body: String,
+    ): Long {
+        regex.containsMatchIn(body)
+        return (1..TIMED_RUNS).minOf {
+            val startNs = System.nanoTime()
+            regex.containsMatchIn(body)
+            (System.nanoTime() - startNs) / 1_000_000
+        }
+    }
+
     @Test
     fun `no single bundled pattern stalls on a whitespace padded body`() {
         val slow = mutableListOf<Pair<String, Long>>()
@@ -50,9 +66,7 @@ class WhitespacePaddedBodyTest {
             val pattern = rule.match.bodyPattern ?: continue
             val regex = Regex(pattern)
             for (body in paddedBodies()) {
-                val startNs = System.nanoTime()
-                regex.containsMatchIn(body)
-                val elapsedMs = (System.nanoTime() - startNs) / 1_000_000
+                val elapsedMs = bestMatchTimeMs(regex, body)
                 // RuleEngine's whole-message budget is 250ms, so any SINGLE
                 // pattern approaching it would starve the rules after it.
                 if (elapsedMs > 100) slow += rule.id to elapsedMs
@@ -75,5 +89,9 @@ class WhitespacePaddedBodyTest {
             // (minutes) without flaking on a slow CI machine.
             assertThat(elapsedMs).isLessThan(5_000)
         }
+    }
+
+    private companion object {
+        const val TIMED_RUNS = 3
     }
 }

@@ -30,11 +30,12 @@ import app.jubudu.data.repository.RuleRepository
 import app.jubudu.data.repository.RuleRepositoryImpl
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.data.rules.BundledRuleLoader
+import app.jubudu.data.rules.BundledRuleScope
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.data.rules.RuleExporter
 import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RulesRevision
-import app.jubudu.data.senderid.SenderIdStore
+import app.jubudu.data.senderid.NoSenderDirectory
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -196,21 +197,12 @@ object DataModule {
     ): DataStore<Preferences> = context.uiPrefsDataStore
 
     /**
-     * The bundled sender directory, exposed ONLY as [SenderIdLookup]: every
-     * consumer (categorizer, ViewModels, notification resolver) needs just
-     * `lookup`, and binding the interface lets their unit tests pass a
-     * one-line fake instead of the asset-backed store. That matters
-     * because Robolectric serves a compressed asset by inflating ALL of it
-     * into one heap byte array - for the 44 MB `sender_ids.db` that is a
-     * humongous allocation per test on a fresh Application, which
-     * exhausted the 512 MB test heap on CI (see
-     * SenderIdStoreIsolationConventionTest).
+     * No sender directory: the upstream one is Indian and is not packaged
+     * (see [NoSenderDirectory]). Consumers depend only on [SenderIdLookup].
      */
     @Provides
     @Singleton
-    fun provideSenderIdLookup(
-        @ApplicationContext context: Context,
-    ): SenderIdLookup = SenderIdStore(context)
+    fun provideSenderIdLookup(): SenderIdLookup = NoSenderDirectory
 
     /**
      * The ONE transaction parser, wired with the currency context (issue
@@ -259,7 +251,17 @@ object DataModule {
         dataStore: DataStore<Preferences>,
         @UiSettingsDataStore uiDataStore: DataStore<Preferences>,
         rulesRevision: RulesRevision,
-    ): BundledRuleLoader = BundledRuleLoader(context, ruleDao, json, dataStore, uiDataStore, rulesRevision)
+    ): BundledRuleLoader =
+        BundledRuleLoader(
+            context,
+            ruleDao,
+            json,
+            dataStore,
+            uiDataStore,
+            rulesRevision,
+            keep = BundledRuleScope::keeps,
+            filterVersion = BundledRuleScope.VERSION,
+        )
 
     @Provides
     @Singleton
