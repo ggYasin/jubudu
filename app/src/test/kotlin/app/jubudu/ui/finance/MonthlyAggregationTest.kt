@@ -1,6 +1,7 @@
 package app.jubudu.ui.finance
 
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -41,6 +42,7 @@ class MonthlyAggregationTest {
                 months = 6,
                 endMonth = YearMonth.of(2026, 7),
                 zone = zone,
+                calendar = CalendarStyle(),
             )
         assertThat(result).hasSize(6)
         assertThat(result.first().month).isEqualTo(YearMonth.of(2026, 2))
@@ -58,7 +60,7 @@ class MonthlyAggregationTest {
                 tx(2026, 6, 30, 999.0, TransactionType.DEBIT),
             )
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 2, endMonth = YearMonth.of(2026, 7), zone = zone)
+            MonthlyAggregation.lastMonths(transactions, months = 2, endMonth = YearMonth.of(2026, 7), zone = zone, calendar = CalendarStyle())
         val june = result[0]
         val july = result[1]
         assertThat(june.debits).isEqualTo(999.0)
@@ -71,7 +73,7 @@ class MonthlyAggregationTest {
     fun `transactions outside the window are ignored`() {
         val transactions = listOf(tx(2025, 1, 1, 100.0, TransactionType.DEBIT))
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 6, endMonth = YearMonth.of(2026, 7), zone = zone)
+            MonthlyAggregation.lastMonths(transactions, months = 6, endMonth = YearMonth.of(2026, 7), zone = zone, calendar = CalendarStyle())
         assertThat(result.sumOf { it.debits }).isEqualTo(0.0)
     }
 
@@ -83,7 +85,7 @@ class MonthlyAggregationTest {
                 tx(2026, 7, 2, 2.0, TransactionType.DEBIT),
                 tx(2026, 6, 2, 3.0, TransactionType.DEBIT),
             )
-        val groups = MonthlyAggregation.groupByMonth(transactions, zone)
+        val groups = MonthlyAggregation.groupByMonth(transactions, zone, calendar = CalendarStyle())
         assertThat(groups.map { it.first })
             .containsExactly(
                 YearMonth.of(2026, 7),

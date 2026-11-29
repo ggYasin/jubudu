@@ -6,6 +6,7 @@ import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.Jalali
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.AccountType
@@ -169,6 +170,30 @@ class FinanceSummaryBannerTest {
             assertThat(state.monthTxCount).isEqualTo(2)
             assertThat(state.monthExcludedCount).isEqualTo(2)
             assertThat(state.monthExcludedTotal).isEqualTo(1_400.0)
+            job.cancel()
+        }
+
+    @Test
+    fun `with Shamsi on this month's totals use Jalali month boundaries`() =
+        runTest(dispatcher) {
+            val zone = java.time.ZoneId.systemDefault()
+            val today = java.time.LocalDate.now(zone)
+            val jalaliDay = Jalali.fromGregorian(today).day
+            val firstOfMonth = today.minusDays(jalaliDay - 1L)
+            fun noon(date: java.time.LocalDate) = date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+            finance.transactions.value =
+                listOf(
+                    tx(1, 100.0, TransactionType.DEBIT, noon(firstOfMonth)),
+                    tx(2, 900.0, TransactionType.DEBIT, noon(firstOfMonth.minusDays(1))),
+                )
+            settings.calendarSystem.value = CalendarSystem.SHAMSI
+            val vm = viewModel()
+            val job = launch { vm.uiState.collect {} }
+
+            val state = vm.uiState.value
+            assertThat(state.monthTxCount).isEqualTo(1)
+            assertThat(state.monthDebits).isEqualTo(100.0)
+            assertThat(state.pillCounts[FinanceTab.TRANSACTIONS]).isEqualTo(1)
             job.cancel()
         }
 
@@ -336,6 +361,12 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setCalendarSystem(value: CalendarSystem) {
         calendarSystem.value = value
+    }
+
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        calendarSystem.value =
+            if (calendarSystem.value == CalendarSystem.GREGORIAN) CalendarSystem.SHAMSI else CalendarSystem.GREGORIAN
+        return calendarSystem.value
     }
 
     override val dateTapSwitchesCalendar = MutableStateFlow(true)

@@ -5,6 +5,8 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.notification.TransactionNotifier.Content
@@ -39,6 +41,7 @@ class TransactionNotifierCustomViewTest {
             SenderIconFactory(context),
             NotificationSectionGate(FakeSettingsRepository()),
             MutedSenderGate(FakeSettingsRepository()),
+            CalendarStyleProvider { CalendarStyle() },
         )
 
     private fun message(extracted: String) =
@@ -59,6 +62,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"amount":"1299.0","type":"debit","merchant":"Swiggy"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         assertThat(notification).isNotNull()
         @Suppress("DEPRECATION")
@@ -73,6 +77,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"amount":"1299.0","type":"debit"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         assertThat(notification!!.color)
             .isEqualTo(ContextCompat.getColor(context, R.color.notif_amount_debit))
@@ -84,6 +89,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"amount":"5000.0","type":"credit"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         assertThat(credit!!.color).isEqualTo(ContextCompat.getColor(context, R.color.notif_amount_credit))
 
@@ -91,6 +97,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"balance":"12430.0","bank":"HDFC Bank"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         assertThat(balance!!.color).isEqualTo(ContextCompat.getColor(context, R.color.notif_amount_balance))
     }
@@ -105,11 +112,12 @@ class TransactionNotifierCustomViewTest {
 
     @Test
     fun `unparseable extraction yields no notification`() {
-        assertThat(notifier.buildNotification(message("not json"), MessageNotifier.DEFAULT_SELECTED)).isNull()
+        assertThat(notifier.buildNotification(message("not json"), MessageNotifier.DEFAULT_SELECTED, CalendarStyle())).isNull()
         assertThat(
             notifier.buildNotification(
                 message("""{"merchant":"Swiggy"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             ),
         ).isNull()
     }
@@ -122,6 +130,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"balance":"40194.56","account_last4":"8709","bank":"HDFC Bank"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         assertThat(notification).isNotNull()
         assertThat(notification!!.color).isEqualTo(ContextCompat.getColor(context, R.color.notif_amount_balance))
@@ -143,6 +152,7 @@ class TransactionNotifierCustomViewTest {
             notifier.buildNotification(
                 message("""{"balance":"40194.56","account_last4":"8709","bank":"HDFC Bank"}"""),
                 MessageNotifier.DEFAULT_SELECTED,
+                CalendarStyle(),
             )
         val text = notification!!.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString()
         assertThat(text).isEqualTo("Balance update · A/c 8709 · HDFC Bank")

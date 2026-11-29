@@ -24,6 +24,8 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -201,6 +203,17 @@ class SettingsRepositoryImplTest {
             assertThat(repo.dateTapSwitchesCalendar.first()).isFalse()
             assertThat(repo.calendarStyle.first())
                 .isEqualTo(CalendarStyle(CalendarSystem.SHAMSI, ShamsiMonthNames.PERSIAN, ShamsiDigits.PERSIAN))
+        }
+
+    @Test
+    fun `toggleCalendarSystem flips atomically and returns the new system`() =
+        runBlocking {
+            val repo = repository()
+            assertThat(repo.toggleCalendarSystem()).isEqualTo(CalendarSystem.SHAMSI)
+            assertThat(repo.toggleCalendarSystem()).isEqualTo(CalendarSystem.GREGORIAN)
+            // Many racing toggles (quick taps) each flip exactly once: an odd count ends on Shamsi.
+            (1..101).map { async(Dispatchers.IO) { repo.toggleCalendarSystem() } }.awaitAll()
+            assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
         }
 
     @Test

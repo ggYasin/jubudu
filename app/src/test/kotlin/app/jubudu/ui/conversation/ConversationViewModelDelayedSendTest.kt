@@ -12,6 +12,8 @@ import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
@@ -188,7 +190,7 @@ class ConversationViewModelDelayedSendTest {
                 settings,
                 OtpNotifier(context, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
                 MessageNotifier(context, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
-                TransactionNotifier(context, json, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings)),
+                TransactionNotifier(context, json, resolver, iconFactory, NotificationSectionGate(settings), MutedSenderGate(settings), CalendarStyleProvider { CalendarStyle() }),
                 MutedSenderGate(settings),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
             )

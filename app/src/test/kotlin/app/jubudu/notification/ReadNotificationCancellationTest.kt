@@ -13,6 +13,8 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -70,6 +72,7 @@ class ReadNotificationCancellationTest {
             iconFactory,
             NotificationSectionGate(FakeSettingsRepository()),
             MutedSenderGate(FakeSettingsRepository()),
+            CalendarStyleProvider { CalendarStyle() },
         )
     private val messageNotifier =
         MessageNotifier(

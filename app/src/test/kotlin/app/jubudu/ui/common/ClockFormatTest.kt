@@ -3,6 +3,7 @@ package app.jubudu.ui.common
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -72,7 +73,7 @@ class ClockFormatTest {
         // and "4:59 pm" on the metadata line under the very same bubble.
         val ms = afternoon.toInstant().toEpochMilli()
         for (is24Hour in listOf(true, false)) {
-            val strings = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour)
+            val strings = RelativeTime.Strings("Today", "Yesterday", Locale.ENGLISH, is24Hour, calendar = CalendarStyle())
             val row = RelativeTime.format(ms, strings, nowMs = ms, zone = zone)
             val metadata =
                 app.jubudu.ui.conversation.MessageMetadata

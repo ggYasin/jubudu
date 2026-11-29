@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.testing.FakeSettingsRepository
@@ -68,6 +70,7 @@ class BlockedSenderRoutingTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
+                    CalendarStyleProvider { CalendarStyle() },
                 ),
             mutedSenderGate = MutedSenderGate(FakeSettingsRepository()),
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),

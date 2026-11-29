@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
@@ -57,7 +59,7 @@ class MutedSenderRoutingTest {
             settingsRepository = settings,
             otpNotifier = OtpNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
             messageNotifier = MessageNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate),
-            transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate),
+            transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate, CalendarStyleProvider { CalendarStyle() }),
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
         )
@@ -214,7 +216,7 @@ class MutedSenderRoutingTest {
             settings.setMutedSenders(setOf("TESTBK", "9876543210"))
             val messageNotifier = MessageNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate)
             val otpNotifier = OtpNotifier(context, rawResolver, iconFactory, sectionGate, mutedGate)
-            val transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate)
+            val transactionNotifier = TransactionNotifier(context, json, rawResolver, iconFactory, sectionGate, mutedGate, CalendarStyleProvider { CalendarStyle() })
 
             messageNotifier.notify(message(20, "9876543210", Category.PERSONAL))
             otpNotifier.notify(

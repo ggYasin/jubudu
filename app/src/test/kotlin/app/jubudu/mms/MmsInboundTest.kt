@@ -12,6 +12,8 @@ import app.jubudu.data.db.MmsStatus
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
@@ -143,6 +145,7 @@ class MmsInboundTest {
                         iconFactory,
                         NotificationSectionGate(FakeSettingsRepository()),
                         MutedSenderGate(FakeSettingsRepository()),
+                        CalendarStyleProvider { CalendarStyle() },
                     ),
                 mutedSenderGate = MutedSenderGate(FakeSettingsRepository()),
                 applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),

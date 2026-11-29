@@ -1,6 +1,7 @@
 package app.jubudu.ui.finance
 
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TransactionType
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -42,6 +43,7 @@ class MonthlyBucketingYearBoundaryTest {
                 months = 4,
                 endMonth = YearMonth.of(2026, 2),
                 zone = zone,
+                calendar = CalendarStyle(),
             )
         assertThat(result.map { it.month })
             .containsExactly(
@@ -61,7 +63,7 @@ class MonthlyBucketingYearBoundaryTest {
                 tx(2026, 1, 1, 5_000.0, TransactionType.CREDIT),
             )
         val result =
-            MonthlyAggregation.lastMonths(transactions, months = 3, endMonth = YearMonth.of(2026, 2), zone = zone)
+            MonthlyAggregation.lastMonths(transactions, months = 3, endMonth = YearMonth.of(2026, 2), zone = zone, calendar = CalendarStyle())
         val december = result.first { it.month == YearMonth.of(2025, 12) }
         val january = result.first { it.month == YearMonth.of(2026, 1) }
         assertThat(december.debits).isEqualTo(800.0)

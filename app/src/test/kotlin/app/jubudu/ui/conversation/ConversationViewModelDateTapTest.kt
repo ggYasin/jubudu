@@ -11,6 +11,8 @@ import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
@@ -192,6 +194,7 @@ class ConversationViewModelDateTapTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
+                    CalendarStyleProvider { CalendarStyle() },
                 ),
                 MutedSenderGate(FakeSettingsRepository()),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
@@ -275,6 +278,28 @@ class ConversationViewModelDateTapTest {
             awaitUntil { vm.dateTapEnabled.value }
             vm.onDateTapped()
             awaitUntil { settings.calendarSystem.value == CalendarSystem.SHAMSI }
+        }
+
+    @Test
+    fun `a tap announces the new calendar and undo flips back without another announcement`() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            val seen = mutableListOf<CalendarSystem>()
+            collectJob = launch { vm.calendarSwitched.collect { seen += it } }
+
+            vm.onDateTapped()
+            awaitUntil { seen.size == 1 }
+            assertThat(seen).containsExactly(CalendarSystem.SHAMSI)
+
+            vm.undoCalendarSwitch()
+            awaitUntil { settings.calendarSystem.value == CalendarSystem.GREGORIAN }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertThat(seen).containsExactly(CalendarSystem.SHAMSI)
+
+            vm.onDateTapped()
+            vm.onDateTapped()
+            awaitUntil { seen.size == 3 }
+            assertThat(seen).containsExactly(CalendarSystem.SHAMSI, CalendarSystem.SHAMSI, CalendarSystem.GREGORIAN).inOrder()
         }
 
     companion object {

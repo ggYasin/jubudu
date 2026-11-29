@@ -1,6 +1,7 @@
 package app.jubudu.notification
 
 import app.jubudu.R
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.notification.TransactionNotifier.Content
 import com.google.common.truth.Truth.assertThat
@@ -14,6 +15,7 @@ class TransactionContentTest {
                 details = mapOf("amount" to "1299.0", "type" to "debit", "merchant" to "Swiggy"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )
         assertThat(content).isNotNull()
         assertThat(content!!.kind).isEqualTo(Content.Kind.DEBIT)
@@ -28,6 +30,7 @@ class TransactionContentTest {
                 details = mapOf("amount" to "5000.0", "type" to "credit"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )
         assertThat(content!!.kind).isEqualTo(Content.Kind.CREDIT)
         assertThat(content.title).isEqualTo("+ ₹5,000")
@@ -41,6 +44,7 @@ class TransactionContentTest {
                 details = mapOf("balance" to "12430.0", "bank" to "HDFC Bank"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )
         assertThat(content!!.kind).isEqualTo(Content.Kind.BALANCE)
         assertThat(content.title).isEqualTo("₹12,430")
@@ -55,6 +59,7 @@ class TransactionContentTest {
                 details = mapOf("merchant" to "Swiggy"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )
         assertThat(content).isNull()
     }
@@ -104,6 +109,7 @@ class TransactionContentTest {
                 mapOf("amount" to "1000.0", "type" to "debit", "currency" to "CLP", "merchant" to "Lider"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )!!
         // Chilean pesos: `.` groups, no minor unit - never "₹1,000".
         assertThat(content.title).isEqualTo("− $1.000")
@@ -112,6 +118,7 @@ class TransactionContentTest {
                 mapOf("amount" to "40.95", "type" to "debit", "currency" to "USD"),
                 balanceUpdateLabel = BALANCE_LABEL,
                 accountFormat = ACCOUNT_FORMAT,
+                calendar = CalendarStyle(),
             )!!
         assertThat(usd.title).isEqualTo("− US$40.95")
     }

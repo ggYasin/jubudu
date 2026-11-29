@@ -11,6 +11,8 @@ import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.mms.AttachmentStore
@@ -197,6 +199,7 @@ class ConversationViewModelMuteIndicatorTest {
                     iconFactory,
                     NotificationSectionGate(FakeSettingsRepository()),
                     MutedSenderGate(FakeSettingsRepository()),
+                    CalendarStyleProvider { CalendarStyle() },
                 ),
                 MutedSenderGate(FakeSettingsRepository()),
                 CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
