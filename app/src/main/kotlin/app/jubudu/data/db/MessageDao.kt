@@ -377,6 +377,29 @@ interface MessageDao {
     )
     suspend fun archivedThreadIds(): List<Long>
 
+    /**
+     * Conversations "listed under" a category pill ([category] null = every
+     * conversation of the inbox) that still hold an unread live message
+     * anywhere - the target of the pill's "Mark all as read". Listed means
+     * exactly what [pagingInbox] lists: the thread's [LatestPerThreadSql]
+     * representative is not archived and carries the category. The EXISTS
+     * also catches a conversation whose newest message is read but an older
+     * one is not.
+     */
+    @Query(
+        """
+        SELECT m.threadId FROM messages m
+        ${LatestPerThreadSql.JOIN_BY_RECEIVED}
+        WHERE m.isArchived = 0
+          AND (:category IS NULL OR m.category = :category)
+          AND EXISTS (
+            SELECT 1 FROM messages u
+            WHERE u.threadId = m.threadId AND u.isRead = 0 AND u.deletedAt IS NULL AND u.isArchived = 0
+          )
+        """,
+    )
+    suspend fun unreadThreadIdsListedUnder(category: Category?): List<Long>
+
     @Query("SELECT * FROM messages WHERE category = :category AND timestamp < :cutoffMs AND deletedAt IS NULL")
     suspend fun messagesOlderThan(
         category: Category,

@@ -326,6 +326,10 @@ class UndoManagerTest {
             read: Boolean,
         ) = Unit
 
+        override suspend fun unreadConversationCount(category: Category?): Int = 0
+
+        override suspend fun markCategoryRead(category: Category?): Int = 0
+
         override suspend fun setReadForThreads(
             threadIds: List<Long>,
             read: Boolean,

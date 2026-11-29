@@ -198,6 +198,17 @@ data class InboxUiState(
     fun isMuted(item: InboxItem): Boolean = MutedSenderGate.matches(mutedSenders, item.message.sender)
 }
 
+/** The "Mark all as read" confirmation: which pill, and how many conversations it would change. */
+data class MarkAllReadPrompt(
+    val pill: InboxPill,
+    val conversations: Int,
+)
+
+/** One-shot outcome of a pill's "Mark all as read": how many conversations were marked. */
+data class MarkAllReadResult(
+    val conversations: Int,
+)
+
 /** One-shot outcome of a mute toggle, surfaced as a snackbar so the change is never silent. */
 data class MuteUiEvent(
     val muted: Boolean,
@@ -245,6 +256,15 @@ class InboxViewModel
         /** One-shot mute/unmute confirmations (the change must be visible, not just silent). */
         private val muteEvents = Channel<MuteUiEvent>(Channel.BUFFERED)
         val muteEventFlow: Flow<MuteUiEvent> = muteEvents.receiveAsFlow()
+
+        /** One-shot "Marked N conversations as read" snackbar requests. */
+        private val markAllReadEvents = Channel<MarkAllReadResult>(Channel.BUFFERED)
+        val markAllReadEventFlow: Flow<MarkAllReadResult> = markAllReadEvents.receiveAsFlow()
+
+        private val markAllReadPromptState = MutableStateFlow<MarkAllReadPrompt?>(null)
+
+        /** Non-null while the "Mark all as read" confirmation dialog is open. */
+        val markAllReadPrompt: StateFlow<MarkAllReadPrompt?> = markAllReadPromptState.asStateFlow()
 
         /**
          * The PagingSource the running pager is currently loading from, so a
@@ -454,6 +474,39 @@ class InboxViewModel
             // The chips are gated on the loaded state, so this cannot run on
             // the null placeholder; the fallback only keeps the type honest.
             filter.update { (it ?: InboxFilterState()).selectPill(pill) }
+        }
+
+        /**
+         * First half of a pill's "Mark all as read" (long-press menu): counts
+         * the conversations it would change and opens the confirmation. With
+         * nothing unread there is nothing to confirm, so no prompt opens.
+         */
+        fun requestMarkAllRead(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                val count = messageRepository.unreadConversationCount(pill.category)
+                if (count > 0) markAllReadPromptState.value = MarkAllReadPrompt(pill, count)
+            }
+        }
+
+        fun dismissMarkAllRead() {
+            markAllReadPromptState.value = null
+        }
+
+        /** Second half: marks the confirmed pill's conversations read and announces the count. */
+        fun confirmMarkAllRead() {
+            val prompt = markAllReadPromptState.value ?: return
+            markAllReadPromptState.value = null
+            viewModelScope.launch(ioDispatcher) {
+                val marked = messageRepository.markCategoryRead(prompt.pill.category)
+                markAllReadEvents.send(MarkAllReadResult(marked))
+            }
+        }
+
+        /** "Hide this category": the same hidden-pills setting Settings edits. */
+        fun hidePill(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                settings.setInboxHiddenPills(settings.inboxHiddenPills.first() + pill)
+            }
         }
 
         /**

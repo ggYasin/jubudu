@@ -495,6 +495,18 @@ class MessageRepositoryImpl(
         }
     }
 
+    override suspend fun unreadConversationCount(category: Category?): Int =
+        messageDao.unreadThreadIdsListedUnder(category).size
+
+    override suspend fun markCategoryRead(category: Category?): Int =
+        database.withTransaction {
+            // Selected and written in ONE transaction so a message arriving
+            // in between cannot be marked read without having been counted.
+            val threadIds = messageDao.unreadThreadIdsListedUnder(category)
+            setReadForThreads(threadIds, read = true)
+            threadIds.size
+        }
+
     /**
      * Cancels the notifications belonging to messages that just became read:
      * their per-message notifications unconditionally, and each owning
