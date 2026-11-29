@@ -20,6 +20,7 @@ import app.jubudu.domain.rules.RuleSuggester
 import app.jubudu.domain.rules.SenderRule
 import app.jubudu.domain.rules.SuggestedToken
 import app.jubudu.domain.rules.TokenKind
+import app.jubudu.domain.text.PersianText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +93,12 @@ enum class WizardValidationError(
     /** A must-not-contain word is present in the sample; detail = the word. */
     MUST_NOT_CONTAIN_PRESENT(WizardField.CONDITIONS),
 
+    /** A must-not-match regex (body or sender) is not valid regex; detail = the engine's reason. */
+    INVALID_NEGATIVE_PATTERN(WizardField.CONDITIONS),
+
+    /** A must-not-match regex is found in the sample, so the rule would never fire; detail = the regex. */
+    NEGATIVE_PATTERN_MATCHES_SAMPLE(WizardField.CONDITIONS),
+
     /** The engine rejects the sample for a reason the checks above did not isolate. */
     NO_SOURCE_MATCH(WizardField.PATTERN),
 }
@@ -126,6 +133,10 @@ data class RuleWizardUiState(
     val keywordOptions: List<String> = emptyList(),
     val mustContain: Set<String> = emptySet(),
     val mustNotContain: String = "",
+    /** Regexes the body must not match, one per line. */
+    val bodyMustNotMatch: String = "",
+    /** Regexes the sender must not match, one per line. */
+    val senderMustNotMatch: String = "",
     val bindSender: Boolean = true,
     // Step 5 - generated pattern + live testing.
     val composedSenderPattern: String = "",
@@ -222,6 +233,8 @@ class RuleWizardViewModel
                         keywordOptions = definition.match.bodyMustContain,
                         mustContain = definition.match.bodyMustContain.toSet(),
                         mustNotContain = definition.match.bodyMustNotContain.joinToString(", "),
+                        bodyMustNotMatch = definition.match.bodyMustNotMatch.joinToString("\n"),
+                        senderMustNotMatch = definition.match.senderMustNotMatch.joinToString("\n"),
                         bindSender = definition.match.senderPattern != null,
                         name = if (duplicate) "$loadedName (copy)" else loadedName,
                         priority =
@@ -287,6 +300,10 @@ class RuleWizardViewModel
             }
 
         fun onMustNotContainChange(value: String) = update { it.copy(mustNotContain = value) }
+
+        fun onBodyMustNotMatchChange(value: String) = update { it.copy(bodyMustNotMatch = value) }
+
+        fun onSenderMustNotMatchChange(value: String) = update { it.copy(senderMustNotMatch = value) }
 
         fun onBindSenderChange(value: Boolean) = update { it.copy(bindSender = value) }
 
@@ -434,6 +451,14 @@ class RuleWizardViewModel
             if (needed > have) {
                 return Problem(WizardValidationError.CAPTURE_MISMATCH, "$needed/$have")
             }
+            // Negative regexes must compile (checked before the sample comparison below).
+            for (pattern in patternLines(s.senderMustNotMatch) + patternLines(s.bodyMustNotMatch)) {
+                try {
+                    Regex(PersianText.normalizeText(pattern))
+                } catch (e: Exception) {
+                    return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, regexReason(e))
+                }
+            }
             // Editing an existing rule has no source message to match against.
             if (s.sourceBody.isBlank()) return null
             if (senderRegex != null && !senderRegex.containsMatchIn(s.sourceSender)) {
@@ -447,6 +472,17 @@ class RuleWizardViewModel
             }
             mustNotContainWords(s.mustNotContain).firstOrNull { s.sourceBody.contains(it, ignoreCase = true) }?.let {
                 return Problem(WizardValidationError.MUST_NOT_CONTAIN_PRESENT, it)
+            }
+            val negatives =
+                listOf(patternLines(s.senderMustNotMatch) to s.sourceSender, patternLines(s.bodyMustNotMatch) to s.sourceBody)
+            for ((patterns, text) in negatives) {
+                for (pattern in patterns) {
+                    // Same normalisation as the engine, so the live verdict agrees with it.
+                    val regex = Regex(PersianText.normalizeText(pattern))
+                    if (regex.containsMatchIn(PersianText.normalizeText(text))) {
+                        return Problem(WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE, pattern)
+                    }
+                }
             }
             val probe = buildDefinition(s) ?: return Problem(WizardValidationError.NO_CONDITIONS)
             if (ruleEngine.evaluate(listOf(probe), s.sourceSender, s.sourceBody) == null) {
@@ -462,6 +498,12 @@ class RuleWizardViewModel
                     ?.lineSequence()
                     ?.firstOrNull()
                     .orEmpty()
+
+        private fun patternLines(raw: String): List<String> =
+            raw
+                .lines()
+                .map(String::trim)
+                .filter(String::isNotEmpty)
 
         private fun mustNotContainWords(raw: String): List<String> =
             raw
@@ -484,6 +526,8 @@ class RuleWizardViewModel
                         bodyPattern = body,
                         bodyMustContain = s.mustContain.toList(),
                         bodyMustNotContain = mustNotContainWords(s.mustNotContain),
+                        bodyMustNotMatch = patternLines(s.bodyMustNotMatch),
+                        senderMustNotMatch = patternLines(s.senderMustNotMatch),
                         guardsNone = s.guardsNone,
                     ),
                 action =

@@ -455,6 +455,23 @@ private fun ConditionsStep(
             isError = state.validationError == WizardValidationError.MUST_NOT_CONTAIN_PRESENT,
             singleLine = true,
         )
+        val negativeError =
+            state.validationError == WizardValidationError.INVALID_NEGATIVE_PATTERN ||
+                state.validationError == WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE
+        OutlinedTextField(
+            value = state.bodyMustNotMatch,
+            onValueChange = viewModel::onBodyMustNotMatchChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.rule_wizard_body_must_not_match)) },
+            isError = negativeError,
+        )
+        OutlinedTextField(
+            value = state.senderMustNotMatch,
+            onValueChange = viewModel::onSenderMustNotMatchChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.rule_wizard_sender_must_not_match)) },
+            isError = negativeError,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -805,6 +822,14 @@ private fun validationErrorText(
 
         WizardValidationError.MUST_NOT_CONTAIN_PRESENT -> {
             stringResource(R.string.rule_error_must_not_present, quoted)
+        }
+
+        WizardValidationError.INVALID_NEGATIVE_PATTERN -> {
+            stringResource(R.string.rule_error_negative_invalid, quoted)
+        }
+
+        WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE -> {
+            stringResource(R.string.rule_error_negative_matches_sample, quoted)
         }
 
         WizardValidationError.NO_SOURCE_MATCH -> {

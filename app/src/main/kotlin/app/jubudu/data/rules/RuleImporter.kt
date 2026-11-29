@@ -22,7 +22,19 @@ class RuleImporter(
      * @throws IllegalArgumentException when the document cannot be parsed or
      * fails validation.
      */
-    fun import(text: String): List<RuleEntity> {
+    fun import(text: String): List<RuleEntity> = importWithWarnings(text).rows
+
+    /** Rows to insert plus the non-blocking [RegexPolicy] findings for the user's rules. */
+    data class ImportResult(
+        val rows: List<RuleEntity>,
+        val warnings: List<String>,
+    )
+
+    /**
+     * Like [import], and also returns policy WARNINGS (`\d \w \b \s`, unbounded
+     * lookbehind, `\p{IsArabic}`; see [RegexPolicy]). Warnings never reject a rule.
+     */
+    fun importWithWarnings(text: String): ImportResult {
         val document =
             try {
                 json.decodeFromString(RuleDocument.serializer(), text)
@@ -32,11 +44,20 @@ class RuleImporter(
         require(document.rules.size <= MAX_RULES_PER_IMPORT) {
             "Too many rules: ${document.rules.size} (maximum $MAX_RULES_PER_IMPORT per import)"
         }
+        val warnings = ArrayList<String>()
         for (rule in document.rules) {
-            validatePattern(rule.id, rule.match.senderPattern)
-            validatePattern(rule.id, rule.match.bodyPattern)
+            val m = rule.match
+            val fields =
+                listOf("sender_pattern" to listOfNotNull(m.senderPattern), "body_pattern" to listOfNotNull(m.bodyPattern)) +
+                    listOf("body_must_not_match" to m.bodyMustNotMatch, "sender_must_not_match" to m.senderMustNotMatch)
+            for ((field, patterns) in fields) {
+                for (pattern in patterns) {
+                    validatePattern(rule.id, pattern)
+                    RegexPolicy.violations(pattern).forEach { warnings += "Rule '${rule.id}' $field $it" }
+                }
+            }
         }
-        return document.rules.map { it.toEntity(json, RuleSources.USER) }
+        return ImportResult(document.rules.map { it.toEntity(json, RuleSources.USER) }, warnings)
     }
 
     private fun validatePattern(

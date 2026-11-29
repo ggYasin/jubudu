@@ -75,6 +75,7 @@ fun RulesScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingExport by remember { mutableStateOf<String?>(null) }
     val importFailed = stringResource(R.string.rules_import_failed)
+    val importWarned = stringResource(R.string.rules_import_warnings)
     val importSucceeded = stringResource(R.string.rules_import_success)
 
     val exportLauncher =
@@ -105,7 +106,13 @@ fun RulesScreen(
                 }
 
                 is RulesEvent.ImportFinished -> {
-                    snackbarHostState.showSnackbar(if (event.success) importSucceeded else importFailed)
+                    val message =
+                        when {
+                            !event.success -> importFailed
+                            event.warnings.isEmpty() -> importSucceeded
+                            else -> importWarned.format(event.warnings.size, event.warnings.first())
+                        }
+                    snackbarHostState.showSnackbar(message)
                 }
             }
         }
@@ -355,6 +362,18 @@ private fun RuleDetailDialog(
                     DetailField(
                         stringResource(R.string.rule_detail_must_not_contain),
                         detail.mustNotContain.joinToString(", "),
+                    )
+                }
+                if (detail.bodyMustNotMatch.isNotEmpty()) {
+                    DetailField(
+                        stringResource(R.string.rule_detail_body_must_not_match),
+                        detail.bodyMustNotMatch.joinToString("\n"),
+                    )
+                }
+                if (detail.senderMustNotMatch.isNotEmpty()) {
+                    DetailField(
+                        stringResource(R.string.rule_detail_sender_must_not_match),
+                        detail.senderMustNotMatch.joinToString("\n"),
                     )
                 }
                 if (detail.guardsNone.isNotEmpty()) {
