@@ -7,9 +7,9 @@ import org.junit.Test
 /** Merge rules of rules-port-spec 5.3 on the real asset. */
 class IranPackMergeTest {
     private val base = IranPackMerge.base(IranPackTestSupport.asset) { SenderNormalizer.normalize(it, null) }
-    private val shipped = base.families.first { it.name == "marketing" }
-    private val first = shipped.phrases[0]
-    private val second = shipped.phrases[1]
+    private val shipped: PackFamily = base.families.first { it.name == "marketing" }
+    private val first: PackPhrase = shipped.phrases[0]
+    private val second: PackPhrase = shipped.phrases[1]
 
     private fun merge(
         rows: List<OverlayRow> = emptyList(),
