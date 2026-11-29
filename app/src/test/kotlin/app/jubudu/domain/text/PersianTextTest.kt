@@ -9,43 +9,43 @@ class PersianTextTest {
 
     @Test
     fun arabicYehKafAndMaksuraFold() {
-        assertThat(n("يىك")).isEqualTo("ییک")
+        assertThat(n("\u064A\u0649\u0643")).isEqualTo("\u06CC\u06CC\u06A9")
     }
 
     @Test
     fun hehWithYehAboveFoldsLikeItsDecomposedSpelling() {
-        assertThat(n("ۀ")).isEqualTo("ه")
-        assertThat(n("هٔ")).isEqualTo("ه")
-        assertThat(n("خانۀ")).isEqualTo(n("خانهٔ"))
+        assertThat(n("\u06C0")).isEqualTo("\u0647")
+        assertThat(n("\u0647\u0654")).isEqualTo("\u0647")
+        assertThat(n("\u062E\u0627\u0646\u06C0")).isEqualTo(n("\u062E\u0627\u0646\u0647\u0654"))
     }
 
     @Test
     fun otherLettersUntouched() {
-        val s = "هیکاآةأإؤئءہەٱژپ"
+        val s = "\u0647\u06CC\u06A9\u0627\u0622\u0629\u0623\u0625\u0624\u0626\u0621\u06C1\u06D5\u0671\u0698\u067E"
         assertThat(n(s)).isEqualTo(s)
     }
 
     @Test
     fun softHyphenInsidePersianWordIsRemoved() {
-        val r = PersianText.normalize("بان­ک")
-        assertThat(r.text).isEqualTo("بانک")
+        val r = PersianText.normalize("\u0628\u0627\u0646\u00AD\u06A9")
+        assertThat(r.text).isEqualTo("\u0628\u0627\u0646\u06A9")
         assertThat(r.origIndex.toList()).containsExactly(0, 1, 2, 4).inOrder()
     }
 
     @Test
     fun persianDigitsFold() {
-        assertThat(n("۰۱۲۳۴۵۶۷۸۹")).isEqualTo("0123456789")
+        assertThat(n("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9")).isEqualTo("0123456789")
     }
 
     @Test
     fun arabicIndicDigitsAndSeparatorsFold() {
-        assertThat(n("٠١٢٣٤٥٦٧٨٩")).isEqualTo("0123456789")
-        assertThat(n("١٬٢٣٤٫٥")).isEqualTo("1,234.5")
+        assertThat(n("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669")).isEqualTo("0123456789")
+        assertThat(n("\u0661\u066C\u0662\u0663\u0664\u066B\u0665")).isEqualTo("1,234.5")
     }
 
     @Test
     fun eachSpaceSeparatorBecomesOneAsciiSpace() {
-        val spaces = listOf("‌", " ", " ", " ", " ", " ", " ", " ", "　")
+        val spaces = listOf("\u200C", "\u00A0", "\u202F", "\u1680", "\u2000", "\u2003", "\u200A", "\u205F", "\u3000")
         for (sp in spaces) {
             assertThat(n("a${sp}b")).isEqualTo("a b")
         }
@@ -53,13 +53,13 @@ class PersianTextTest {
 
     @Test
     fun spaceRunsAreNotCollapsed() {
-        assertThat(n("a  ‌b")).isEqualTo("a   b")
+        assertThat(n("a\u00A0\u00A0\u200Cb")).isEqualTo("a   b")
     }
 
     @Test
     fun lineBreaksAndTabsStay() {
         assertThat(n("a\nb\r\nc\td")).isEqualTo("a\nb\r\nc\td")
-        assertThat(n("a b c\u0085d")).isEqualTo("a b c\u0085d")
+        assertThat(n("a\u2028b\u2029c\u0085d")).isEqualTo("a\u2028b\u2029c\u0085d")
     }
 
     @Test
@@ -75,7 +75,7 @@ class PersianTextTest {
 
     @Test
     fun scriptsAndSymbolsOutsidePersianPassThrough() {
-        val s = "कख१ Tiếng Việt 😀 ❤️ café é １ 1⃣ ABC"
+        val s = "\u0915\u0916\u0967 Ti\u1EBFng Vi\u1EC7t \uD83D\uDE00 \u2764\uFE0F caf\u00E9 e\u0301 \uFF11 1\u20E3 ABC"
         assertThat(n(s)).isEqualTo(s)
     }
 
@@ -90,9 +90,9 @@ class PersianTextTest {
 
     @Test
     fun offsetMapOnMixedString() {
-        val s = "ab‏cي۱­d"
+        val s = "ab\u200Fc\u064A\u06F1\u00ADd"
         val r = PersianText.normalize(s)
-        assertThat(r.text).isEqualTo("abcی1d")
+        assertThat(r.text).isEqualTo("abc\u06CC1d")
         assertThat(r.origIndex.toList()).containsExactly(0, 1, 3, 4, 5, 7).inOrder()
         assertThat(r.origRange(2, 4)).isEqualTo(3..4)
         assertThat(r.origRange(1, 1).isEmpty()).isTrue()
@@ -101,19 +101,19 @@ class PersianTextTest {
 
     @Test
     fun offsetMapWithSurrogatePairs() {
-        val s = "😀‏ك۵😀"
+        val s = "\uD83D\uDE00\u200F\u0643\u06F5\uD83D\uDE00"
         val r = PersianText.normalize(s)
-        assertThat(r.text).isEqualTo("😀ک5😀")
+        assertThat(r.text).isEqualTo("\uD83D\uDE00\u06A95\uD83D\uDE00")
         assertThat(r.origIndex.toList()).containsExactly(0, 1, 3, 4, 5, 6).inOrder()
         assertThat(r.origRange(2, 3)).isEqualTo(3..3)
     }
 
     @Test
     fun removalsAtStartEndAndInRuns() {
-        assertThat(PersianText.normalize("‏‏ab").origIndex.toList()).containsExactly(2, 3).inOrder()
-        assertThat(PersianText.normalize("ab‏‏").origIndex.toList()).containsExactly(0, 1).inOrder()
-        assertThat(PersianText.normalize("a‏َ­b").origIndex.toList()).containsExactly(0, 4).inOrder()
-        val onlyRemoved = PersianText.normalize("‏َ")
+        assertThat(PersianText.normalize("\u200F\u200Fab").origIndex.toList()).containsExactly(2, 3).inOrder()
+        assertThat(PersianText.normalize("ab\u200F\u200F").origIndex.toList()).containsExactly(0, 1).inOrder()
+        assertThat(PersianText.normalize("a\u200F\u064E\u00ADb").origIndex.toList()).containsExactly(0, 4).inOrder()
+        val onlyRemoved = PersianText.normalize("\u200F\u064E")
         assertThat(onlyRemoved.text).isEmpty()
         assertThat(onlyRemoved.origIndex).isEmpty()
         assertThat(onlyRemoved.origRange(0, 0).isEmpty()).isTrue()
@@ -131,56 +131,56 @@ class PersianTextTest {
     @Test
     fun origRangeExtendsEndOverTrailingMarksButNotStart() {
         // lam + fatha, then tatweel, then RLM, then alef
-        val s = "لَـ‏ا"
+        val s = "\u0644\u064E\u0640\u200F\u0627"
         val r = PersianText.normalize(s)
-        assertThat(r.text).isEqualTo("لا")
+        assertThat(r.text).isEqualTo("\u0644\u0627")
         assertThat(r.origRange(0, 1)).isEqualTo(0..2)
         assertThat(r.origRange(1, 2)).isEqualTo(4..4)
         // leading removed characters are excluded
-        val t = PersianText.normalize("‏َab")
+        val t = PersianText.normalize("\u200F\u064Eab")
         assertThat(t.origRange(0, 1)).isEqualTo(2..2)
     }
 
     @Test
     fun origRangeDoesNotExtendOverDirectionMarksAtEnd() {
-        val r = PersianText.normalize("ab‏َ")
+        val r = PersianText.normalize("ab\u200F\u064E")
         assertThat(r.origRange(0, 2)).isEqualTo(0..1)
     }
 
     @Test
     fun origRangeExtendsOverMarksAtStringEnd() {
-        val r = PersianText.normalize("abَّ")
+        val r = PersianText.normalize("ab\u064E\u0651")
         assertThat(r.origRange(1, 2)).isEqualTo(1..3)
     }
 
     @Test
     fun idempotent() {
-        val s = "يك۱‌‏َ x ٫ۀ"
+        val s = "\u064A\u0643\u06F1\u200C\u200F\u064E x\u00A0\u066B\u06C0"
         val once = n(s)
         assertThat(n(once)).isEqualTo(once)
     }
 
     @Test
     fun searchNormalisation() {
-        assertThat(PersianText.normalizeForSearch("Hello, WORLD! «كار»،؛؟٪"))
-            .isEqualTo("hello  world   کار     ")
-        assertThat(PersianText.normalizeForSearch("ÉA-B")).isEqualTo("Éa b")
-        assertThat(PersianText.normalizeForSearch("۱٬۲")).isEqualTo("1 2")
+        assertThat(PersianText.normalizeForSearch("Hello, WORLD! \u00AB\u0643\u0627\u0631\u00BB\u060C\u061B\u061F\u066A"))
+            .isEqualTo("hello  world   \u06A9\u0627\u0631     ")
+        assertThat(PersianText.normalizeForSearch("\u00C9A-B")).isEqualTo("\u00C9a b")
+        assertThat(PersianText.normalizeForSearch("\u06F1\u066C\u06F2")).isEqualTo("1 2")
     }
 
     @Test
     fun searchTreatsUnicodePunctuationAsSpace() {
-        assertThat(PersianText.normalizeForSearch("a…b“c”d’e–f•g《h"))
+        assertThat(PersianText.normalizeForSearch("a\u2026b\u201Cc\u201Dd\u2019e\u2013f\u2022g\u300Ah"))
             .isEqualTo("a b c d e f g h")
         assertThat(PersianText.normalizeForSearch("a+b=c\$d")).isEqualTo("a b c d")
-        assertThat(PersianText.normalizeForSearch("कख")).isEqualTo("कख")
+        assertThat(PersianText.normalizeForSearch("\u0915\u0916")).isEqualTo("\u0915\u0916")
     }
 
     @Test
     fun randomStringsKeepInvariants() {
-        val letters = "a Z0\n\t.,-يىكیکۀ۳٤٫٬‌  　"
-        val invisible = "‎‏‪‮⁦⁩؜‍​⁠﻿­ـ"
-        val marks = "ًٰٟۭۖابकệ😀"
+        val letters = "a Z0\n\t.,-\u064A\u0649\u0643\u06CC\u06A9\u06C0\u06F3\u0664\u066B\u066C\u200C\u00A0\u202F\u3000"
+        val invisible = "\u200E\u200F\u202A\u202E\u2066\u2069\u061C\u200D\u200B\u2060\uFEFF\u00AD\u0640"
+        val marks = "\u064B\u065F\u0670\u06D6\u06ED\u0627\u0628\u0915\u1EC7\uD83D\uDE00"
         val alphabet = (letters + invisible + marks).toCharArray()
         val rnd = Random(72)
         repeat(3000) {
@@ -212,7 +212,7 @@ class PersianTextTest {
 
     @Test
     fun performanceSanity() {
-        val s = ("رمز يكبار ۱۲۳۴ ‏" + "abc ").repeat(60).take(1000)
+        val s = ("\u0631\u0645\u0632 \u064A\u0643\u0628\u0627\u0631 \u06F1\u06F2\u06F3\u06F4 \u200F" + "abc ").repeat(60).take(1000)
         repeat(2000) { PersianText.normalize(s) }
         val runs = 5000
         val t0 = System.nanoTime()
