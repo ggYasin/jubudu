@@ -6,8 +6,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
-import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.BuildConfig
 import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
@@ -38,6 +36,8 @@ import app.jubudu.data.rules.RuleExporter
 import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RulesRevision
 import app.jubudu.data.senderid.NoSenderDirectory
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup

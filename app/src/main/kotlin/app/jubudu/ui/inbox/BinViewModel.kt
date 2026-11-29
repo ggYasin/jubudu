@@ -7,8 +7,8 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
 import app.jubudu.di.IoDispatcher
-import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.sms.ContactsSource
 import app.jubudu.ui.common.RelativeTime

@@ -3,12 +3,12 @@ package app.jubudu.ui.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.ThemeMode
-import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.common.UiPrefs
 import dagger.hilt.android.lifecycle.HiltViewModel

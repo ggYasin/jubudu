@@ -25,9 +25,9 @@ import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.MessageSortOrder
-import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
 import app.jubudu.mms.DataSim
@@ -48,10 +48,10 @@ import app.jubudu.sms.SimInfo
 import app.jubudu.sms.SimSelector
 import app.jubudu.sms.SmsSender
 import app.jubudu.sms.SubscriptionSource
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.AttachmentError
 import app.jubudu.ui.common.ComposerAttachments
 import app.jubudu.ui.common.ComposerHandOffs
-import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.ScheduleTipGate
 import app.jubudu.ui.common.UndoUiEvent

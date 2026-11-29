@@ -117,9 +117,9 @@ import app.jubudu.ui.common.HighlightTiming
 import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
-import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.components.AmountKind
 import app.jubudu.ui.components.AmountText
