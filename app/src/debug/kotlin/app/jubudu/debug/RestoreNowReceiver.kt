@@ -55,12 +55,18 @@ class RestoreNowReceiver : BroadcastReceiver() {
             try {
                 withContext(Dispatchers.IO) {
                     when (action) {
-                        ACTION_HASH -> hash(entry.database())
+                        ACTION_HASH -> {
+                            hash(entry.database())
+                        }
+
                         ACTION_WIPE -> {
                             entry.database().clearAllTables()
                             Diag.i(TAG, "wipe done")
                         }
-                        else -> restore(context, entry.restorer())
+
+                        else -> {
+                            restore(context, entry.restorer())
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -72,12 +78,26 @@ class RestoreNowReceiver : BroadcastReceiver() {
     }
 
     private suspend fun hash(db: JubuduDatabase) {
-        val rows = db.messageDao().getAll().map { "${it.timestamp}|${it.sender}|${it.body}" }.sorted()
+        val rows =
+            db
+                .messageDao()
+                .getAll()
+                .map { "${it.timestamp}|${it.sender}|${it.body}" }
+                .sorted()
         val md = MessageDigest.getInstance("SHA-256")
         rows.forEach { md.update(it.toByteArray(Charsets.UTF_8)) }
         val d = md.digest()
+
         fun part(i: Int) = d.copyOfRange(i * 4, i * 4 + 4).fold(0L) { acc, b -> acc shl 8 or (b.toLong() and 0xFF) }
-        Diag.i(TAG, "db-hash", count("count", rows.size), count("h0", part(0)), count("h1", part(1)), count("h2", part(2)), count("h3", part(3)))
+        Diag.i(
+            TAG,
+            "db-hash",
+            count("count", rows.size),
+            count("h0", part(0)),
+            count("h1", part(1)),
+            count("h2", part(2)),
+            count("h3", part(3)),
+        )
     }
 
     private suspend fun restore(
@@ -85,7 +105,12 @@ class RestoreNowReceiver : BroadcastReceiver() {
         restorer: XmlBackupRestorer,
     ) {
         val dir = File(context.filesDir, BackupNowReceiver.WORKER_DIRECTORY)
-        val xml = dir.list().orEmpty().filter { BackupFileNames.xmlBaseOf(it) != null }.maxOrNull() ?: error("no backup in $dir")
+        val xml =
+            dir
+                .list()
+                .orEmpty()
+                .filter { BackupFileNames.xmlBaseOf(it) != null }
+                .maxOrNull() ?: error("no backup in $dir")
         val base = BackupFileNames.xmlBaseOf(xml)!!
         val extras = File(dir, BackupFileNames.extrasFile(base)).takeIf { it.isFile }
         val data = File(dir, BackupFileNames.dataFor(xml)).takeIf { it.isFile }
