@@ -10,6 +10,7 @@ import android.util.LruCache
 import androidx.core.content.ContextCompat
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.flag
+import app.jubudu.domain.text.PersianText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -161,7 +162,7 @@ class ContactsSource
              * that long.
              */
             fun cacheKeyFor(address: String): String {
-                val digits = address.filter { it.isDigit() }
+                val digits = PersianText.normalizeText(address).filter { it.isDigit() }
                 return if (digits.length > NATIONAL_NUMBER_DIGITS) digits.takeLast(NATIONAL_NUMBER_DIGITS) else digits
             }
 

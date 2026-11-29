@@ -6,7 +6,6 @@ import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
-import app.jubudu.domain.text.PersianText
 
 /**
  * v24 -> v25 (Persian wiring): the schema change adds the nullable columns
@@ -17,8 +16,8 @@ import app.jubudu.domain.text.PersianText
  *    `PhoneNumberKey` and the digit folding change sender keys (`0912...` and
  *    `+98912...` become one key and their threads merge);
  * 2. **fills `searchBody`** for every row whose search-normalised body differs from
- *    its body (the rest stay null, see [searchBodyFor]);
- * 3. **rebuilds both FTS indexes** (precedent: the 5->6 spec).
+ *    its tokens differ (the rest stay null, see [searchBodyFor]);
+ * 3. **rebuilds the new FTS index** (precedent: the 5->6 spec).
  *
  * The Room content-sync triggers are set aside while the rows are rewritten and
  * recreated afterwards, so the bulk update does not pay two index writes per row.
@@ -38,7 +37,8 @@ class PersianSearchMigration : AutoMigrationSpec {
         // Room's generated migration does not reliably create the content-sync triggers of
         // a NEW external-content FTS table; make sure they exist (same SQL as 25.json).
         ensureSearchSyncTriggers(db)
-        db.execSQL("INSERT INTO messages_fts(messages_fts) VALUES('rebuild')")
+        // messages_fts is not rebuilt: sender and body do not change and its triggers were
+        // detached only while the rows were rewritten, so that index is still consistent.
         db.execSQL("INSERT INTO messages_search_fts(messages_search_fts) VALUES('rebuild')")
         Diag.i(
             TAG,
@@ -55,19 +55,19 @@ class PersianSearchMigration : AutoMigrationSpec {
     private fun ensureSearchSyncTriggers(db: SupportSQLiteDatabase) {
         val t = "room_fts_content_sync_messages_search_fts"
         db.execSQL(
-            "CREATE TRIGGER IF NOT EXISTS `${t}_BEFORE_UPDATE` BEFORE UPDATE ON `messages` BEGIN " +
+            "CREATE TRIGGER IF NOT EXISTS ${t}_BEFORE_UPDATE BEFORE UPDATE ON `messages` BEGIN " +
                 "DELETE FROM `messages_search_fts` WHERE `docid`=OLD.`rowid`; END",
         )
         db.execSQL(
-            "CREATE TRIGGER IF NOT EXISTS `${t}_BEFORE_DELETE` BEFORE DELETE ON `messages` BEGIN " +
+            "CREATE TRIGGER IF NOT EXISTS ${t}_BEFORE_DELETE BEFORE DELETE ON `messages` BEGIN " +
                 "DELETE FROM `messages_search_fts` WHERE `docid`=OLD.`rowid`; END",
         )
         db.execSQL(
-            "CREATE TRIGGER IF NOT EXISTS `${t}_AFTER_UPDATE` AFTER UPDATE ON `messages` BEGIN " +
+            "CREATE TRIGGER IF NOT EXISTS ${t}_AFTER_UPDATE AFTER UPDATE ON `messages` BEGIN " +
                 "INSERT INTO `messages_search_fts`(`docid`, `searchBody`) VALUES (NEW.`rowid`, NEW.`searchBody`); END",
         )
         db.execSQL(
-            "CREATE TRIGGER IF NOT EXISTS `${t}_AFTER_INSERT` AFTER INSERT ON `messages` BEGIN " +
+            "CREATE TRIGGER IF NOT EXISTS ${t}_AFTER_INSERT AFTER INSERT ON `messages` BEGIN " +
                 "INSERT INTO `messages_search_fts`(`docid`, `searchBody`) VALUES (NEW.`rowid`, NEW.`searchBody`); END",
         )
     }
@@ -103,7 +103,7 @@ class PersianSearchMigration : AutoMigrationSpec {
                     while (cursor.moveToNext()) {
                         ids += cursor.getLong(0)
                         val body = cursor.getString(1)
-                        searchBodies += PersianText.normalizeForSearch(body).takeIf { it != body }
+                        searchBodies += searchBodyFor(body)
                     }
                 }
                 if (ids.isEmpty()) return filled

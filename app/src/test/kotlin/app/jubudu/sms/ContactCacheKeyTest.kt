@@ -73,4 +73,10 @@ class ContactCacheKeyTest {
         assertThat(ContactsSource.acceptsMatch("9876543210", "+91 98765 43210")).isTrue()
         assertThat(ContactsSource.acceptsMatch("+919876543210", null)).isTrue()
     }
+
+    @Test
+    fun `persian digits give the same key as ascii digits`() {
+        assertThat(ContactsSource.cacheKeyFor("\u06f0\u06f9\u06f0\u06f0\u06f0\u06f0\u06f0\u06f0\u06f0\u06f0\u06f1"))
+            .isEqualTo(ContactsSource.cacheKeyFor("09000000001"))
+    }
 }

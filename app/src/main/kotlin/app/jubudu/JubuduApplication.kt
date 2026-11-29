@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.jubudu.data.repository.SenderBlocker
+import app.jubudu.data.repository.SenderKeyRegionGuard
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagCrashHandler
@@ -41,6 +42,9 @@ class JubuduApplication :
     lateinit var senderBlocker: SenderBlocker
 
     @Inject
+    lateinit var senderKeyRegionGuard: SenderKeyRegionGuard
+
+    @Inject
     lateinit var conversationShortcutPublisher: ConversationShortcutPublisher
 
     override fun onCreate() {
@@ -60,6 +64,9 @@ class JubuduApplication :
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()
+        // Re-keys the threads once when the SIM region changed (or first became
+        // known) since the keys were built - off the main thread, idempotent.
+        senderKeyRegionGuard.onAppStart()
         // Launcher shortcuts (issue #81): a process-lifetime observer of the
         // inbox's threads keeps the long-press menu equal to the pinned and
         // recent conversations - started here, not in the activity, so a

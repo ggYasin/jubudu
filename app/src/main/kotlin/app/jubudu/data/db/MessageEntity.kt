@@ -196,7 +196,7 @@ data class MessageEntity(
      * index already covers such rows). Indexed by `messages_search_fts`. Never shown.
      */
     val searchBody: String? = null,
-    /** Id of the rule that decided [category], or a pseudo id (`@directory`, `@code`, `@scam`, `@contact`, `@none`). */
+    /** Id of the rule that decided [category], or a pseudo id (`@directory`, `@code`, `@scam`, `@contact`, `@invariant`, `@none`). */
     val matchedRuleId: String? = null,
     /** The category the USER assigned by hand (a [Category] name through the converters); null = none. */
     val userCategory: Category? = null,
@@ -204,8 +204,34 @@ data class MessageEntity(
     val userCategoryAt: Long? = null,
 )
 
-/** [PersianText.normalizeForSearch] of [body], or null when it equals the body (nothing extra to index). */
-fun searchBodyFor(body: String): String? = PersianText.normalizeForSearch(body).takeIf { it != body }
+/**
+ * [PersianText.normalizeForSearch] of [body], or null when normalisation would not change the
+ * SEARCH TOKENS. ASCII case and ASCII punctuation do not count: the FTS `simple` tokenizer
+ * already folds ASCII case and splits on ASCII punctuation, so a copy for those differences
+ * would only double the stored text and the index writes. The one function used by every row
+ * writer and by the v24->v25 migration.
+ */
+fun searchBodyFor(body: String): String? {
+    val folded = PersianText.normalizeForSearch(body)
+    return folded.takeIf { it != asciiSearchFold(body) }
+}
+
+private const val ASCII_PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+
+/** Only what the tokenizer does by itself: ASCII upper case to lower case, ASCII punctuation to a space. */
+private fun asciiSearchFold(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (c in s) {
+        sb.append(
+            when {
+                c in 'A'..'Z' -> c + 32
+                ASCII_PUNCTUATION.indexOf(c) >= 0 -> ' '
+                else -> c
+            },
+        )
+    }
+    return sb.toString()
+}
 
 /**
  * The instant a message sorts and shows at under the sent-time ordering:

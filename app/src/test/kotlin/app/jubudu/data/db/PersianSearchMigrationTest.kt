@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** v24 -> v25: new columns, thread re-keying under the Iran key, searchBody backfill, FTS rebuild. Synthetic data only. */
+/** v24 -> v25: new columns, thread re-keying under the Iran key, searchBody backfill, search FTS rebuild. Synthetic data only. */
 @RunWith(RobolectricTestRunner::class)
 class PersianSearchMigrationTest {
     @get:Rule
@@ -48,7 +48,7 @@ class PersianSearchMigrationTest {
         }
 
     @Test
-    fun `migration re-keys iran numbers, fills searchBody and rebuilds both indexes`() {
+    fun `migration re-keys iran numbers, fills searchBody and rebuilds the search index`() {
         helper.createDatabase(TEST_DB, 24).apply {
             // Under the v24 key the two spellings of one number differ.
             insertV24(1, "+989000000001", "9000000001", "plain text", 1_000)
@@ -131,7 +131,8 @@ class PersianSearchMigrationTest {
         println("PersianSearchMigration 24->25 of $ROWS rows took $ms ms")
 
         assertThat(db.scalarLong("SELECT COUNT(*) FROM messages")).isEqualTo(ROWS.toLong())
-        assertThat(db.scalarLong("SELECT COUNT(*) FROM messages WHERE searchBody IS NOT NULL")).isEqualTo(ROWS.toLong())
+        // Only the Persian half needs a copy; "Hello world N" tokenises the same without one.
+        assertThat(db.scalarLong("SELECT COUNT(*) FROM messages WHERE searchBody IS NOT NULL")).isEqualTo((ROWS / 2).toLong())
         assertThat(ms).isLessThan(BOUND_MS)
     }
 

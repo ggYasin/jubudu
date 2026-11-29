@@ -174,6 +174,21 @@ class MessageCategorizer(
         anchor: LocalDate,
         result: CategorizationResult,
     ): CategorizationResult {
+        val enforced = applyInvariants(sender, evalBody, anchor, result)
+        // An invariant decided the final category: the rule's id must not claim that verdict.
+        return if (enforced.category != result.category || enforced.subCategory != result.subCategory) {
+            enforced.copy(matchedRuleId = STAGE_INVARIANT)
+        } else {
+            enforced
+        }
+    }
+
+    private fun applyInvariants(
+        sender: String,
+        evalBody: String,
+        anchor: LocalDate,
+        result: CategorizationResult,
+    ): CategorizationResult {
         if (result.subCategory == SubCategory.SCAM) return result
 
         // Invariant 3: an anchored OTP beats a transaction categorization
@@ -343,6 +358,7 @@ class MessageCategorizer(
         const val STAGE_SCAM = "@scam"
         const val STAGE_CONTACT = "@contact"
         const val STAGE_NONE = "@none"
+        const val STAGE_INVARIANT = "@invariant"
 
         /** Key used for OTP codes in [CategorizationResult.extracted]. */
         const val EXTRACT_OTP_CODE = "otp_code"
