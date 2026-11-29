@@ -159,7 +159,7 @@ fun AccountDetailScreen(
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
-                        MonthlyBarChart(data = state.chart)
+                        MonthlyBarChart(data = state.chart, calendar = state.calendarStyle)
                     }
                 }
             }

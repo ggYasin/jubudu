@@ -74,8 +74,8 @@ class TransactionNotifier
         private val iconFactory: SenderIconFactory,
         private val sectionGate: NotificationSectionGate,
         private val mutedSenderGate: MutedSenderGate,
-        /** Warm-cache read of the user's calendar for due dates (F13); Gregorian when not supplied. */
-        private val calendarStyleProvider: CalendarStyleProvider = CalendarStyleProvider { CalendarStyle() },
+        /** Warm-cache read of the user's calendar for due dates (F13); waits for the first emission on a cold start. */
+        private val calendarStyleProvider: CalendarStyleProvider,
     ) {
         /**
          * Posts a parsed-transaction notification for [message].
@@ -99,7 +99,7 @@ class TransactionNotifier
             // is deliberate: false would let the router fall through to the
             // plain message notification, re-notifying a muted sender.
             if (!mutedSenderGate.allows(message.sender)) return true
-            val notification = buildNotification(message, selected) ?: return false
+            val notification = buildNotification(message, selected, calendarStyleProvider.current()) ?: return false
             try {
                 val manager = NotificationManagerCompat.from(context)
                 manager.notify(notificationId(message.id), notification)
@@ -117,6 +117,7 @@ class TransactionNotifier
         internal fun buildNotification(
             message: MessageEntity,
             selected: Set<NotificationAction>,
+            calendar: CalendarStyle,
         ): Notification? {
             val details = decodeDetails(message.extractedDataJson) ?: return null
             val content =
@@ -127,7 +128,7 @@ class TransactionNotifier
                     dueDateFormat = context.getString(R.string.transaction_bill_due),
                     minDueFormat = context.getString(R.string.transaction_bill_min_due),
                     requestLabel = context.getString(R.string.transaction_payment_request),
-                    calendar = calendarStyleProvider.current(),
+                    calendar = calendar,
                 ) ?: return null
             Channels.ensureCreated(context)
 
@@ -296,7 +297,7 @@ class TransactionNotifier
                 dueDateFormat: String = "Due %s",
                 minDueFormat: String = "Min due %s",
                 requestLabel: String = "Payment request",
-                calendar: CalendarStyle = CalendarStyle(),
+                calendar: CalendarStyle,
             ): Content? {
                 // The details map holds the pipeline's OWN rendering of each
                 // figure (Double.toString(): "1299.0"), never the SMS text, so
@@ -392,7 +393,7 @@ class TransactionNotifier
             internal fun formatDueDate(
                 iso: String?,
                 locale: Locale = Locale.getDefault(),
-                calendar: CalendarStyle = CalendarStyle(),
+                calendar: CalendarStyle,
             ): String? {
                 if (iso == null) return null
                 return try {

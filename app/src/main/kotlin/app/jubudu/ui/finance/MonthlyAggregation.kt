@@ -28,13 +28,13 @@ data class MonthlyTotals(
      */
     fun label(
         locale: Locale,
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
     ): String = AppCalendar.monthShort(month, calendar, locale)
 
     /** "June 2026" - used by the selection details row and bar accessibility labels. */
     fun fullLabel(
         locale: Locale,
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
     ): String = AppCalendar.monthYear(month, calendar, locale)
 }
 
@@ -50,7 +50,7 @@ object MonthlyAggregation {
         endMonth: YearMonth,
         zone: ZoneId = ZoneId.systemDefault(),
         /** The calendar the buckets follow: Shamsi buckets are Jalali months (F13); [endMonth] must be in the same calendar. */
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
         /**
          * The currency the bars are drawn in - one axis, one currency. Defaults
          * to the dominant currency of [transactions] (see
@@ -83,7 +83,7 @@ object MonthlyAggregation {
     fun groupByMonth(
         transactions: List<TransactionEntity>,
         zone: ZoneId = ZoneId.systemDefault(),
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
     ): List<Pair<YearMonth, List<TransactionEntity>>> =
         transactions
             .groupBy { monthOf(it, zone, calendar) }

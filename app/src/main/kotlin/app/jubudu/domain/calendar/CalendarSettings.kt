@@ -30,8 +30,9 @@ data class CalendarStyle(
 
 /**
  * The current [CalendarStyle] as a synchronous read, for code on the receive path (notifications) that must never
- * suspend on the DataStore. Backed by a warm cache (see `DataModule.provideCalendarStyleProvider`).
+ * read the DataStore per message. Backed by a warm cache that waits briefly for the first real emission, so a cold
+ * start does not format with the Gregorian initial value (see `DataModule.provideCalendarStyleProvider`).
  */
 fun interface CalendarStyleProvider {
-    fun current(): CalendarStyle
+    suspend fun current(): CalendarStyle
 }

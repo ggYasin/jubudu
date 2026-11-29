@@ -38,7 +38,7 @@ object RelativeTime {
         val locale: Locale,
         val is24Hour: Boolean,
         /** Calendar of the date forms (F13); relative words and weekdays are calendar-neutral. */
-        val calendar: CalendarStyle = CalendarStyle(),
+        val calendar: CalendarStyle,
     ) {
         companion object {
             /**
@@ -48,7 +48,7 @@ object RelativeTime {
             fun from(
                 context: Context,
                 timeFormat: TimeFormat,
-                calendar: CalendarStyle = CalendarStyle(),
+                calendar: CalendarStyle,
             ): Strings =
                 Strings(
                     today = context.getString(R.string.date_today),

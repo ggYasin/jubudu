@@ -232,8 +232,8 @@ object DataModule {
         @ApplicationScope appScope: CoroutineScope,
         settingsRepository: SettingsRepository,
     ): CalendarStyleProvider {
-        val state = settingsRepository.calendarStyle.stateIn(appScope, SharingStarted.Eagerly, CalendarStyle())
-        return CalendarStyleProvider { state.value }
+        val gate = hotGate(appScope, settingsRepository.calendarStyle, CalendarStyle())
+        return CalendarStyleProvider { gate() }
     }
 
     @Provides

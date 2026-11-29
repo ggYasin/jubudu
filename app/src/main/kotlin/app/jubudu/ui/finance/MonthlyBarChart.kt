@@ -43,9 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MoneyFormat
-import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.theme.LocalSemanticAmountColors
 
@@ -62,6 +62,8 @@ private const val DIMMED_BAR_ALPHA = 0.35f
 @Composable
 fun MonthlyBarChart(
     data: List<MonthlyTotals>,
+    /** The calendar [data] was bucketed with; the labels must use this very value (a flip never mixes the two). */
+    calendar: CalendarStyle,
     modifier: Modifier = Modifier,
 ) {
     // Fixed semantic colors (not colorScheme): debit bars must stay red and
@@ -89,7 +91,6 @@ fun MonthlyBarChart(
     // Buckets arrive pre-aggregated from the ViewModel; only cheap scaling happens here.
     val maxValue = remember(data) { ChartMath.maxValue(data) }
     val locale = rememberDisplayLocale()
-    val calendar = LocalCalendarStyle.current
     val chartSummary =
         if (data.isEmpty()) {
             stringResource(R.string.chart_empty_description)
@@ -102,7 +103,7 @@ fun MonthlyBarChart(
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        SelectionDetailsRow(selected = data.getOrNull(selectedIndex))
+        SelectionDetailsRow(selected = data.getOrNull(selectedIndex), calendar = calendar)
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             AxisLabels(maxValue = maxValue, currency = currency)
             Box(
@@ -240,14 +241,16 @@ private fun AxisLabels(
 }
 
 @Composable
-private fun SelectionDetailsRow(selected: MonthlyTotals?) {
+private fun SelectionDetailsRow(
+    selected: MonthlyTotals?,
+    calendar: CalendarStyle,
+) {
     AnimatedVisibility(visible = selected != null) {
         // Remember the last non-null value so the exit animation has content.
         var shown by remember { mutableStateOf(selected) }
         if (selected != null) shown = selected
         shown?.let { month ->
             val locale = rememberDisplayLocale()
-            val calendar = LocalCalendarStyle.current
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.secondaryContainer,

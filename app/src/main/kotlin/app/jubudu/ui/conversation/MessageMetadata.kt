@@ -66,7 +66,7 @@ object MessageMetadata {
         is24Hour: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
     ): String {
         val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
         return "${AppCalendar.dayMonthYear(then.toLocalDate(), calendar, locale)}, ${ClockFormat.clock(then, is24Hour, locale)}"
@@ -83,7 +83,7 @@ object MessageMetadata {
         is24Hour: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
-        calendar: CalendarStyle = CalendarStyle(),
+        calendar: CalendarStyle,
     ): String {
         val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
         val clock = ClockFormat.clock(then, is24Hour, locale, withSeconds = true)

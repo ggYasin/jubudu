@@ -7,9 +7,11 @@ import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.di.IoDispatcher
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.FinanceTab
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.navigation.PillConfig
 import app.jubudu.ui.navigation.activePill
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,7 +28,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.time.YearMonth
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -169,7 +171,9 @@ class FinanceViewModel
                             financeRepository.observeAccounts(),
                             financeRepository.observeLatestTransactions(limit),
                         ) { transactions, accounts, page ->
-                            buildState(transactions, accounts, page)
+                            Triple(transactions, accounts, page)
+                        }.combine(settingsRepository.calendarStyle) { (transactions, accounts, page), calendar ->
+                            buildState(transactions, accounts, page, calendar)
                         }
                     }.onEach { state ->
                         // The requested page arrived (or the list is exhausted) - clear the pending flag.
@@ -198,12 +202,15 @@ class FinanceViewModel
             transactions: List<TransactionEntity>,
             accounts: List<AccountEntity>,
             page: List<TransactionEntity>,
+            calendar: CalendarStyle,
         ): FinanceUiState {
             val zone = ZoneId.systemDefault()
-            val currentMonth = YearMonth.now(zone)
+            // "This month" follows the calendar: a Jalali month when Shamsi is on, so the figures match the
+            // account-detail month groups.
+            val currentMonth = AppCalendar.monthOf(LocalDate.now(zone), calendar)
             val monthTxs =
                 transactions.filter {
-                    YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) == currentMonth
+                    AppCalendar.monthOf(Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate(), calendar) == currentMonth
                 }
             val cards =
                 accounts
@@ -253,7 +260,7 @@ class FinanceViewModel
                         .sortedByDescending { it.timestamp },
                 hasMoreTransactions = TransactionPaging.hasMore(shown = page.size, total = total),
                 isLoadingMore = false,
-                pillCounts = FinancePills.counts(accounts, transactions, currentMonth, zone),
+                pillCounts = FinancePills.counts(accounts, transactions, currentMonth, calendar, zone),
                 loaded = true,
             )
         }
