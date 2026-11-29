@@ -249,6 +249,7 @@
     <string name="rules_import">Import rules</string>
     <string name="rules_export">Export rules</string>
     <string name="rules_import_success">Rules imported</string>
+    <string name="rules_import_warnings">Rules imported with %1$d regex warning(s). First: %2$s</string>
     <string name="rules_import_failed">That file is not a valid rules document</string>
 
     <!-- Rule wizard -->
@@ -635,6 +636,8 @@
     <string name="rule_wizard_field_ignore">Ignore</string>
     <string name="rule_wizard_step_conditions">4. When should this rule apply?</string>
     <string name="rule_wizard_keywords_hint">Message must contain</string>
+    <string name="rule_wizard_body_must_not_match">Body must NOT match (regex, one per line)</string>
+    <string name="rule_wizard_sender_must_not_match">Sender must NOT match (regex, one per line)</string>
     <string name="rule_wizard_must_not">Must NOT contain (comma separated)</string>
     <string name="rule_wizard_bind_sender">Only from this sender</string>
     <string name="rule_wizard_step_test">5. Test</string>
@@ -673,6 +676,9 @@
     <string name="rule_error_body_not_matching">The text pattern under Advanced (step 5) does not match the sample message. Edit it so it does, or tap \"Reset to suggested pattern\".</string>
     <string name="rule_error_must_contain_missing">The sample message does not contain \"%1$s\", which the rule requires. Deselect that keyword in step 4.</string>
     <string name="rule_error_must_not_present">The sample message contains \"%1$s\", which the rule excludes. Remove that word from \"Must NOT contain\" in step 4.</string>
+    <string name="rule_error_negative_invalid">A \"must NOT match\" regex is not valid: %1$s. Fix it in step 4.</string>
+    <string name="rule_error_negative_too_many">A \"must NOT match\" field has more than %1$s regexes. Remove some in step 4.</string>
+    <string name="rule_error_negative_matches_sample">The sample message matches the excluded regex \"%1$s\", so the rule would never fire. Change it in step 4.</string>
     <string name="rule_error_no_source_match">The rule does not match the sample message. Loosen the conditions in step 4 or reset the pattern in step 5.</string>
     <!-- One-step sender rule ("always sort this sender as ...") -->
     <string name="sender_rule_title">Always sort as…</string>
@@ -719,6 +725,8 @@
     <string name="rule_detail_sender_pattern">Sender pattern</string>
     <string name="rule_detail_body_pattern">Body pattern</string>
     <string name="rule_detail_must_contain">Must contain</string>
+    <string name="rule_detail_body_must_not_match">Body must not match</string>
+    <string name="rule_detail_sender_must_not_match">Sender must not match</string>
     <string name="rule_detail_must_not_contain">Must not contain</string>
     <string name="rule_detail_guards">Guards</string>
     <string name="rule_detail_extract">Extracts</string>

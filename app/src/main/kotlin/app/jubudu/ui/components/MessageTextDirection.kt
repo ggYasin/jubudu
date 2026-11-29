@@ -1,6 +1,7 @@
 package app.jubudu.ui.components
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -43,6 +44,15 @@ import androidx.compose.ui.unit.LayoutDirection
 object MessageTextDirection {
     /** Merge into a message-text [TextStyle]; see the class doc for what it does. */
     val style: TextStyle = TextStyle(textDirection = TextDirection.Content, textAlign = TextAlign.Start)
+
+    /**
+     * Regex and pattern text (rule wizard fields, rule detail): monospace and
+     * left-to-right whatever the content or the locale, so a pattern mixing
+     * Persian letters and ASCII symbols reads in the order it is written. Kept
+     * here because this is the one place allowed to choose a text direction.
+     */
+    val patternStyle: TextStyle =
+        TextStyle(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr, textAlign = TextAlign.Left)
 
     /**
      * The direction [style] resolves [text] to in a UI laid out in

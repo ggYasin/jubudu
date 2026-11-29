@@ -8,6 +8,7 @@ import app.jubudu.data.repository.RuleRepository
 import app.jubudu.data.rules.RuleAction
 import app.jubudu.data.rules.RuleDefinition
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RuleMatch
 import app.jubudu.data.rules.toDefinition
 import app.jubudu.di.IoDispatcher
@@ -20,6 +21,7 @@ import app.jubudu.domain.rules.RuleSuggester
 import app.jubudu.domain.rules.SenderRule
 import app.jubudu.domain.rules.SuggestedToken
 import app.jubudu.domain.rules.TokenKind
+import app.jubudu.domain.text.PersianText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,9 +94,21 @@ enum class WizardValidationError(
     /** A must-not-contain word is present in the sample; detail = the word. */
     MUST_NOT_CONTAIN_PRESENT(WizardField.CONDITIONS),
 
+    /** A must-not-match regex (body or sender) is not valid regex; detail = the engine's reason. */
+    INVALID_NEGATIVE_PATTERN(WizardField.CONDITIONS),
+
+    /** A must-not-match field has more than the allowed number of regexes; detail = the maximum. */
+    TOO_MANY_NEGATIVE_PATTERNS(WizardField.CONDITIONS),
+
+    /** A must-not-match regex is found in the sample, so the rule would never fire; detail = the regex. */
+    NEGATIVE_PATTERN_MATCHES_SAMPLE(WizardField.CONDITIONS),
+
     /** The engine rejects the sample for a reason the checks above did not isolate. */
     NO_SOURCE_MATCH(WizardField.PATTERN),
 }
+
+/** The two must-not-match regex fields of the conditions step. */
+enum class NegativeField { BODY, SENDER }
 
 data class RuleWizardUiState(
     /**
@@ -126,6 +140,10 @@ data class RuleWizardUiState(
     val keywordOptions: List<String> = emptyList(),
     val mustContain: Set<String> = emptySet(),
     val mustNotContain: String = "",
+    /** Regexes the body must not match, one per line. */
+    val bodyMustNotMatch: String = "",
+    /** Regexes the sender must not match, one per line. */
+    val senderMustNotMatch: String = "",
     val bindSender: Boolean = true,
     // Step 5 - generated pattern + live testing.
     val composedSenderPattern: String = "",
@@ -142,6 +160,8 @@ data class RuleWizardUiState(
     val validationError: WizardValidationError? = null,
     /** The word, field or regex reason the validation message quotes, when there is one. */
     val validationDetail: String? = null,
+    /** Which must-not-match field the validation error is about; null for any other error. */
+    val validationNegativeField: NegativeField? = null,
     /**
      * Set when Save was tapped while the rule was invalid. The FAB cannot be
      * disabled without hiding why, so the screen answers the tap with the
@@ -222,6 +242,8 @@ class RuleWizardViewModel
                         keywordOptions = definition.match.bodyMustContain,
                         mustContain = definition.match.bodyMustContain.toSet(),
                         mustNotContain = definition.match.bodyMustNotContain.joinToString(", "),
+                        bodyMustNotMatch = definition.match.bodyMustNotMatch.joinToString("\n"),
+                        senderMustNotMatch = definition.match.senderMustNotMatch.joinToString("\n"),
                         bindSender = definition.match.senderPattern != null,
                         name = if (duplicate) "$loadedName (copy)" else loadedName,
                         priority =
@@ -287,6 +309,10 @@ class RuleWizardViewModel
             }
 
         fun onMustNotContainChange(value: String) = update { it.copy(mustNotContain = value) }
+
+        fun onBodyMustNotMatchChange(value: String) = update { it.copy(bodyMustNotMatch = value) }
+
+        fun onSenderMustNotMatchChange(value: String) = update { it.copy(senderMustNotMatch = value) }
 
         fun onBindSenderChange(value: Boolean) = update { it.copy(bindSender = value) }
 
@@ -366,6 +392,7 @@ class RuleWizardViewModel
                 recomposed.copy(
                     validationError = error,
                     validationDetail = problem?.detail,
+                    validationNegativeField = problem?.negativeField,
                     // A fixed rule clears the "not saved" banner on its own.
                     saveBlocked = next.saveBlocked && error != null,
                     sourceResult =
@@ -389,6 +416,7 @@ class RuleWizardViewModel
         private data class Problem(
             val error: WizardValidationError,
             val detail: String? = null,
+            val negativeField: NegativeField? = null,
         )
 
         /**
@@ -434,6 +462,31 @@ class RuleWizardViewModel
             if (needed > have) {
                 return Problem(WizardValidationError.CAPTURE_MISMATCH, "$needed/$have")
             }
+            // Negative regexes: same limits as the importer, so an export of this rule imports again.
+            val negatives =
+                listOf(
+                    NegativeField.SENDER to patternLines(s.senderMustNotMatch),
+                    NegativeField.BODY to patternLines(s.bodyMustNotMatch),
+                )
+            for ((field, patterns) in negatives) {
+                if (patterns.size > RuleImporter.MAX_NEGATIVE_PATTERNS) {
+                    return Problem(
+                        WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS,
+                        RuleImporter.MAX_NEGATIVE_PATTERNS.toString(),
+                        field,
+                    )
+                }
+                for (pattern in patterns) {
+                    RuleImporter.patternProblem(pattern)?.let {
+                        return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, it, field)
+                    }
+                    try {
+                        Regex(PersianText.normalizeText(pattern))
+                    } catch (e: Exception) {
+                        return Problem(WizardValidationError.INVALID_NEGATIVE_PATTERN, regexReason(e), field)
+                    }
+                }
+            }
             // Editing an existing rule has no source message to match against.
             if (s.sourceBody.isBlank()) return null
             if (senderRegex != null && !senderRegex.containsMatchIn(s.sourceSender)) {
@@ -447,6 +500,16 @@ class RuleWizardViewModel
             }
             mustNotContainWords(s.mustNotContain).firstOrNull { s.sourceBody.contains(it, ignoreCase = true) }?.let {
                 return Problem(WizardValidationError.MUST_NOT_CONTAIN_PRESENT, it)
+            }
+            for ((field, patterns) in negatives) {
+                val text = if (field == NegativeField.SENDER) s.sourceSender else s.sourceBody
+                for (pattern in patterns) {
+                    // Same normalisation as the engine, so the live verdict agrees with it.
+                    val regex = Regex(PersianText.normalizeText(pattern))
+                    if (regex.containsMatchIn(PersianText.normalizeText(text))) {
+                        return Problem(WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE, pattern, field)
+                    }
+                }
             }
             val probe = buildDefinition(s) ?: return Problem(WizardValidationError.NO_CONDITIONS)
             if (ruleEngine.evaluate(listOf(probe), s.sourceSender, s.sourceBody) == null) {
@@ -462,6 +525,13 @@ class RuleWizardViewModel
                     ?.lineSequence()
                     ?.firstOrNull()
                     .orEmpty()
+
+        /** One regex per line; blank lines and a trailing CR are dropped, spaces inside a line are kept. */
+        private fun patternLines(raw: String): List<String> =
+            raw
+                .lines()
+                .map { it.removeSuffix("\r") }
+                .filter { it.isNotBlank() }
 
         private fun mustNotContainWords(raw: String): List<String> =
             raw
@@ -484,6 +554,8 @@ class RuleWizardViewModel
                         bodyPattern = body,
                         bodyMustContain = s.mustContain.toList(),
                         bodyMustNotContain = mustNotContainWords(s.mustNotContain),
+                        bodyMustNotMatch = patternLines(s.bodyMustNotMatch),
+                        senderMustNotMatch = patternLines(s.senderMustNotMatch),
                         guardsNone = s.guardsNone,
                     ),
                 action =
