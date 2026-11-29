@@ -96,7 +96,8 @@ class PersianIngestTest {
             assertThat(row.category).isEqualTo(Category.OTP)
             assertThat(row.extractedOtp).isEqualTo("482910")
             assertThat(row.body).isEqualTo(body)
-            assertThat(row.searchBody).isEqualTo("کد ورود  482910 \n این کد را به کسی ندهید".replace("\n", "\n"))
+            // Colon became a space, digits ASCII, the direction mark is gone, the newline stays.
+            assertThat(row.searchBody).isEqualTo("کد ورود  482910\nاین کد را به کسی ندهید")
             assertThat(row.matchedRuleId).isEqualTo("user:fa-code")
         }
 

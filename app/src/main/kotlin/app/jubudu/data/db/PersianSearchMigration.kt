@@ -35,6 +35,9 @@ class PersianSearchMigration : AutoMigrationSpec {
         } finally {
             triggers.forEach { db.execSQL(it) }
         }
+        // Room's generated migration does not reliably create the content-sync triggers of
+        // a NEW external-content FTS table; make sure they exist (same SQL as 25.json).
+        ensureSearchSyncTriggers(db)
         db.execSQL("INSERT INTO messages_fts(messages_fts) VALUES('rebuild')")
         db.execSQL("INSERT INTO messages_search_fts(messages_search_fts) VALUES('rebuild')")
         Diag.i(
@@ -46,6 +49,26 @@ class PersianSearchMigration : AutoMigrationSpec {
             count("searchBodies", filled),
             count("ms", (System.nanoTime() - started) / NANOS_PER_MILLI),
             flag("regionKnown", SenderNormalizer.defaultRegion != null),
+        )
+    }
+
+    private fun ensureSearchSyncTriggers(db: SupportSQLiteDatabase) {
+        val t = "room_fts_content_sync_messages_search_fts"
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS `${t}_BEFORE_UPDATE` BEFORE UPDATE ON `messages` BEGIN " +
+                "DELETE FROM `messages_search_fts` WHERE `docid`=OLD.`rowid`; END",
+        )
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS `${t}_BEFORE_DELETE` BEFORE DELETE ON `messages` BEGIN " +
+                "DELETE FROM `messages_search_fts` WHERE `docid`=OLD.`rowid`; END",
+        )
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS `${t}_AFTER_UPDATE` AFTER UPDATE ON `messages` BEGIN " +
+                "INSERT INTO `messages_search_fts`(`docid`, `searchBody`) VALUES (NEW.`rowid`, NEW.`searchBody`); END",
+        )
+        db.execSQL(
+            "CREATE TRIGGER IF NOT EXISTS `${t}_AFTER_INSERT` AFTER INSERT ON `messages` BEGIN " +
+                "INSERT INTO `messages_search_fts`(`docid`, `searchBody`) VALUES (NEW.`rowid`, NEW.`searchBody`); END",
         )
     }
 

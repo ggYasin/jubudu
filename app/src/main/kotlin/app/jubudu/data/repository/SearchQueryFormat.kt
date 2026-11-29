@@ -23,10 +23,11 @@ object SearchQueryFormat {
 
     /** Alphanumeric tokens of [raw] (what the FTS tokenizer would see). */
     fun tokens(raw: String): List<String> =
-        // Same normalisation as the indexed `searchBody` (letter variants, digits,
-        // ZWNJ and punctuation folded away), so query and index agree.
+        // Same letter/digit/ZWNJ normalisation as the indexed `searchBody`; punctuation
+        // is dropped by the split below and the FTS tokenizer ignores ASCII case, so
+        // the case of the query is kept.
         PersianText
-            .normalizeForSearch(raw)
+            .normalizeText(raw)
             .split(NON_ALPHANUMERIC)
             .filter { it.isNotEmpty() }
 
