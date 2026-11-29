@@ -1,5 +1,6 @@
 package app.jubudu.ui.navigation
 
+import app.jubudu.testing.SettingsScreenSources
 import app.jubudu.ui.settings.SettingsItem
 import app.jubudu.ui.settings.SettingsSection
 import com.google.common.truth.Truth.assertThat
@@ -64,7 +65,7 @@ class SettingsHighlightRouteTest {
 
     @Test
     fun `the highlighted row is drawn over its content, not behind it`() {
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
 
         // A settings row is a Material ListItem, which paints an opaque
         // surface: a background tint is invisible behind it. This cost one
@@ -80,7 +81,7 @@ class SettingsHighlightRouteTest {
     @Test
     fun `highlight timing is shared with the message highlight`() {
         val conversation = source("ui/conversation/ConversationScreen.kt")
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
 
         for (file in listOf(conversation, settings)) {
             assertWithMessage("both highlights must use the shared timing")
