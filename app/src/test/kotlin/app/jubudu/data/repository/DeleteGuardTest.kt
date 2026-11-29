@@ -300,4 +300,172 @@ class DeleteGuardTest {
         }
 
     // endregion
+
+    // region tombstones: hard deletes that leave the store copy must not come back
+
+    private fun providerRow(
+        systemSmsId: Long,
+        n: Long = systemSmsId - 100L,
+        body: String = "body $n",
+        timestampMs: Long = n,
+        sender: String = "sender-1",
+    ) = ImportedSmsRow(
+        systemSmsId = systemSmsId,
+        sender = sender,
+        body = body,
+        timestampMs = timestampMs,
+        isRead = true,
+        enriched = null,
+    )
+
+    /** The catch-up import writes pages through persistImportedPage; a resurrected row would be returned (and notified). */
+    private suspend fun assertNotResurrected(systemSmsId: Long) {
+        val inserted = repository.persistImportedPage(listOf(providerRow(systemSmsId)))
+        assertThat(inserted).isEmpty() // nothing fresh -> no new-message notification
+        assertThat(db.messageDao().getAll()).isEmpty()
+        assertThat(repository.observeInbox(null, false).first()).isEmpty()
+    }
+
+    @Test
+    fun `guard on - bin off delete does not come back through the import`() =
+        runBlocking<Unit> {
+            seed()
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = false)
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - delete forever does not come back through the import`() =
+        runBlocking<Unit> {
+            seed()
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
+            repository.deleteForever(listOf(1L))
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - empty bin does not come back through the import`() =
+        runBlocking<Unit> {
+            seed(1L)
+            seed(2L)
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L, 2L)), toBin = true)
+            repository.deleteForever(repository.binMessageIds())
+            assertNotResurrected(101L)
+            assertNotResurrected(102L)
+        }
+
+    @Test
+    fun `guard on - retention purge does not come back through the import`() =
+        runBlocking<Unit> {
+            seed()
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
+            repository.purgeExpiredBin(cutoffMs = Long.MAX_VALUE)
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - deleting a conversation does not come back through the import`() =
+        runBlocking<Unit> {
+            seed()
+            repository.deleteThreads(listOf(1L))
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - clearing old codes does not come back through the import`() =
+        runBlocking<Unit> {
+            seed(category = Category.OTP)
+            repository.deleteOtpOlderThan(cutoffMs = Long.MAX_VALUE)
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - code auto-delete worker path (repository hard delete) does not come back`() =
+        runBlocking<Unit> {
+            seed(category = Category.OTP)
+            // OtpAutoDeleteWorker hands the stale ids to MessageRepository.deleteMessages.
+            repository.deleteMessages(db.messageDao().messagesOlderThan(Category.OTP, Long.MAX_VALUE).map { it.id })
+            assertNotResurrected(101L)
+        }
+
+    @Test
+    fun `guard on - blocked sender with the bin off does not come back through the import`() =
+        runBlocking<Unit> {
+            blockedSenders = setOf("SPAMCO")
+            binEnabled = false
+            val inserted = repository.persistImportedPage(listOf(providerRow(143L, 43L, "hello", 1_000L, "BX-SPAMCO")))
+            assertThat(inserted).isEmpty()
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
+
+            val again = repository.persistImportedPage(listOf(providerRow(143L, 43L, "hello", 1_000L, "BX-SPAMCO")))
+            assertThat(again).isEmpty()
+            assertThat(db.messageDao().getAll()).isEmpty()
+            assertThat(providerDeletes).isEmpty()
+        }
+
+    @Test
+    fun `guard on - a different message reusing the deleted id is imported and the stale tombstone goes`() =
+        runBlocking<Unit> {
+            seed()
+            repository.deleteThreads(listOf(1L))
+
+            val inserted = repository.persistImportedPage(listOf(providerRow(101L, body = "another text", timestampMs = 5_000L)))
+
+            assertThat(inserted.map { it.body }).containsExactly("another text")
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
+        }
+
+    @Test
+    fun `guard on - a live message reusing the deleted id is stored and clears the tombstone`() =
+        runBlocking<Unit> {
+            seed()
+            repository.deleteThreads(listOf(1L))
+
+            val live = repository.ingestIncoming("sender-2", "fresh arrival", 9_000L, systemSmsId = 101L)
+
+            assertThat(live.duplicate).isFalse()
+            assertThat(db.messageDao().getAll().map { it.body }).containsExactly("fresh arrival")
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
+        }
+
+    @Test
+    fun `guard on - the gap probe maximum counts tombstones`() =
+        runBlocking<Unit> {
+            seed(1L)
+            seed(2L)
+            repository.deleteThreads(listOf(1L))
+
+            // The newest provider row (102) is gone from Room but must still be the probe's local maximum.
+            assertThat(db.messageDao().getAll()).isEmpty()
+            assertThat(db.messageDao().maxSystemSmsId()).isEqualTo(102L)
+        }
+
+    @Test
+    fun `guard off - a hard delete leaves no tombstone and the store row is deleted`() =
+        runBlocking<Unit> {
+            keep = false
+            seed()
+            repository.deleteForever(listOf(1L))
+            repository.deleteThreads(listOf(1L))
+
+            assertThat(providerDeletes).containsExactly(101L)
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
+            assertThat(db.messageDao().maxSystemSmsId()).isNull()
+        }
+
+    @Test
+    fun `tombstones survive turning the guard off, and the import still skips them`() =
+        runBlocking<Unit> {
+            seed()
+            repository.deleteThreads(listOf(1L))
+            keep = false
+
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
+            assertNotResurrected(101L)
+            keep = true
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
+        }
+
+    // endregion
 }
