@@ -18,6 +18,8 @@ class PhraseCompilerTest {
     ): Boolean = Pattern.compile(PhraseCompiler.compile(phrase).regex).matcher(text).find()
 
     private val letter = LETTER
+    private val before = "(?<![$letter])"
+    private val after = "(?![$letter])"
 
     // region golden: the Kotlin compiler reproduces the build script's regex
 
@@ -52,12 +54,12 @@ class PhraseCompilerTest {
 
     @Test
     fun spaceCompilesToOneOrMoreWhitespaceChars() {
-        assertThat(PhraseCompiler.compile("a b").regex).isEqualTo("[aA][ \\t\\n]+[bB]")
+        assertThat(PhraseCompiler.compile("a b").regex).isEqualTo("$before[aA][ \\t\\n]+[bB]$after")
     }
 
     @Test
     fun tildeCompilesToOptionalWhitespace() {
-        assertThat(PhraseCompiler.compile("a~b").regex).isEqualTo("[aA][ \\t\\n]*[bB]")
+        assertThat(PhraseCompiler.compile("a~b").regex).isEqualTo("$before[aA][ \\t\\n]*[bB]$after")
     }
 
     @Test
@@ -69,7 +71,7 @@ class PhraseCompilerTest {
 
     @Test
     fun specialCharactersAreEscapedAndNoForbiddenEscapeIsUsed() {
-        assertThat(PhraseCompiler.compile("a.b%").regex).isEqualTo("[aA]\\.[bB]%")
+        assertThat(PhraseCompiler.compile("a.b%").regex).isEqualTo("$before[aA]\\.[bB]%")
         for ((_, regex) in IranPackTestSupport.compilablePhrases()) {
             assertThat(regex).doesNotContain("\\d")
             assertThat(regex).doesNotContain("\\w")
@@ -122,7 +124,7 @@ class PhraseCompilerTest {
                 if (canonical !in inst) continue
                 for (form in forms) {
                     val variant = wrap(text, inst.replace(canonical, form))
-                    assertWithMessage("phrase %s with U+%04X", text, form.code)
+                    assertWithMessage("phrase %s with U+%s", text, form.code.toString(16))
                         .that(finds(text, RuleText.of(variant)))
                         .isTrue()
                 }
