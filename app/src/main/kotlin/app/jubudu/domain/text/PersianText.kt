@@ -25,12 +25,18 @@ object PersianText {
      * Result of [normalize]. [origIndex] has one entry per char of [text]: the
      * UTF-16 index of that char in the original string.
      */
-    class Normalized(val text: String, val origIndex: IntArray) {
+    class Normalized(
+        val text: String,
+        val origIndex: IntArray,
+    ) {
         /**
          * Maps the normalised range [start, endExclusive) to the inclusive range of
          * original indices it covers. An empty input range gives an empty range.
          */
-        fun origRange(start: Int, endExclusive: Int): IntRange {
+        fun origRange(
+            start: Int,
+            endExclusive: Int,
+        ): IntRange {
             require(start in 0..endExclusive && endExclusive <= text.length) {
                 "range $start..$endExclusive out of bounds for length ${text.length}"
             }
