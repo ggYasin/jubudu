@@ -64,7 +64,8 @@ class IranCodeExtractor(
         vetoes =
             asset.families.filter { it.kind == "veto" && it.file.startsWith("codes/") }.map { f ->
                 val reach = f.header["reach"]
-                Veto(f.name, if (reach == null || reach == "any") Int.MAX_VALUE else reach.toInt(), f.phrases.map { Pattern.compile(it.regex) })
+                val limit = if (reach == null || reach == "any") Int.MAX_VALUE else reach.toInt()
+                Veto(f.name, limit, f.phrases.map { Pattern.compile(it.regex) })
             }
         withPatterns =
             keywords.mapNotNull { it.section["with"] }.distinct().associateWith { Pattern.compile(PhraseCompiler.compile(it).regex) }
@@ -147,7 +148,8 @@ class IranCodeExtractor(
                     val w = k.section["with"]
                     w == null || withPatterns.getValue(w).matcher(c).find()
                 }
-            activeKeywords = spans(activeAll.map { it.pattern to it }).sortedWith(compareBy<Span> { it.start }.thenByDescending { it.length })
+            val order = compareBy<Span> { it.start }.thenByDescending { it.length }
+            activeKeywords = spans(activeAll.map { it.pattern to it }).sortedWith(order)
             contextInC = spans(context.map { it to null })
             tokens = tokenize()
             var sawQualifier = false
@@ -325,7 +327,8 @@ class IranCodeExtractor(
             if (before == '*' || before == '#' || after == '*' || after == '#') return NoCodeReason.STAR_OR_HASH
             if (maskedCard(tok)) return NoCodeReason.CARD_FRAGMENT
             if (digitBeside(tok.start - 2, before) || digitBeside(tok.end + 1, after)) {
-                return if (before == ':' || after == ':' || before == '/' || after == '/') NoCodeReason.DATE_OR_TIME else NoCodeReason.AMOUNT_LIKE
+                val dateLike = before == ':' || after == ':' || before == '/' || after == '/'
+                return if (dateLike) NoCodeReason.DATE_OR_TIME else NoCodeReason.AMOUNT_LIKE
             }
             if (DATE_HYPHEN.matcher(raw).matches()) return NoCodeReason.DATE_OR_TIME
             if (before == '@' || after == '@') return NoCodeReason.GLUED_TO_ADDRESS
