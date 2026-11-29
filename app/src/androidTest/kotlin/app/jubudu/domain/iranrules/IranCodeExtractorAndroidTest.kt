@@ -44,13 +44,17 @@ class IranCodeExtractorAndroidTest {
             )
         inputs.forEach { extractor.extract(it) }
         for (p in inputs) {
-            val times = List(5) {
-                val t0 = System.nanoTime()
-                extractor.extract(p)
-                (System.nanoTime() - t0) / 1_000_000
-            }.sorted()
+            val times =
+                List(5) {
+                    val t0 = System.nanoTime()
+                    extractor.extract(p)
+                    (System.nanoTime() - t0) / 1_000_000
+                }.sorted()
             val median = times[times.size / 2]
-            android.util.Log.i("IranCodeExtractor", "pathological ${p.take(8)} length ${p.length}: median $median ms, worst ${times.last()} ms")
+            android.util.Log.i(
+                "IranCodeExtractor",
+                "pathological ${p.take(8)} length ${p.length}: median $median ms, worst ${times.last()} ms",
+            )
             assertTrue("pathological input took a median of $median ms", median < 200)
         }
     }

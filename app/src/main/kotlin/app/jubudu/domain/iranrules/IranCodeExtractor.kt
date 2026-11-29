@@ -365,7 +365,11 @@ class IranCodeExtractor(
             if (DATE_HYPHEN.matcher(raw).matches()) return NoCodeReason.DATE_OR_TIME
             if (before == '@' || after == '@') return NoCodeReason.GLUED_TO_ADDRESS
             if (before == '.' && tok.start >= 2 && Character.isLetterOrDigit(c[tok.start - 2])) return NoCodeReason.GLUED_TO_ADDRESS
-            if (after == '.' && tok.end + 1 < c.length && (c[tok.end + 1] in 'a'..'z' || c[tok.end + 1] in 'A'..'Z')) return NoCodeReason.GLUED_TO_ADDRESS
+            if (after == '.' && tok.end + 1 < c.length &&
+                (c[tok.end + 1] in 'a'..'z' || c[tok.end + 1] in 'A'..'Z')
+            ) {
+                return NoCodeReason.GLUED_TO_ADDRESS
+            }
             for (p in rejectAfter) if (matcherAt(p, tok.end).lookingAt()) return NoCodeReason.AMOUNT_LIKE
             if (precededByRejectBefore(tok.start)) return NoCodeReason.CARD_FRAGMENT
             if (digits == v.length) {
