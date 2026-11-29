@@ -79,10 +79,14 @@ class AppCalendarTest {
         y: Int,
         m: Int,
         d: Int,
-    ) = LocalDateTime.of(y, m, d, 12, 0).atZone(zone).toInstant().toEpochMilli()
+    ): Long =
+        LocalDateTime
+            .of(y, m, d, 12, 0)
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
 
-    private fun strings(style: CalendarStyle) =
-        RelativeTime.Strings("Today", "Yesterday", en, is24Hour = true, calendar = style)
+    private fun strings(style: CalendarStyle) = RelativeTime.Strings("Today", "Yesterday", en, is24Hour = true, calendar = style)
 
     @Test
     fun `row time label shows day and month in the same year and adds the year otherwise`() {

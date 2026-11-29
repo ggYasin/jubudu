@@ -170,7 +170,8 @@ class ClockFormatContractTest {
     fun `the preference is provided once at the root and both composition readers key on it`() {
         assertThat(source("ui/navigation/JubuduApp.kt")).contains("LocalTimeFormat provides state.timeFormat")
         val relative = source("ui/common/RelativeTime.kt")
-        assertThat(relative).contains("remember(configuration, timeFormat, calendar) { RelativeTime.Strings.from(context, timeFormat, calendar) }")
+        assertThat(relative).contains("remember(configuration, timeFormat, calendar) {")
+        assertThat(relative).contains("RelativeTime.Strings.from(context, timeFormat, calendar)")
         assertThat(source(resolver)).contains("remember(configuration, preference) { ClockFormat.is24Hour(context, preference) }")
     }
 }

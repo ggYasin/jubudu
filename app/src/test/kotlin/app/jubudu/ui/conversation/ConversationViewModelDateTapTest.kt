@@ -246,7 +246,6 @@ class ConversationViewModelDateTapTest {
         return fixture.own(vm)
     }
 
-
     @Test
     fun `a date tap flips the calendar between Gregorian and Shamsi, both ways`() =
         runBlocking<Unit> {
