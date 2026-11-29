@@ -94,7 +94,11 @@ fun MonthlyBarChart(
         if (data.isEmpty()) {
             stringResource(R.string.chart_empty_description)
         } else {
-            stringResource(R.string.chart_summary_description, data.first().fullLabel(locale, calendar), data.last().fullLabel(locale, calendar))
+            stringResource(
+                R.string.chart_summary_description,
+                data.first().fullLabel(locale, calendar),
+                data.last().fullLabel(locale, calendar),
+            )
         }
 
     Column(modifier = modifier.fillMaxWidth()) {
