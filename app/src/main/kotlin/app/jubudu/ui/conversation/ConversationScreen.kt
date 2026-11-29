@@ -41,7 +41,10 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -463,6 +466,13 @@ fun ConversationScreen(
                         }
                     },
                     onSelectAll = viewModel::selectAll,
+                    onMarkSpam = viewModel::markSelectedSpam,
+                    onNotSpam = viewModel::markSelectedNotSpam,
+                    onClearChoice = viewModel::clearSelectedChoice,
+                    hasChoice =
+                        items.itemSnapshotList.items.any {
+                            it.id in selection.selected && it.message?.userCategory != null
+                        },
                     onCopyOtp = copyOtp,
                     onShowDetails = {
                         detailsMessage = singleSelected?.message
@@ -1045,6 +1055,10 @@ private fun ConversationSelectionBar(
     onForward: () -> Unit,
     onShare: () -> Unit,
     onSelectAll: () -> Unit,
+    onMarkSpam: () -> Unit,
+    onNotSpam: () -> Unit,
+    onClearChoice: () -> Unit,
+    hasChoice: Boolean,
     onCopyOtp: (String) -> Unit,
     onShowDetails: () -> Unit,
     onCreateRule: (body: String) -> Unit,
@@ -1057,6 +1071,7 @@ private fun ConversationSelectionBar(
             singleMessage = singleItem != null,
             hasOtp = singleItem?.message?.extractedOtp != null,
             hasAttachment = singleItem != null && singleItemAttachments.isNotEmpty(),
+            hasChoice = hasChoice,
         )
 
     @Composable
@@ -1121,6 +1136,18 @@ private fun ConversationSelectionBar(
                     icon = Icons.Outlined.AddCircleOutline,
                     onClick = { singleItem?.let { onCreateRule(it.body) } },
                 )
+            }
+
+            MessageSelectionAction.MARK_SPAM -> {
+                SelectionActionSpec(stringResource(R.string.verdict_mark_spam), Icons.Outlined.Report, onMarkSpam)
+            }
+
+            MessageSelectionAction.NOT_SPAM -> {
+                SelectionActionSpec(stringResource(R.string.verdict_not_spam), Icons.Outlined.CheckCircleOutline, onNotSpam)
+            }
+
+            MessageSelectionAction.CLEAR_CHOICE -> {
+                SelectionActionSpec(stringResource(R.string.verdict_clear_choice), Icons.Outlined.Clear, onClearChoice)
             }
 
             MessageSelectionAction.SAVE_ATTACHMENT -> {

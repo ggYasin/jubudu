@@ -28,6 +28,15 @@ enum class MessageSelectionAction {
 
     /** Save the selected message's MMS attachment(s) to a folder of the user's choice (issue #151). */
     SAVE_ATTACHMENT,
+
+    /** Manual verdict: the selected messages are spam, whatever the rules say. */
+    MARK_SPAM,
+
+    /** Manual verdict: the selected messages are not spam (they get the category without spam rules). */
+    NOT_SPAM,
+
+    /** Drops the manual verdict of the selected messages. Only shown where a choice exists. */
+    CLEAR_CHOICE,
     ;
 
     /**
@@ -45,9 +54,11 @@ enum class MessageSelectionAction {
         singleMessage: Boolean,
         hasOtp: Boolean,
         hasAttachment: Boolean,
+        hasChoice: Boolean = false,
     ): Boolean =
         when (this) {
-            COPY, DELETE, FORWARD, SHARE, SELECT_ALL -> true
+            COPY, DELETE, FORWARD, SHARE, SELECT_ALL, MARK_SPAM, NOT_SPAM -> true
+            CLEAR_CHOICE -> hasChoice
             MORE_DETAILS, ADD_RULE -> singleMessage
             COPY_OTP -> singleMessage && hasOtp
             SAVE_ATTACHMENT -> singleMessage && hasAttachment
@@ -118,8 +129,9 @@ object ConversationSelectionBarLayout {
         singleMessage: Boolean,
         hasOtp: Boolean,
         hasAttachment: Boolean,
+        hasChoice: Boolean = false,
     ): SelectionBarActions {
-        val applicable = ordered(order).filter { it.appliesTo(singleMessage, hasOtp, hasAttachment) }
+        val applicable = ordered(order).filter { it.appliesTo(singleMessage, hasOtp, hasAttachment, hasChoice) }
         return SelectionBarActions(
             inline = applicable.take(INLINE_SLOTS),
             overflow = applicable.drop(INLINE_SLOTS),

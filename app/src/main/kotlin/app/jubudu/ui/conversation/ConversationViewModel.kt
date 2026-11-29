@@ -26,6 +26,7 @@ import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
@@ -939,6 +940,23 @@ class ConversationViewModel
                 val ids = messageRepository.messageIdsInThread(threadId)
                 modeState.update { it.withAll(ids) }
             }
+        }
+
+        /** Manual verdict on the selected messages: spam, whatever the rules say. */
+        fun markSelectedSpam() = applyVerdict { repo, ids -> repo.setVerdict(ids, Category.SPAM) }
+
+        /** Manual verdict: not spam - each message gets the category it has without spam rules. */
+        fun markSelectedNotSpam() = applyVerdict { repo, ids -> repo.markNotSpam(ids) }
+
+        /** Drops the manual verdict of the selected messages and re-classifies them. */
+        fun clearSelectedChoice() = applyVerdict { repo, ids -> repo.setVerdict(ids, null) }
+
+        private fun applyVerdict(block: suspend (MessageRepository, List<Long>) -> Unit) {
+            val ids =
+                modeState.value.selection.selected
+                    .toList()
+            exitSelection()
+            viewModelScope.launch(ioDispatcher) { block(messageRepository, ids) }
         }
 
         /** Deletes the selected messages undoably (staged; provider commit deferred). */

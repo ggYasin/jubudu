@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verdict_mark_spam">Mark as spam</string>
+    <string name="verdict_not_spam">Not spam</string>
+    <string name="verdict_clear_choice">Clear my choice</string>
+    <string name="verdict_marker_spam">Marked as spam by you</string>
+    <string name="verdict_marker_not_spam">Marked as not spam by you</string>
+    <string name="verdict_inventory_title">Spam choices</string>
+    <string name="verdict_tab_marked_spam">Marked spam, no rule matched</string>
+    <string name="verdict_tab_marked_not_spam">Marked not spam, a spam rule matched</string>
+    <string name="verdict_empty_spam">No message of yours is marked as spam without a rule matching it.</string>
+    <string name="verdict_empty_not_spam">No message of yours is marked as not spam while a spam rule matches it.</string>
+    <string name="verdict_matched_rule">Rule: %1$s (%2$s)</string>
+    <string name="verdict_select_all">Select all</string>
+    <string name="verdict_copy">Copy</string>
+    <string name="verdict_export_text">Export as text</string>
+    <string name="verdict_export_json">Export as JSON</string>
+    <string name="verdict_share">Share</string>
+    <string name="verdict_option_rules">Include my current rules</string>
+    <string name="verdict_option_mask">Mask digits</string>
+    <string name="verdict_copied">Copied</string>
+    <string name="verdict_cleared">Choice cleared</string>
+    <string name="verdict_applied_spam">Marked as spam</string>
+    <string name="verdict_applied_not_spam">Marked as not spam</string>
+    <string name="verdict_open_inventory">Spam choices</string>
+    <string name="verdict_settings_summary">Messages you marked by hand that the rules disagree with</string>
+</resources>

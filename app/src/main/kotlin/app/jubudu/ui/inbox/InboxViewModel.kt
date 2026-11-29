@@ -678,6 +678,19 @@ class InboxViewModel
             }
         }
 
+        /** Manual verdict on EVERY message of the selected conversations. */
+        fun markSelectedSpam() = applyVerdict { repo, ids -> repo.setVerdict(ids, Category.SPAM) }
+
+        fun markSelectedNotSpam() = applyVerdict { repo, ids -> repo.markNotSpam(ids) }
+
+        fun clearSelectedChoice() = applyVerdict { repo, ids -> repo.setVerdict(ids, null) }
+
+        private fun applyVerdict(block: suspend (MessageRepository, List<Long>) -> Unit) {
+            val threads = selectionState.value.selected.toList()
+            exitSelection()
+            viewModelScope.launch(ioDispatcher) { block(messageRepository, messageRepository.messageIdsInThreads(threads)) }
+        }
+
         fun archiveSelected() {
             val ids = selectionState.value.selected.toList()
             exitSelection()

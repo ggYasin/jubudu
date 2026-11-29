@@ -30,6 +30,9 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Contacts
@@ -321,6 +324,9 @@ fun InboxScreen(
                     onToggleRead = viewModel::toggleReadSelected,
                     onTogglePin = viewModel::togglePinSelected,
                     onSelectAll = viewModel::selectAll,
+                    onMarkSpam = viewModel::markSelectedSpam,
+                    onNotSpam = viewModel::markSelectedNotSpam,
+                    onClearChoice = viewModel::clearSelectedChoice,
                     singleItemMuted =
                         selection.count == 1 &&
                             items.itemSnapshotList.items
@@ -655,6 +661,9 @@ private fun InboxSelectionBar(
     onToggleRead: () -> Unit,
     onTogglePin: () -> Unit,
     onSelectAll: () -> Unit,
+    onMarkSpam: () -> Unit,
+    onNotSpam: () -> Unit,
+    onClearChoice: () -> Unit,
     onBlock: (sender: String) -> Unit,
     onToggleMute: (sender: String) -> Unit,
     onAlwaysSortAs: (sender: String, body: String) -> Unit,
@@ -790,6 +799,31 @@ private fun InboxSelectionBar(
                         }
                     }
                 }
+                // Manual verdicts apply to every message of the selected conversations.
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_mark_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onMarkSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_not_spam)) },
+                    leadingIcon = { Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onNotSpam()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.verdict_clear_choice)) },
+                    leadingIcon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onClearChoice()
+                    },
+                )
             }
         },
     )
