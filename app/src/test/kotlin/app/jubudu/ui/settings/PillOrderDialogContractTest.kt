@@ -1,6 +1,7 @@
 package app.jubudu.ui.settings
 
 import app.jubudu.testing.DefaultStrings
+import app.jubudu.testing.SettingsScreenSources
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.File
@@ -24,7 +25,7 @@ class PillOrderDialogContractTest {
     private fun source(path: String) = File("src/main/kotlin/app/jubudu/$path").readText()
 
     private val dialog = source("ui/settings/PillOrderDialog.kt")
-    private val settings = source("ui/settings/SettingsScreen.kt")
+    private val settings = SettingsScreenSources.text()
 
     @Test
     fun `all three tabs and the message action order open the one shared dialog, with no fork`() {

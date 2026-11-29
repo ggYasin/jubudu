@@ -65,7 +65,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUiState(
+    // region Appearance
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    // endregion
     val dynamicColor: Boolean = true,
     /** Parsed card under a tapped bank/OTP bubble; default OFF (mirrors the repository). */
     val showTransactionDetails: Boolean = false,
@@ -81,10 +83,15 @@ data class SettingsUiState(
     val stripAccents: Boolean = false,
     /** Hold each Send for a cancellable delay (GitHub #40); default OFF per the maintainer. */
     val delayedSendEnabled: Boolean = false,
+    // region Messages
     val delayedSendDelay: DelayedSendDelay = DelayedSendDelay.DEFAULT,
     val mmsSendingEnabled: Boolean = true,
+    // endregion
+    // region Notifications
     val notificationActions: Set<NotificationAction> = setOf(NotificationAction.MARK_READ, NotificationAction.REPLY),
     val transactionNotifications: Boolean = true,
+    // endregion
+    // region Messages
     val conversationShortcuts: Boolean = true,
     /**
      * Direct call (opt-in, default OFF): the Call button places the call
@@ -92,29 +99,45 @@ data class SettingsUiState(
      * granted - see [SettingsViewModel.setDirectCall].
      */
     val directCall: Boolean = false,
+    // endregion
+    // region Appearance
     val logoBackground: LogoBackground = LogoBackground.NONE,
     val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
+    // endregion
+    // region Inbox
     val swipeActionStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeActionEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
     val swipeDeadZone: SwipeDeadZone = SwipeDeadZone.DEFAULT,
+    // endregion
     val defaultDestination: StartDestination = StartDestination.INBOX,
     /** Which top-level sections (tabs) are enabled; a view choice only. */
     val sections: EnabledSections = EnabledSections(),
+    // region Inbox
     val defaultInboxFilter: Category? = null,
+    // endregion
+    // region Finance
     val defaultFinanceFilter: FinanceTab = FinanceTab.ACCOUNTS,
     /** Forced parsing currency (ISO code), or null for automatic detection. */
     val financeCurrency: String? = null,
+    // endregion
+    // region Otp
     val otpAutoCopy: Boolean = true,
     val otpAutoDeletePolicy: OtpAutoDeletePolicy = OtpAutoDeletePolicy.NEVER,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
+    // endregion
+    // region Signature
     val signature: String = "",
+    // endregion
+    // region Backup
     val backupFrequency: BackupFrequency = BackupFrequency.OFF,
     /** SAF tree uri of the automatic-backup directory; null until the user picks one. */
     val backupDirectoryUri: String? = null,
     /** Raised by the worker when the chosen directory vanished or its grant was revoked. */
     val backupDirectoryError: Boolean = false,
+    // endregion
+    // region Messages
     val blockedSenders: List<String> = emptyList(),
     /** Muted senders, normalized and sorted - what the muted-senders dialog lists. */
     val mutedSenders: List<String> = emptyList(),
@@ -122,6 +145,11 @@ data class SettingsUiState(
     val blockedKeywords: List<String> = emptyList(),
     /** Non-null while a manual re-sort is enqueued/running (drives the inline progress row). */
     val sortProgress: SortProgress? = null,
+    // endregion
+    // region Persian
+    // endregion
+    // region Codes
+    // endregion
     val busy: Boolean = false,
 )
 
@@ -233,15 +261,25 @@ class SettingsViewModel
     ) : ViewModel() {
         private val busy = MutableStateFlow(false)
 
+        // region Messages
+
         /** Current text in the block dialog's sender field (drives autocomplete). */
         private val senderQuery = MutableStateFlow("")
+
+        // endregion
+
+        // region Otp
 
         /** Non-null while the OTP-cleanup confirmation dialog should be showing. */
         private val pendingOtpClearFlow = MutableStateFlow<PendingOtpClear?>(null)
         val pendingOtpClear: StateFlow<PendingOtpClear?> = pendingOtpClearFlow
 
+        // endregion
+
         private val events = MutableSharedFlow<SettingsEvent>()
         val eventFlow: SharedFlow<SettingsEvent> = events
+
+        // region Messages
 
         /**
          * The manual re-sort run, observed straight from WorkManager - the
@@ -268,6 +306,8 @@ class SettingsViewModel
                     }
                 }
             }
+
+        // endregion
 
         init {
             // Direct call follows the CALL_PHONE grant: a stored ON whose
@@ -337,6 +377,7 @@ class SettingsViewModel
             val timeFormat: TimeFormat = TimeFormat.SYSTEM,
         )
 
+        // region Notifications
         private data class NotificationState(
             val deliveryReports: Boolean,
             val notificationActions: Set<NotificationAction>,
@@ -352,6 +393,8 @@ class SettingsViewModel
             /** Filled by the fifth combine stage. */
             val directCall: Boolean = false,
         )
+
+        // endregion
 
         private data class GestureStartupState(
             val swipeStart: SwipeAction,
@@ -386,6 +429,8 @@ class SettingsViewModel
             }.combine(settings.timeFormat) { appearance, timeFormat ->
                 appearance.copy(timeFormat = timeFormat)
             }
+
+        // region Notifications
         private val notifications =
             combine(
                 uiPrefs.deliveryReports,
@@ -405,6 +450,8 @@ class SettingsViewModel
             }.combine(settings.directCall) { notifications, direct ->
                 notifications.copy(directCall = direct)
             }
+        // endregion
+
         private val gestureStartup =
             combine(
                 settings.swipeActionStart,
@@ -420,8 +467,12 @@ class SettingsViewModel
             }.combine(settings.financeCurrency) { gestures, currency ->
                 gestures.copy(financeCurrency = currency)
             }
+
+        // region Otp
         private val otp =
             combine(settings.otpAutoCopy, settings.otpAutoDeletePolicy, settings.otpDisplaySize, ::Triple)
+
+        // endregion
 
         private data class OtherState(
             val signature: String,
@@ -448,6 +499,8 @@ class SettingsViewModel
                 other.copy(mutedSenders = muted)
             }
 
+        // Flows that feed the settings screen state must be declared ABOVE this property
+        // (property initialisation order); setters can go in the regions at the end of the class.
         val uiState: StateFlow<SettingsUiState> =
             combine(
                 combine(appearance, gestureStartup, ::Pair),
@@ -505,17 +558,28 @@ class SettingsViewModel
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
+        // region Appearance
         fun setTheme(value: ThemeMode) = launchIo { settings.setTheme(value) }
 
         fun setDynamicColor(value: Boolean) = launchIo { uiPrefs.setDynamicColor(value) }
 
+        // endregion
+
+        // region Messages
         fun setShowTransactionDetails(value: Boolean) = launchIo { settings.setShowTransactionDetails(value) }
 
         fun setMessageSortOrder(value: MessageSortOrder) = launchIo { settings.setMessageSortOrder(value) }
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
 
+        // endregion
+
+        // region Appearance
         fun setShowRichAvatars(value: Boolean) = launchIo { settings.setShowRichAvatars(value) }
+
+        // endregion
+
+        // region Finance
 
         /**
          * Any write to the balance gate drops the session reveal first, so a
@@ -528,10 +592,16 @@ class SettingsViewModel
                 settings.setShowBalance(value)
             }
 
+        // endregion
+
+        // region Notifications
         fun setNotificationActions(value: Set<NotificationAction>) = launchIo { settings.setNotificationActions(value) }
 
         fun setTransactionNotifications(value: Boolean) = launchIo { settings.setTransactionNotifications(value) }
 
+        // endregion
+
+        // region Messages
         fun setConversationShortcuts(value: Boolean) = launchIo { settings.setConversationShortcuts(value) }
 
         /**
@@ -555,43 +625,75 @@ class SettingsViewModel
                 }
             }
 
+        // endregion
+
+        // region Appearance
         fun setLogoBackground(value: LogoBackground) = launchIo { settings.setLogoBackground(value) }
 
         fun setMessageTextSize(value: MessageTextSize) = launchIo { settings.setMessageTextSize(value) }
 
         fun setTimeFormat(value: TimeFormat) = launchIo { settings.setTimeFormat(value) }
 
+        // endregion
+
+        // region Inbox
         fun setInboxPillOrder(value: List<InboxPill>) = launchIo { settings.setInboxPillOrder(value) }
 
         fun setInboxHiddenPills(value: Set<InboxPill>) = launchIo { settings.setInboxHiddenPills(value) }
 
         fun setInboxUnreadToggle(value: Boolean) = launchIo { settings.setInboxUnreadToggle(value) }
 
+        // endregion
+
+        // region Finance
         fun setFinancePillOrder(value: List<FinanceTab>) = launchIo { settings.setFinancePillOrder(value) }
 
         fun setFinanceHiddenPills(value: Set<FinanceTab>) = launchIo { settings.setFinanceHiddenPills(value) }
 
+        // endregion
+
+        // region Alerts
         fun setAlertsPillOrder(value: List<AlertFilter>) = launchIo { settings.setAlertsPillOrder(value) }
 
         fun setAlertsHiddenPills(value: Set<AlertFilter>) = launchIo { settings.setAlertsHiddenPills(value) }
 
+        // endregion
+
+        // region Inbox
         fun resetInboxPillOrder() = setInboxPillOrder(InboxPill.entries.toList())
 
+        // endregion
+
+        // region Finance
         fun resetFinancePillOrder() = setFinancePillOrder(FinanceTab.entries.toList())
 
+        // endregion
+
+        // region Alerts
         fun resetAlertsPillOrder() = setAlertsPillOrder(AlertFilter.entries.toList())
 
+        // endregion
+
+        // region Messages
         fun setSelectionActionOrder(value: List<MessageSelectionAction>) = launchIo { settings.setMessageSelectionActionOrder(value) }
 
         fun resetSelectionActionOrder() = setSelectionActionOrder(ConversationSelectionBarLayout.defaultOrder)
 
+        // endregion
+
+        // region Inbox
         fun setSwipeActionStart(value: SwipeAction) = launchIo { settings.setSwipeActionStart(value) }
 
         fun setSwipeActionEnd(value: SwipeAction) = launchIo { settings.setSwipeActionEnd(value) }
 
         fun setSwipeDeadZone(value: SwipeDeadZone) = launchIo { settings.setSwipeDeadZone(value) }
 
+        // endregion
+
+        // region Startup
         fun setDefaultDestination(value: StartDestination) = launchIo { settings.setDefaultDestination(value) }
+
+        // endregion
 
         /**
          * Enables/disables a whole section (tab). The last-enabled guard is
@@ -629,14 +731,24 @@ class SettingsViewModel
             }
         }
 
+        // region Inbox
         fun setDefaultInboxFilter(value: Category?) = launchIo { settings.setDefaultInboxFilter(value) }
 
+        // endregion
+
+        // region Finance
         fun setDefaultFinanceFilter(value: FinanceTab) = launchIo { settings.setDefaultFinanceFilter(value) }
 
         fun setFinanceCurrency(value: String?) = launchIo { settings.setFinanceCurrency(value) }
 
+        // endregion
+
+        // region Notifications
         fun setDeliveryReports(value: Boolean) = launchIo { uiPrefs.setDeliveryReports(value) }
 
+        // endregion
+
+        // region Messages
         fun setStripAccents(value: Boolean) = launchIo { uiPrefs.setStripAccents(value) }
 
         fun setDelayedSendEnabled(value: Boolean) = launchIo { settings.setDelayedSendEnabled(value) }
@@ -644,6 +756,10 @@ class SettingsViewModel
         fun setMmsSendingEnabled(value: Boolean) = launchIo { settings.setMmsSendingEnabled(value) }
 
         fun setDelayedSendDelay(value: DelayedSendDelay) = launchIo { settings.setDelayedSendDelay(value) }
+
+        // endregion
+
+        // region Inbox
 
         /** Current pill order per screen, for the reorder dialogs. */
         val inboxPillOrder: StateFlow<List<InboxPill>> =
@@ -659,6 +775,10 @@ class SettingsViewModel
             settings.inboxUnreadToggle
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+        // endregion
+
+        // region Finance
+
         /**
          * Order + hidden set for the Finance and Alerts pills, resolved by
          * the same [PillConfig] the Inbox uses - the reorder and visibility
@@ -669,10 +789,17 @@ class SettingsViewModel
                 PillConfig(FinanceTab.entries.toList(), order, hidden)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PillConfig(FinanceTab.entries.toList()))
 
+        // endregion
+
+        // region Alerts
         val alertsPills: StateFlow<PillConfig<AlertFilter>> =
             combine(settings.alertsPillOrder, settings.alertsHiddenPills) { order, hidden ->
                 PillConfig(AlertFilter.entries.toList(), order, hidden)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PillConfig(AlertFilter.entries.toList()))
+
+        // endregion
+
+        // region Messages
 
         /**
          * The conversation selection-bar actions in the user's order (issue
@@ -688,13 +815,23 @@ class SettingsViewModel
                     PillConfig(MessageSelectionAction.entries.toList()),
                 )
 
+        // endregion
+
+        // region Otp
         fun setOtpAutoCopy(value: Boolean) = launchIo { settings.setOtpAutoCopy(value) }
 
         fun setOtpAutoDeletePolicy(value: OtpAutoDeletePolicy) = launchIo { settings.setOtpAutoDeletePolicy(value) }
 
         fun setOtpDisplaySize(value: OtpDisplaySize) = launchIo { settings.setOtpDisplaySize(value) }
 
+        // endregion
+
+        // region Signature
         fun setSignature(value: String) = launchIo { settings.setSignature(value) }
+
+        // endregion
+
+        // region Backup
 
         /** Non-null while the directory picker is out for a frequency the user just requested. */
         private val pendingBackupFrequencyFlow = MutableStateFlow<BackupFrequency?>(null)
@@ -762,6 +899,10 @@ class SettingsViewModel
             BackupWorker.applyFrequency(context, value)
         }
 
+        // endregion
+
+        // region Messages
+
         /**
          * Contact autocomplete for the block dialog's sender field, sharing
          * [ContactSuggestions] and compose's 200 ms debounce so both surfaces
@@ -816,6 +957,9 @@ class SettingsViewModel
                 settings.setBlockedKeywords(settings.blockedKeywords.first() - keyword)
             }
 
+        // endregion
+
+        // region Backup
         fun backupTo(uri: Uri) {
             launchIo {
                 busy.value = true
@@ -898,6 +1042,10 @@ class SettingsViewModel
             }
         }
 
+        // endregion
+
+        // region Messages
+
         /**
          * Settings → Sort: enqueues the re-categorization worker (unique,
          * KEEP - a tap while one is running is a no-op). Progress flows back
@@ -911,6 +1059,10 @@ class SettingsViewModel
         fun cancelSort() {
             RecategorizeWorker.cancel(workManager)
         }
+
+        // endregion
+
+        // region Otp
 
         /**
          * Settings → OTP → Clear older OTPs: counts the matching messages
@@ -948,6 +1100,14 @@ class SettingsViewModel
         fun dismissClearOtp() {
             pendingOtpClearFlow.value = null
         }
+
+        // endregion
+
+        // region Persian
+        // endregion
+
+        // region Codes
+        // endregion
 
         private fun launchIo(block: suspend () -> Unit) {
             viewModelScope.launch(ioDispatcher) { block() }

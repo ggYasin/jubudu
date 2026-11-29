@@ -1,5 +1,6 @@
 package app.jubudu.ui.navigation
 
+import app.jubudu.testing.SettingsScreenSources
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.File
@@ -79,13 +80,13 @@ class PillVisibilityContractTest {
         assertThat(impl).contains("stringSetPreferencesKey(\"finance_hidden_pills\")")
         assertThat(impl).contains("stringSetPreferencesKey(\"alerts_hidden_pills\")")
 
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
         for (screen in listOf("INBOX", "FINANCE", "ALERTS")) {
             assertThat(settings).contains("SettingsItem.${screen}_VISIBLE_PILLS -> {")
             assertThat(settings).contains("SettingsDialog.${screen}_VISIBLE_PILLS -> {")
         }
         assertThat(settings.split("VisiblePillsDialog(").size - 1).isEqualTo(3)
-        assertThat(settings).contains("private fun <T> visiblePillsSummary(pills: PillConfig<T>): String")
+        assertThat(settings).contains("internal fun <T> visiblePillsSummary(pills: PillConfig<T>): String")
         // No minimum on any screen: the shared dialog never disables a checkbox.
         val dialog = source("ui/settings/InboxPillDialogs.kt")
         assertThat(dialog).contains("fun <T> VisiblePillsDialog(")
