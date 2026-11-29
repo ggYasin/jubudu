@@ -894,11 +894,19 @@ class ConversationViewModel
          * Retry.
          */
         fun sendDelayedNow(messageId: Long) {
+            // A second tap on the same bubble is ignored (one "Sent", not two).
+            if (!sendNowInFlight.add(messageId)) return
             viewModelScope.launch(ioDispatcher) {
-                sendDispatcher.sendDelayedNow(messageId)
-                resolve(messageId)
+                try {
+                    sendDispatcher.sendDelayedNow(messageId)
+                    resolve(messageId)
+                } finally {
+                    sendNowInFlight.remove(messageId)
+                }
             }
         }
+
+        private val sendNowInFlight: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
         /** Cancels a pending schedule (bubble disappears; nothing was sent). */
         fun cancelSchedule(messageId: Long) {

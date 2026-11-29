@@ -80,7 +80,7 @@ data class SettingsUiState(
     val showTransactionDetails: Boolean = false,
     /** Conversations/messages ordered by received (default) or sent time. */
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
-    /** Recycle bin for deleted messages (30-day retention); default ON. */
+    /** Recycle bin for deleted messages (retention set separately); default ON. */
     val recycleBinEnabled: Boolean = true,
     val keepProviderMessages: Boolean = true,
     /** How long the recycle bin keeps entries (F4). */

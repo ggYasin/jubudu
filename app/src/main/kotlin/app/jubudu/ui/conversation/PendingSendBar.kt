@@ -81,7 +81,12 @@ internal fun PendingSendBar(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = pluralStringResource(R.plurals.delayed_send_bar_label, secondsLeft, secondsLeft)
+    val label =
+        if (secondsLeft <= 0) {
+            stringResource(R.string.delayed_send_bar_sending)
+        } else {
+            pluralStringResource(R.plurals.delayed_send_bar_label, secondsLeft, secondsLeft)
+        }
     Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(
             text = label,

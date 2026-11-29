@@ -10,7 +10,7 @@ package app.jubudu.domain.model
  * shortest delay, enough to catch a mis-tap on Send.
  *
  * Default [SECONDS_10]: 5 s is the bare minimum to spot a typo, parse the
- * snackbar and reach Cancel (Gmail's undo-send floor), so the default sits
+ * pending bubble and reach Cancel (Gmail's undo-send floor), so the default sits
  * one comfortable notch above it; 30 s is the ceiling because past that a
  * "sent" message that hasn't gone anywhere starts to surprise people.
  */

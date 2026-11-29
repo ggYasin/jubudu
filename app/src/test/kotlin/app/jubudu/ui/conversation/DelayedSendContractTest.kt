@@ -49,6 +49,22 @@ class DelayedSendContractTest {
     }
 
     @Test
+    fun `a notification reply is sent at once - there is no place to cancel a delayed one`() {
+        val receiver = source("notification/MessageActionReceiver.kt")
+        assertThat(receiver).contains("smsSender.send(destination, text)")
+        assertThat(receiver).doesNotContain("sendDispatcher")
+    }
+
+    @Test
+    fun `the setting text says the delay is for the conversation screen and that attachments go at once`() {
+        val strings = File("src/main/res/values/strings.xml").readText()
+        val line = strings.lines().single { "name=\"settings_delayed_send_summary\"" in it }
+        assertThat(line).contains("in the conversation")
+        assertThat(line).contains("attachments")
+        assertThat(line).contains("notification")
+    }
+
+    @Test
     fun `both preference keys are registered for settings backup`() {
         val backedUp = SettingsBackupCatalog.byName.keys
         assertThat(backedUp).contains("delayed_send_enabled")

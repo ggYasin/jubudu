@@ -61,7 +61,7 @@ class JubuduApplication :
         SenderRegion.install(this)
         // Commits any deferred provider deletion that survived process death
         // (a deleted message must never resurrect in other SMS apps) and
-        // purges recycle-bin rows past their 30-day retention.
+        // purges recycle-bin rows past their retention (Settings > Messages).
         undoManager.onAppStart()
         // First cold start of a new app version: re-sort the whole database
         // with the updated rules automatically (Settings → Messages → Sort messages again
