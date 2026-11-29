@@ -35,11 +35,10 @@ class PersianTextTest {
 
     @Test
     fun removedCharacters() {
-        val removed = listOf(
-            0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
-            0x2066, 0x2067, 0x2068, 0x2069, 0x061C, 0x200D, 0x200B, 0x2060, 0xFEFF,
-            0x00AD, 0x0640, 0x0670,
-        ) + (0x064B..0x065F) + (0x06D6..0x06ED)
+        val directional = listOf(0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E)
+        val isolates = listOf(0x2066, 0x2067, 0x2068, 0x2069)
+        val invisible = listOf(0x061C, 0x200D, 0x200B, 0x2060, 0xFEFF, 0x00AD, 0x0640, 0x0670)
+        val removed = directional + isolates + invisible + (0x064B..0x065F) + (0x06D6..0x06ED)
         for (cp in removed) {
             assertThat(n("a" + cp.toChar() + "b")).isEqualTo("ab")
         }
@@ -99,11 +98,10 @@ class PersianTextTest {
 
     @Test
     fun randomStringsKeepInvariants() {
-        val alphabet = (
-            "a Z0\n\t.,-يىكیک۳٤٫٬‌  　" +
-                "‎‏‪‮⁦⁩؜‍​⁠﻿­ـًٰٟۭۖ" +
-                "ابकệ😀"
-            ).toCharArray()
+        val letters = "a Z0\n\t.,-\u064A\u0649\u0643\u06CC\u06A9\u06F3\u0664\u066B\u066C\u200C\u00A0\u202F\u3000"
+        val invisible = "\u200E\u200F\u202A\u202E\u2066\u2069\u061C\u200D\u200B\u2060\uFEFF\u00AD\u0640"
+        val marks = "\u064B\u065F\u0670\u06D6\u06ED\u0627\u0628\u0915\u1EC7\uD83D\uDE00"
+        val alphabet = (letters + invisible + marks).toCharArray()
         val rnd = Random(72)
         repeat(3000) {
             val len = rnd.nextInt(40)
