@@ -71,10 +71,13 @@ class VerdictInventoryViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             vm.toggle(2)
+            advanceUntilIdle()
             assertThat(vm.uiState.value.selected).containsExactly(2L)
             vm.selectAll()
+            advanceUntilIdle()
             assertThat(vm.uiState.value.selected).containsExactly(1L, 2L, 3L)
             vm.selectTab(VerdictKind.MARKED_NOT_SPAM_RULE_MATCHED)
+            advanceUntilIdle()
             assertThat(vm.uiState.value.selected).isEmpty()
             assertThat(ids(vm.uiState.value.entries)).containsExactly(9L)
         }
@@ -85,6 +88,7 @@ class VerdictInventoryViewModelTest {
             val vm = viewModel()
             assertThat(ids(vm.uiState.value.target)).containsExactly(1L, 2L, 3L)
             vm.toggle(3)
+            advanceUntilIdle()
             assertThat(ids(vm.uiState.value.target)).containsExactly(3L)
         }
 
@@ -93,6 +97,7 @@ class VerdictInventoryViewModelTest {
         runTest(dispatcher) {
             val vm = viewModel()
             vm.selectAll()
+            advanceUntilIdle()
             repository.verdictInventory.value =
                 VerdictInventory(markedSpamNoRule = listOf(VerdictEntry(message(1), null)))
             advanceUntilIdle()

@@ -1456,14 +1456,14 @@ class MessageRepositoryImpl(
                                 .copy(userCategory = marked.userCategory, userCategoryAt = marked.userCategoryAt)
                                 .withClassification(enriched, json)
                         messageDao.updateClassification(
-                            id = applied.id,
-                            category = applied.category,
-                            subCategory = applied.subCategory,
-                            extractedOtp = applied.extractedOtp,
-                            matchedRuleId = applied.matchedRuleId,
-                            extractedDataJson = applied.extractedDataJson,
-                            userCategory = applied.userCategory,
-                            userCategoryAt = applied.userCategoryAt,
+                            applied.id,
+                            applied.category,
+                            applied.subCategory,
+                            applied.extractedOtp,
+                            applied.matchedRuleId,
+                            applied.extractedDataJson,
+                            applied.userCategory,
+                            applied.userCategoryAt,
                         )
                         rederiveFinance(applied, enriched, touched, spamAccounts)
                     }
