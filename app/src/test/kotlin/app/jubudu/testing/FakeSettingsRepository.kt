@@ -23,10 +23,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** In-memory [SettingsRepository] for view-model tests. */
 open class FakeSettingsRepository : SettingsRepository {
+    // region Appearance
     override val theme = MutableStateFlow(ThemeMode.SYSTEM)
 
     override suspend fun setTheme(value: ThemeMode) = Unit
 
+    // endregion
+
+    // region Otp
     override val otpAutoCopy = MutableStateFlow(true)
 
     override suspend fun setOtpAutoCopy(value: Boolean) = Unit
@@ -41,6 +45,9 @@ open class FakeSettingsRepository : SettingsRepository {
         otpDisplaySize.value = value
     }
 
+    // endregion
+
+    // region Messages
     override val showTransactionDetails = MutableStateFlow(false)
 
     override suspend fun setShowTransactionDetails(value: Boolean) {
@@ -75,15 +82,23 @@ open class FakeSettingsRepository : SettingsRepository {
         delayedSendDelay.value = value
     }
 
+    // endregion
+
+    // region Finance
     override val showBalance = MutableStateFlow(true)
 
     override suspend fun setShowBalance(value: Boolean) {
         showBalance.value = value
     }
 
+    // endregion
+
+    // region Signature
     override val signature = MutableStateFlow("")
 
     override suspend fun setSignature(value: String) = Unit
+
+    // endregion
 
     override val onboardingComplete = MutableStateFlow(true)
 
@@ -95,16 +110,23 @@ open class FakeSettingsRepository : SettingsRepository {
         scheduleSendTipShown.value = value
     }
 
+    // region Appearance
     override val showRichAvatars = MutableStateFlow(true)
 
     override suspend fun setShowRichAvatars(value: Boolean) {
         showRichAvatars.value = value
     }
 
+    // endregion
+
+    // region Notifications
     override val notificationActions = MutableStateFlow(emptySet<NotificationAction>())
 
     override suspend fun setNotificationActions(value: Set<NotificationAction>) = Unit
 
+    // endregion
+
+    // region Inbox
     override val swipeActionStart = MutableStateFlow(SwipeAction.ARCHIVE)
 
     override suspend fun setSwipeActionStart(value: SwipeAction) = Unit
@@ -117,28 +139,46 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setSwipeDeadZone(value: SwipeDeadZone) = Unit
 
+    // endregion
+
+    // region Startup
     override val defaultDestination = MutableStateFlow(StartDestination.INBOX)
 
     override suspend fun setDefaultDestination(value: StartDestination) = Unit
 
+    // endregion
+
     override val enabledSections = MutableStateFlow(EnabledSections())
 
+    // region Inbox
     override suspend fun setInboxSectionEnabled(value: Boolean) {
         enabledSections.value = enabledSections.value.copy(inbox = value)
     }
 
+    // endregion
+
+    // region Finance
     override suspend fun setFinanceSectionEnabled(value: Boolean) {
         enabledSections.value = enabledSections.value.copy(finance = value)
     }
 
+    // endregion
+
+    // region Alerts
     override suspend fun setAlertsSectionEnabled(value: Boolean) {
         enabledSections.value = enabledSections.value.copy(alerts = value)
     }
 
+    // endregion
+
+    // region Inbox
     override val defaultInboxFilter = MutableStateFlow<Category?>(null)
 
     override suspend fun setDefaultInboxFilter(value: Category?) = Unit
 
+    // endregion
+
+    // region Finance
     override val defaultFinanceFilter = MutableStateFlow(FinanceTab.ACCOUNTS)
 
     override suspend fun setDefaultFinanceFilter(value: FinanceTab) {
@@ -151,10 +191,16 @@ open class FakeSettingsRepository : SettingsRepository {
         financeCurrency.value = value
     }
 
+    // endregion
+
+    // region Notifications
     override val transactionNotifications = MutableStateFlow(true)
 
     override suspend fun setTransactionNotifications(value: Boolean) = Unit
 
+    // endregion
+
+    // region Messages
     override val conversationShortcuts = MutableStateFlow(true)
 
     override suspend fun setConversationShortcuts(value: Boolean) {
@@ -167,6 +213,9 @@ open class FakeSettingsRepository : SettingsRepository {
         directCall.value = value
     }
 
+    // endregion
+
+    // region Appearance
     override val logoBackground = MutableStateFlow(LogoBackground.WHITE)
 
     override suspend fun setLogoBackground(value: LogoBackground) = Unit
@@ -183,18 +232,26 @@ open class FakeSettingsRepository : SettingsRepository {
         timeFormat.value = value
     }
 
+    // endregion
+
+    // region Inbox
     override val inboxPillOrder = MutableStateFlow(InboxPill.entries.toList())
 
     override suspend fun setInboxPillOrder(value: List<InboxPill>) = Unit
 
     override val inboxHiddenPills = MutableStateFlow(emptySet<InboxPill>())
 
-    override suspend fun setInboxHiddenPills(value: Set<InboxPill>) = Unit
+    override suspend fun setInboxHiddenPills(value: Set<InboxPill>) {
+        inboxHiddenPills.value = value
+    }
 
     override val inboxUnreadToggle = MutableStateFlow(true)
 
     override suspend fun setInboxUnreadToggle(value: Boolean) = Unit
 
+    // endregion
+
+    // region Finance
     override val financePillOrder = MutableStateFlow(FinanceTab.entries.toList())
 
     override suspend fun setFinancePillOrder(value: List<FinanceTab>) = Unit
@@ -205,6 +262,9 @@ open class FakeSettingsRepository : SettingsRepository {
         financeHiddenPills.value = value
     }
 
+    // endregion
+
+    // region Alerts
     override val alertsPillOrder = MutableStateFlow(AlertFilter.entries.toList())
 
     override suspend fun setAlertsPillOrder(value: List<AlertFilter>) = Unit
@@ -215,6 +275,9 @@ open class FakeSettingsRepository : SettingsRepository {
         alertsHiddenPills.value = value
     }
 
+    // endregion
+
+    // region Messages
     override val messageSelectionActionOrder = MutableStateFlow(MessageSelectionAction.entries.toList())
 
     override suspend fun setMessageSelectionActionOrder(value: List<MessageSelectionAction>) {
@@ -239,15 +302,28 @@ open class FakeSettingsRepository : SettingsRepository {
         mutedSenders.value = value
     }
 
+    // endregion
+
+    // region Otp
     override val handledOtpMessageId = MutableStateFlow(0L)
 
     override suspend fun setHandledOtpMessageId(value: Long) {
         handledOtpMessageId.value = value
     }
 
+    // endregion
+
+    // region Messages
     override val lastSortedVersionCode = MutableStateFlow(0)
 
     override suspend fun setLastSortedVersionCode(value: Int) {
         lastSortedVersionCode.value = value
     }
+    // endregion
+
+    // region Persian
+    // endregion
+
+    // region Codes
+    // endregion
 }

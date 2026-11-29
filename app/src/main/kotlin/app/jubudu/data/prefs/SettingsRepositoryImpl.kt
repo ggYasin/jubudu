@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.map
 class SettingsRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository {
+    // region Appearance
     override val theme: Flow<ThemeMode> =
         dataStore.data.map { it[KEY_THEME].toEnum(ThemeMode.SYSTEM) }
 
@@ -41,6 +42,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_THEME] = value.name }
     }
 
+    // endregion
+
+    // region Otp
     override val otpAutoCopy: Flow<Boolean> =
         dataStore.data.map { it[KEY_OTP_AUTO_COPY] ?: true }
 
@@ -64,6 +68,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_OTP_DISPLAY_SIZE] = value.name }
     }
 
+    // endregion
+
+    // region Messages
     override val showTransactionDetails: Flow<Boolean> =
         // Off by default. The fallback is synthesised at read time and never
         // written: the key lands on disk only through setShowTransactionDetails
@@ -90,6 +97,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_RECYCLE_BIN_ENABLED] = value }
     }
 
+    // endregion
+
+    // region Finance
     override val showBalance: Flow<Boolean> =
         dataStore.data.map { it[KEY_SHOW_BALANCE] ?: false }
 
@@ -97,6 +107,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_SHOW_BALANCE] = value }
     }
 
+    // endregion
+
+    // region Messages
     override val delayedSendEnabled: Flow<Boolean> =
         dataStore.data.map { it[KEY_DELAYED_SEND_ENABLED] ?: false }
 
@@ -118,12 +131,17 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_DELAYED_SEND_DELAY] = value.name }
     }
 
+    // endregion
+
+    // region Signature
     override val signature: Flow<String> =
         dataStore.data.map { it[KEY_SIGNATURE].orEmpty() }
 
     override suspend fun setSignature(value: String) {
         dataStore.edit { it[KEY_SIGNATURE] = value }
     }
+
+    // endregion
 
     override val onboardingComplete: Flow<Boolean> =
         dataStore.data.map { it[KEY_ONBOARDING_COMPLETE] ?: false }
@@ -132,6 +150,7 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_ONBOARDING_COMPLETE] = value }
     }
 
+    // region Appearance
     override val showRichAvatars: Flow<Boolean> =
         dataStore.data.map { it[KEY_SHOW_RICH_AVATARS] ?: true }
 
@@ -139,6 +158,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_SHOW_RICH_AVATARS] = value }
     }
 
+    // endregion
+
+    // region Notifications
     override val notificationActions: Flow<Set<NotificationAction>> =
         dataStore.data.map { prefs ->
             prefs[KEY_NOTIFICATION_ACTIONS]?.let { stored ->
@@ -155,6 +177,9 @@ class SettingsRepositoryImpl(
         }
     }
 
+    // endregion
+
+    // region Inbox
     override val swipeActionStart: Flow<SwipeAction> =
         dataStore.data.map { it[KEY_SWIPE_ACTION_START].toEnum(SwipeAction.ARCHIVE) }
 
@@ -178,12 +203,17 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_SWIPE_DEAD_ZONE] = value.encode() }
     }
 
+    // endregion
+
+    // region Startup
     override val defaultDestination: Flow<StartDestination> =
         dataStore.data.map { it[KEY_DEFAULT_DESTINATION].toEnum(StartDestination.INBOX) }
 
     override suspend fun setDefaultDestination(value: StartDestination) {
         dataStore.edit { it[KEY_DEFAULT_DESTINATION] = value.name }
     }
+
+    // endregion
 
     override val enabledSections: Flow<EnabledSections> =
         dataStore.data.map {
@@ -194,18 +224,28 @@ class SettingsRepositoryImpl(
             )
         }
 
+    // region Inbox
     override suspend fun setInboxSectionEnabled(value: Boolean) {
         dataStore.edit { it[KEY_INBOX_SECTION_ENABLED] = value }
     }
 
+    // endregion
+
+    // region Finance
     override suspend fun setFinanceSectionEnabled(value: Boolean) {
         dataStore.edit { it[KEY_FINANCE_SECTION_ENABLED] = value }
     }
 
+    // endregion
+
+    // region Alerts
     override suspend fun setAlertsSectionEnabled(value: Boolean) {
         dataStore.edit { it[KEY_ALERTS_SECTION_ENABLED] = value }
     }
 
+    // endregion
+
+    // region Inbox
     override val defaultInboxFilter: Flow<Category?> =
         dataStore.data.map { prefs ->
             when (val stored = prefs[KEY_DEFAULT_INBOX_FILTER]) {
@@ -231,6 +271,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_DEFAULT_INBOX_FILTER] = value?.name ?: FILTER_ALL }
     }
 
+    // endregion
+
+    // region Finance
     override val defaultFinanceFilter: Flow<FinanceTab> =
         dataStore.data.map { it[KEY_DEFAULT_FINANCE_FILTER].toEnum(FinanceTab.ACCOUNTS) }
 
@@ -253,6 +296,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_FINANCE_CURRENCY] = value?.uppercase() ?: AUTO_CURRENCY }
     }
 
+    // endregion
+
+    // region Notifications
     override val transactionNotifications: Flow<Boolean> =
         dataStore.data.map { it[KEY_TRANSACTION_NOTIFICATIONS] ?: true }
 
@@ -260,6 +306,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_TRANSACTION_NOTIFICATIONS] = value }
     }
 
+    // endregion
+
+    // region Messages
     override val conversationShortcuts: Flow<Boolean> =
         dataStore.data.map { it[KEY_CONVERSATION_SHORTCUTS] ?: true }
 
@@ -274,6 +323,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_DIRECT_CALL] = value }
     }
 
+    // endregion
+
+    // region Appearance
     override val logoBackground: Flow<LogoBackground> =
         dataStore.data.map { it[KEY_LOGO_BACKGROUND].toEnum(LogoBackground.NONE) }
 
@@ -295,6 +347,8 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_TIME_FORMAT] = value.name }
     }
 
+    // endregion
+
     override val scheduleSendTipShown: Flow<Boolean> =
         dataStore.data.map { it[KEY_SCHEDULE_SEND_TIP_SHOWN] ?: false }
 
@@ -302,6 +356,7 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_SCHEDULE_SEND_TIP_SHOWN] = value }
     }
 
+    // region Otp
     override val handledOtpMessageId: Flow<Long> =
         dataStore.data.map { it[KEY_HANDLED_OTP_MESSAGE_ID] ?: 0L }
 
@@ -309,6 +364,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_HANDLED_OTP_MESSAGE_ID] = value }
     }
 
+    // endregion
+
+    // region Inbox
     override val inboxPillOrder: Flow<List<InboxPill>> =
         dataStore.data.map { it[KEY_INBOX_PILL_ORDER].toEnumOrder() }
 
@@ -330,6 +388,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_INBOX_UNREAD_TOGGLE] = value }
     }
 
+    // endregion
+
+    // region Finance
     override val financePillOrder: Flow<List<FinanceTab>> =
         dataStore.data.map { it[KEY_FINANCE_PILL_ORDER].toEnumOrder() }
 
@@ -344,6 +405,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_FINANCE_HIDDEN_PILLS] = value.toStoredNames() }
     }
 
+    // endregion
+
+    // region Messages
     override val blockedKeywords: Flow<Set<String>> =
         dataStore.data.map { it[KEY_BLOCKED_KEYWORDS] ?: emptySet() }
 
@@ -365,6 +429,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_MUTED_SENDERS] = value }
     }
 
+    // endregion
+
+    // region Alerts
     override val alertsPillOrder: Flow<List<AlertFilter>> =
         dataStore.data.map { it[KEY_ALERTS_PILL_ORDER].toEnumOrder() }
 
@@ -379,6 +446,9 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_ALERTS_HIDDEN_PILLS] = value.toStoredNames() }
     }
 
+    // endregion
+
+    // region Messages
     override val messageSelectionActionOrder: Flow<List<MessageSelectionAction>> =
         dataStore.data.map { it[KEY_MESSAGE_SELECTION_ACTION_ORDER].toEnumOrder() }
 
@@ -392,6 +462,14 @@ class SettingsRepositoryImpl(
     override suspend fun setLastSortedVersionCode(value: Int) {
         dataStore.edit { it[KEY_LAST_SORTED_VERSION_CODE] = value }
     }
+
+    // endregion
+
+    // region Persian
+    // endregion
+
+    // region Codes
+    // endregion
 
     private inline fun <reified T : Enum<T>> String?.toEnum(default: T): T =
         this?.let { name ->
@@ -432,60 +510,131 @@ class SettingsRepositoryImpl(
     private fun Set<Enum<*>>.toStoredNames(): Set<String> = map { it.name }.toSet()
 
     private companion object {
+        // region Appearance
         val KEY_THEME = stringPreferencesKey("theme")
+        // endregion
+
+        // region Otp
         val KEY_OTP_AUTO_COPY = booleanPreferencesKey("otp_auto_copy")
         val KEY_OTP_AUTO_DELETE = stringPreferencesKey("otp_auto_delete_policy")
         val KEY_OTP_DISPLAY_SIZE = stringPreferencesKey("otp_display_size")
+        // endregion
+
+        // region Messages
         val KEY_SHOW_TRANSACTION_DETAILS = booleanPreferencesKey("show_transaction_details")
         val KEY_MESSAGE_SORT_ORDER = stringPreferencesKey("message_sort_order")
         val KEY_RECYCLE_BIN_ENABLED = booleanPreferencesKey("recycle_bin_enabled")
         val KEY_DELAYED_SEND_ENABLED = booleanPreferencesKey("delayed_send_enabled")
         val KEY_DELAYED_SEND_DELAY = stringPreferencesKey("delayed_send_delay")
         val KEY_MMS_SENDING_ENABLED = booleanPreferencesKey("mms_sending_enabled")
+        // endregion
+
+        // region Finance
         val KEY_SHOW_BALANCE = booleanPreferencesKey("show_balance")
+        // endregion
+
+        // region Signature
         val KEY_SIGNATURE = stringPreferencesKey("signature")
+        // endregion
+
         val KEY_ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
+
+        // region Appearance
         val KEY_SHOW_RICH_AVATARS = booleanPreferencesKey("show_rich_avatars")
+        // endregion
+
+        // region Notifications
         val KEY_NOTIFICATION_ACTIONS = stringSetPreferencesKey("notification_actions")
+        // endregion
+
+        // region Inbox
         val KEY_SWIPE_ACTION_START = stringPreferencesKey("swipe_action_start")
         val KEY_SWIPE_ACTION_END = stringPreferencesKey("swipe_action_end")
         val KEY_SWIPE_DEAD_ZONE = stringPreferencesKey("swipe_dead_zone")
+        // endregion
+
+        // region Startup
         val KEY_DEFAULT_DESTINATION = stringPreferencesKey("default_destination")
+        // endregion
+
+        // region Inbox
         val KEY_INBOX_SECTION_ENABLED = booleanPreferencesKey("inbox_section_enabled")
+        // endregion
+
+        // region Finance
         val KEY_FINANCE_SECTION_ENABLED = booleanPreferencesKey("finance_section_enabled")
+        // endregion
+
+        // region Alerts
         val KEY_ALERTS_SECTION_ENABLED = booleanPreferencesKey("alerts_section_enabled")
+        // endregion
+
+        // region Inbox
         val KEY_DEFAULT_INBOX_FILTER = stringPreferencesKey("default_inbox_filter")
+        // endregion
+
+        // region Finance
         val KEY_DEFAULT_FINANCE_FILTER = stringPreferencesKey("default_finance_filter")
         val KEY_FINANCE_CURRENCY = stringPreferencesKey("finance_currency")
 
+        // endregion
+
         /** Stored value of [KEY_FINANCE_CURRENCY] meaning "detect automatically". */
         const val AUTO_CURRENCY = "AUTO"
+
+        // region Notifications
         val KEY_TRANSACTION_NOTIFICATIONS = booleanPreferencesKey("transaction_notifications")
+        // endregion
+
+        // region Messages
         val KEY_CONVERSATION_SHORTCUTS = booleanPreferencesKey("conversation_shortcuts")
         val KEY_DIRECT_CALL = booleanPreferencesKey("direct_call")
+        // endregion
+
+        // region Appearance
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")
+        // endregion
+
+        // region Otp
         val KEY_HANDLED_OTP_MESSAGE_ID = longPreferencesKey("handled_otp_message_id")
+        // endregion
+
         val KEY_SCHEDULE_SEND_TIP_SHOWN = booleanPreferencesKey("schedule_send_tip_shown")
+
+        // region Inbox
         val KEY_INBOX_PILL_ORDER = stringPreferencesKey("inbox_pill_order")
         val KEY_INBOX_HIDDEN_PILLS = stringSetPreferencesKey("inbox_hidden_pills")
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")
+        // endregion
+
+        // region Finance
         val KEY_FINANCE_PILL_ORDER = stringPreferencesKey("finance_pill_order")
         val KEY_FINANCE_HIDDEN_PILLS = stringSetPreferencesKey("finance_hidden_pills")
+        // endregion
+
+        // region Alerts
         val KEY_ALERTS_PILL_ORDER = stringPreferencesKey("alerts_pill_order")
         val KEY_ALERTS_HIDDEN_PILLS = stringSetPreferencesKey("alerts_hidden_pills")
+        // endregion
+
+        // region Messages
         val KEY_MESSAGE_SELECTION_ACTION_ORDER = stringPreferencesKey("message_selection_action_order")
         val KEY_BLOCKED_KEYWORDS = stringSetPreferencesKey("blocked_keywords")
         val KEY_BLOCKED_SENDERS = stringSetPreferencesKey("blocked_senders")
         val KEY_MUTED_SENDERS = stringSetPreferencesKey("muted_senders")
         val KEY_LAST_SORTED_VERSION_CODE = intPreferencesKey("last_sorted_version_code")
 
+        // endregion
+
         /** Separator for the stored pill-order enum name lists. */
         const val ORDER_DELIMITER = ","
 
         /** Sentinel stored when the default inbox filter is All (null). */
         const val FILTER_ALL = "ALL"
+
+        // region Notifications
 
         /**
          * Default trio: Mark read + Reply + Delete - exactly fills the
@@ -495,5 +644,12 @@ class SettingsRepositoryImpl(
          */
         val DEFAULT_NOTIFICATION_ACTIONS =
             setOf(NotificationAction.MARK_READ, NotificationAction.REPLY, NotificationAction.DELETE)
+        // endregion
+
+        // region Persian
+        // endregion
+
+        // region Codes
+        // endregion
     }
 }

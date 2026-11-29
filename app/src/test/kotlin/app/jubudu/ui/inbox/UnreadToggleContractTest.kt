@@ -3,6 +3,7 @@ package app.jubudu.ui.inbox
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.testing.DefaultStrings
+import app.jubudu.testing.SettingsScreenSources
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.File
@@ -72,7 +73,7 @@ class UnreadToggleContractTest {
         // reorder sheet (built from InboxPill.entries) nor a stored order can
         // ever produce an Unread pill.
         assertThat(InboxPill.entries.map { it.name }).doesNotContain("UNREAD")
-        val settings = source("ui/settings/SettingsScreen.kt")
+        val settings = SettingsScreenSources.text()
         assertThat(settings).contains("order = pills.ordered,")
     }
 

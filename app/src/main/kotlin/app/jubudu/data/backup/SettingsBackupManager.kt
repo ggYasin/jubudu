@@ -110,52 +110,96 @@ internal sealed class SettingsBackupEntry(
 internal object SettingsBackupCatalog {
     val entries: List<SettingsBackupEntry> =
         listOf(
+            // region Appearance
             SettingsBackupEntry.StringEntry("theme"),
+            // endregion
+            // region Otp
             SettingsBackupEntry.BooleanEntry("otp_auto_copy"),
             SettingsBackupEntry.StringEntry("otp_auto_delete_policy"),
             SettingsBackupEntry.StringEntry("otp_display_size"),
+            // endregion
+            // region Messages
             SettingsBackupEntry.BooleanEntry("show_transaction_details"),
             SettingsBackupEntry.StringEntry("message_sort_order"),
             SettingsBackupEntry.BooleanEntry("recycle_bin_enabled"),
             SettingsBackupEntry.BooleanEntry("mms_sending_enabled"),
             SettingsBackupEntry.BooleanEntry("delayed_send_enabled"),
             SettingsBackupEntry.StringEntry("delayed_send_delay"),
+            // endregion
+            // region Signature
             SettingsBackupEntry.StringEntry("signature"),
+            // endregion
+            // region Appearance
             SettingsBackupEntry.BooleanEntry("show_rich_avatars"),
+            // endregion
+            // region Notifications
             SettingsBackupEntry.StringSetEntry("notification_actions"),
+            // endregion
+            // region Inbox
             SettingsBackupEntry.StringEntry("swipe_action_start"),
             SettingsBackupEntry.StringEntry("swipe_action_end"),
             SettingsBackupEntry.StringEntry("swipe_dead_zone"),
+            // endregion
+            // region Startup
             SettingsBackupEntry.StringEntry("default_destination"),
+            // endregion
+            // region Inbox
             SettingsBackupEntry.BooleanEntry("inbox_section_enabled"),
+            // endregion
+            // region Finance
             SettingsBackupEntry.BooleanEntry("finance_section_enabled"),
+            // endregion
+            // region Alerts
             SettingsBackupEntry.BooleanEntry("alerts_section_enabled"),
+            // endregion
+            // region Inbox
             SettingsBackupEntry.StringEntry("default_inbox_filter"),
+            // endregion
+            // region Finance
             SettingsBackupEntry.StringEntry("default_finance_filter"),
             SettingsBackupEntry.StringEntry("finance_currency"),
+            // endregion
+            // region Notifications
             SettingsBackupEntry.BooleanEntry("transaction_notifications"),
+            // endregion
+            // region Messages
             // Launcher shortcuts (issue #81): an ordinary preference. A
             // restored OFF keeps the user's privacy choice; a restored ON is
             // the default anyway, and the publisher re-applies the exclusion
             // set on the new device before anything reaches its launcher.
             SettingsBackupEntry.BooleanEntry("conversation_shortcuts"),
+            // endregion
+            // region Appearance
             SettingsBackupEntry.StringEntry("logo_background"),
             // Appearance (GitHub #157, #158): plain display choices. A
             // restore must bring back the user's clock format and bubble
             // text size exactly like the theme.
             SettingsBackupEntry.StringEntry("message_text_size"),
             SettingsBackupEntry.StringEntry("time_format"),
+            // endregion
+            // region Inbox
             SettingsBackupEntry.StringEntry("inbox_pill_order"),
             SettingsBackupEntry.StringSetEntry("inbox_hidden_pills"),
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),
+            // endregion
+            // region Finance
             SettingsBackupEntry.StringEntry("finance_pill_order"),
             SettingsBackupEntry.StringSetEntry("finance_hidden_pills"),
+            // endregion
+            // region Alerts
             SettingsBackupEntry.StringEntry("alerts_pill_order"),
             SettingsBackupEntry.StringSetEntry("alerts_hidden_pills"),
+            // endregion
+            // region Messages
             SettingsBackupEntry.StringEntry("message_selection_action_order"),
             SettingsBackupEntry.StringSetEntry("blocked_keywords"),
             SettingsBackupEntry.StringSetEntry("blocked_senders"),
             SettingsBackupEntry.StringSetEntry("muted_senders"),
+            // endregion
+            // region Persian
+            // endregion
+            // region Codes
+            // endregion
         )
 
     val byName: Map<String, SettingsBackupEntry> = entries.associateBy { it.name }

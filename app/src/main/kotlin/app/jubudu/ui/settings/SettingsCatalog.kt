@@ -87,6 +87,7 @@ enum class SettingsItem(
     val section: SettingsSection,
     @StringRes val titleRes: Int,
 ) {
+    // region Messages
     ARCHIVED(SettingsSection.MESSAGES, R.string.settings_archived),
     RECYCLE_BIN(SettingsSection.MESSAGES, R.string.settings_recycle_bin),
     BLOCK_LIST(SettingsSection.MESSAGES, R.string.settings_block_list),
@@ -146,6 +147,9 @@ enum class SettingsItem(
     // tune, and the only Messages row with a confirmation dialog and a
     // progress banner.
     SORT_AGAIN(SettingsSection.MESSAGES, R.string.settings_sort_again),
+    // endregion
+
+    // region Appearance
     THEME(SettingsSection.APPEARANCE, R.string.settings_theme),
     DYNAMIC_COLOR(SettingsSection.APPEARANCE, R.string.settings_dynamic_color),
     SHOW_RICH_AVATARS(SettingsSection.APPEARANCE, R.string.settings_show_rich_avatars),
@@ -158,6 +162,9 @@ enum class SettingsItem(
     // Appearance (GitHub #158): 12/24-hour clock for every time the app
     // writes; the default follows the phone.
     TIME_FORMAT(SettingsSection.APPEARANCE, R.string.settings_time_format),
+    // endregion
+
+    // region Notifications
     DELIVERY_REPORTS(SettingsSection.NOTIFICATIONS, R.string.settings_delivery_reports),
     NOTIFICATION_ACTIONS(SettingsSection.NOTIFICATIONS, R.string.settings_notification_actions),
     TRANSACTION_NOTIFICATIONS(SettingsSection.NOTIFICATIONS, R.string.settings_transaction_notifications),
@@ -166,10 +173,16 @@ enum class SettingsItem(
     // the only place per-channel sound/vibration/importance can be tuned.
     // An ACTION row, not a preference: nothing is stored or backed up.
     SYSTEM_NOTIFICATION_SETTINGS(SettingsSection.NOTIFICATIONS, R.string.settings_system_notifications),
+    // endregion
+
+    // region Otp
     OTP_AUTO_COPY(SettingsSection.OTP, R.string.settings_otp_auto_copy),
     OTP_AUTO_DELETE(SettingsSection.OTP, R.string.settings_otp_auto_delete),
     OTP_SIZE(SettingsSection.OTP, R.string.settings_otp_size),
     CLEAR_OTP(SettingsSection.OTP, R.string.settings_clear_otp),
+    // endregion
+
+    // region Inbox
     SHOW_INBOX_TAB(SettingsSection.INBOX, R.string.settings_show_inbox_tab),
     INBOX_PILL_ORDER(SettingsSection.INBOX, R.string.settings_pill_order),
 
@@ -181,6 +194,9 @@ enum class SettingsItem(
     SWIPE_RIGHT(SettingsSection.INBOX, R.string.settings_swipe_right),
     SWIPE_LEFT(SettingsSection.INBOX, R.string.settings_swipe_left),
     SWIPE_DEAD_ZONE(SettingsSection.INBOX, R.string.settings_swipe_dead_zone),
+    // endregion
+
+    // region Finance
     SHOW_FINANCE_TAB(SettingsSection.FINANCE, R.string.settings_show_finance_tab),
     FINANCE_PILL_ORDER(SettingsSection.FINANCE, R.string.settings_pill_order),
 
@@ -193,22 +209,43 @@ enum class SettingsItem(
     // message / SIM is unreliable. Sits last in Finance - a rarely-touched
     // correction, not a daily control.
     FINANCE_CURRENCY(SettingsSection.FINANCE, R.string.settings_finance_currency),
+    // endregion
+
+    // region Alerts
     SHOW_ALERTS_TAB(SettingsSection.ALERTS, R.string.settings_show_alerts_tab),
     ALERTS_PILL_ORDER(SettingsSection.ALERTS, R.string.settings_pill_order),
     ALERTS_VISIBLE_PILLS(SettingsSection.ALERTS, R.string.settings_inbox_visible_pills),
+    // endregion
+
+    // region Startup
     DEFAULT_SCREEN(SettingsSection.STARTUP, R.string.settings_default_screen),
+    // endregion
+
+    // region Backup
     BACKUP_NOW(SettingsSection.BACKUP, R.string.settings_backup_now),
     RESTORE(SettingsSection.BACKUP, R.string.settings_restore),
     BACKUP_SETTINGS(SettingsSection.BACKUP, R.string.settings_backup_settings),
     RESTORE_SETTINGS(SettingsSection.BACKUP, R.string.settings_restore_settings),
     BACKUP_FREQUENCY(SettingsSection.BACKUP, R.string.settings_backup_frequency),
     BACKUP_LOCATION(SettingsSection.BACKUP, R.string.settings_backup_location),
+    // endregion
+
+    // region Rules
     MANAGE_RULES(SettingsSection.RULES, R.string.settings_manage_rules),
+    // endregion
+
+    // region Signature
     SIGNATURE(SettingsSection.SIGNATURE, R.string.settings_signature),
 
+    // endregion
+
+    // region Support
     // The no-cost way to help: opens the repository (the same URL as About's
     // Source code row) so the user can star it.
     STAR_ON_GITHUB(SettingsSection.SUPPORT, R.string.settings_star_on_github),
+    // endregion
+
+    // region About
     VERSION(SettingsSection.ABOUT, R.string.settings_version),
     SOURCE_CODE(SettingsSection.ABOUT, R.string.settings_source_code),
 
@@ -221,6 +258,16 @@ enum class SettingsItem(
     PERMISSIONS(SettingsSection.ABOUT, R.string.settings_permissions),
     PRIVACY_POLICY(SettingsSection.ABOUT, R.string.settings_privacy_policy),
     LICENSES(SettingsSection.ABOUT, R.string.settings_licenses),
+    // endregion
+
+    // Only for items of a NEW section declared last: items of an EXISTING section go at the end
+    // of that section's run above (declaration order is row order; SettingsCatalogTest enforces it).
+    // region Persian
+    // endregion
+
+    // region Codes
+    // endregion
+
     ;
 
     /**

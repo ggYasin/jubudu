@@ -377,6 +377,35 @@ interface MessageDao {
     )
     suspend fun archivedThreadIds(): List<Long>
 
+    /**
+     * Conversations "listed under" a category pill ([category] null = every
+     * conversation of the inbox) that still hold an unread live message
+     * anywhere - the target of the pill's "Mark all as read". Listed means
+     * exactly what [pagingInbox] lists: the thread's [LatestPerThreadSql]
+     * representative is not archived and carries the category. The EXISTS
+     * also catches a conversation whose newest message is read but an older
+     * one is not.
+     *
+     * Uses the canonical RECEIVED-time representative, like the badge
+     * ([observeUnreadCounts]) and select-all, not the sort-by-sent pager's
+     * key: in the rare thread whose two newest messages arrived out of send
+     * order with different categories, the sent-ordered list may show it
+     * under another pill than this query does.
+     */
+    @Query(
+        """
+        SELECT m.threadId FROM messages m
+        ${LatestPerThreadSql.JOIN_BY_RECEIVED}
+        WHERE m.isArchived = 0
+          AND (:category IS NULL OR m.category = :category)
+          AND EXISTS (
+            SELECT 1 FROM messages u
+            WHERE u.threadId = m.threadId AND u.isRead = 0 AND u.deletedAt IS NULL AND u.isArchived = 0
+          )
+        """,
+    )
+    suspend fun unreadThreadIdsListedUnder(category: Category?): List<Long>
+
     @Query("SELECT * FROM messages WHERE category = :category AND timestamp < :cutoffMs AND deletedAt IS NULL")
     suspend fun messagesOlderThan(
         category: Category,
@@ -879,6 +908,16 @@ interface MessageDao {
     /** Unread message ids inside [threadIds] - the messages that may still own notifications. */
     @Query("SELECT id FROM messages WHERE threadId IN (:threadIds) AND isRead = 0 AND deletedAt IS NULL")
     suspend fun unreadMessageIdsInThreads(threadIds: List<Long>): List<Long>
+
+    /**
+     * Unread LIVE, non-archived message ids inside [threadIds]: exactly the
+     * messages a pill's "Mark all as read" changes (see
+     * [unreadThreadIdsListedUnder], whose EXISTS uses the same predicate).
+     */
+    @Query(
+        "SELECT id FROM messages WHERE threadId IN (:threadIds) AND isRead = 0 AND deletedAt IS NULL AND isArchived = 0",
+    )
+    suspend fun unreadLiveMessageIdsInThreads(threadIds: List<Long>): List<Long>
 
     @Query("UPDATE messages SET isArchived = :archived WHERE threadId IN (:threadIds)")
     suspend fun setArchivedForThreads(
