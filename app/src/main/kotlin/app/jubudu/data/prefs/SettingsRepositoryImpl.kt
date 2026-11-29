@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CurrencyCatalog
@@ -362,6 +365,47 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_TIME_FORMAT] = value.name }
     }
 
+    override val calendarSystem: Flow<CalendarSystem> =
+        dataStore.data.map { it[KEY_CALENDAR_SYSTEM].toEnum(CalendarSystem.GREGORIAN) }
+
+    override suspend fun setCalendarSystem(value: CalendarSystem) {
+        dataStore.edit { it[KEY_CALENDAR_SYSTEM] = value.name }
+    }
+
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        var result = CalendarSystem.GREGORIAN
+        dataStore.edit { prefs ->
+            result =
+                when (prefs[KEY_CALENDAR_SYSTEM].toEnum(CalendarSystem.GREGORIAN)) {
+                    CalendarSystem.GREGORIAN -> CalendarSystem.SHAMSI
+                    CalendarSystem.SHAMSI -> CalendarSystem.GREGORIAN
+                }
+            prefs[KEY_CALENDAR_SYSTEM] = result.name
+        }
+        return result
+    }
+
+    override val dateTapSwitchesCalendar: Flow<Boolean> =
+        dataStore.data.map { it[KEY_DATE_TAP_SWITCHES_CALENDAR] ?: true }
+
+    override suspend fun setDateTapSwitchesCalendar(value: Boolean) {
+        dataStore.edit { it[KEY_DATE_TAP_SWITCHES_CALENDAR] = value }
+    }
+
+    override val shamsiMonthNames: Flow<ShamsiMonthNames> =
+        dataStore.data.map { it[KEY_SHAMSI_MONTH_NAMES].toEnum(ShamsiMonthNames.LATIN) }
+
+    override suspend fun setShamsiMonthNames(value: ShamsiMonthNames) {
+        dataStore.edit { it[KEY_SHAMSI_MONTH_NAMES] = value.name }
+    }
+
+    override val shamsiDigits: Flow<ShamsiDigits> =
+        dataStore.data.map { it[KEY_SHAMSI_DIGITS].toEnum(ShamsiDigits.ASCII) }
+
+    override suspend fun setShamsiDigits(value: ShamsiDigits) {
+        dataStore.edit { it[KEY_SHAMSI_DIGITS] = value.name }
+    }
+
     // endregion
 
     override val scheduleSendTipShown: Flow<Boolean> =
@@ -635,6 +679,10 @@ class SettingsRepositoryImpl(
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")
+        val KEY_CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
+        val KEY_DATE_TAP_SWITCHES_CALENDAR = booleanPreferencesKey("date_tap_switches_calendar")
+        val KEY_SHAMSI_MONTH_NAMES = stringPreferencesKey("shamsi_month_names")
+        val KEY_SHAMSI_DIGITS = stringPreferencesKey("shamsi_digits")
         // endregion
 
         // region Otp

@@ -1,5 +1,6 @@
 package app.jubudu.notification
 
+import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.notification.TransactionNotifier.Content
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -26,6 +27,7 @@ class NotificationCurrencyTest {
             accountFormat = "A/c %1\$s",
             dueDateFormat = "Due %1\$s",
             minDueFormat = "Min due %1\$s",
+            calendar = CalendarStyle(),
         )
 
     @Test

@@ -1,6 +1,9 @@
 package app.jubudu.testing
 
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
@@ -243,6 +246,36 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setTimeFormat(value: TimeFormat) {
         timeFormat.value = value
+    }
+
+    override val calendarSystem = MutableStateFlow(CalendarSystem.GREGORIAN)
+
+    override suspend fun setCalendarSystem(value: CalendarSystem) {
+        calendarSystem.value = value
+    }
+
+    override suspend fun toggleCalendarSystem(): CalendarSystem {
+        val next = if (calendarSystem.value == CalendarSystem.GREGORIAN) CalendarSystem.SHAMSI else CalendarSystem.GREGORIAN
+        calendarSystem.value = next
+        return next
+    }
+
+    override val dateTapSwitchesCalendar = MutableStateFlow(true)
+
+    override suspend fun setDateTapSwitchesCalendar(value: Boolean) {
+        dateTapSwitchesCalendar.value = value
+    }
+
+    override val shamsiMonthNames = MutableStateFlow(ShamsiMonthNames.LATIN)
+
+    override suspend fun setShamsiMonthNames(value: ShamsiMonthNames) {
+        shamsiMonthNames.value = value
+    }
+
+    override val shamsiDigits = MutableStateFlow(ShamsiDigits.ASCII)
+
+    override suspend fun setShamsiDigits(value: ShamsiDigits) {
+        shamsiDigits.value = value
     }
 
     // endregion

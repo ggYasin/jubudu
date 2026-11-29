@@ -17,6 +17,10 @@ import app.jubudu.data.repository.SenderMuter
 import app.jubudu.di.IoDispatcher
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.flag
+import app.jubudu.domain.calendar.CalendarStyle
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
@@ -51,6 +55,7 @@ import app.jubudu.work.RecategorizeWorker
 import app.jubudu.work.ReminderAlarmScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,7 +69,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class SettingsUiState(
     // region Appearance
@@ -107,6 +111,8 @@ data class SettingsUiState(
     val logoBackground: LogoBackground = LogoBackground.NONE,
     val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
+    val calendarStyle: CalendarStyle = CalendarStyle(),
+    val dateTapSwitchesCalendar: Boolean = true,
     // endregion
     // region Inbox
     val swipeActionsEnabled: Boolean = true,
@@ -382,7 +388,10 @@ class SettingsViewModel
             val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
             /** Filled by the sixth combine stage (GitHub #158). */
             val timeFormat: TimeFormat = TimeFormat.SYSTEM,
-            /** Filled by the seventh combine stage (delete guard). */
+            /** Filled by the seventh and eighth combine stages (F13). */
+            val calendarStyle: CalendarStyle = CalendarStyle(),
+            val dateTapSwitchesCalendar: Boolean = true,
+            /** Filled by the ninth combine stage (delete guard). */
             val keepProviderMessages: Boolean = true,
         )
 
@@ -438,6 +447,10 @@ class SettingsViewModel
                 appearance.copy(messageTextSize = textSize)
             }.combine(settings.timeFormat) { appearance, timeFormat ->
                 appearance.copy(timeFormat = timeFormat)
+            }.combine(settings.calendarStyle) { appearance, style ->
+                appearance.copy(calendarStyle = style)
+            }.combine(settings.dateTapSwitchesCalendar) { appearance, tapSwitches ->
+                appearance.copy(dateTapSwitchesCalendar = tapSwitches)
             }.combine(settings.keepProviderMessages) { appearance, keep ->
                 appearance.copy(keepProviderMessages = keep)
             }
@@ -559,6 +572,8 @@ class SettingsViewModel
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
                     timeFormat = appearanceState.timeFormat,
+                    calendarStyle = appearanceState.calendarStyle,
+                    dateTapSwitchesCalendar = appearanceState.dateTapSwitchesCalendar,
                     showBalance = appearanceState.showBalance,
                     deliveryReports = notificationState.deliveryReports,
                     stripAccents = notificationState.stripAccents,
@@ -674,6 +689,14 @@ class SettingsViewModel
         fun setMessageTextSize(value: MessageTextSize) = launchIo { settings.setMessageTextSize(value) }
 
         fun setTimeFormat(value: TimeFormat) = launchIo { settings.setTimeFormat(value) }
+
+        fun setCalendarSystem(value: CalendarSystem) = launchIo { settings.setCalendarSystem(value) }
+
+        fun setDateTapSwitchesCalendar(value: Boolean) = launchIo { settings.setDateTapSwitchesCalendar(value) }
+
+        fun setShamsiMonthNames(value: ShamsiMonthNames) = launchIo { settings.setShamsiMonthNames(value) }
+
+        fun setShamsiDigits(value: ShamsiDigits) = launchIo { settings.setShamsiDigits(value) }
 
         // endregion
 

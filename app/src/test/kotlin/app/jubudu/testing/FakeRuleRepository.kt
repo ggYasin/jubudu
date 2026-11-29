@@ -52,5 +52,5 @@ class FakeRuleRepository(
 
     override suspend fun exportUserRules(): String = "{\"version\":\"1.0\",\"rules\":[]}"
 
-    override suspend fun importRules(json: String) = Unit
+    override suspend fun importRules(json: String): List<String> = emptyList()
 }

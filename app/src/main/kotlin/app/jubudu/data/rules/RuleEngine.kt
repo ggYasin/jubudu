@@ -24,6 +24,9 @@ import java.util.concurrent.ConcurrentHashMap
  * - `body_pattern` regex matches the body,
  * - every `body_must_contain` term occurs in the body (case-insensitive),
  * - no `body_must_not_contain` term occurs in the body (case-insensitive),
+ * - no `body_must_not_match` regex is found in the body and no
+ *   `sender_must_not_match` regex is found in the sender (all compiled through
+ *   the same normalising pattern cache; the per-message budget covers them),
  * - no guard named in `guards_none` matches the body ([RuleGuards]): a rule
  *   can veto itself declaratively against the shared negative-knowledge
  *   library instead of restating the patterns. A rule referencing an unknown
@@ -145,6 +148,11 @@ class RuleEngine(
         val senderRegex = match.senderPattern?.let { compiled(it, rule.id) ?: return null }
         if (senderRegex != null && !senderRegex.containsMatchIn(sender)) return null
 
+        // Negative regexes: compiled first so an invalid one skips the rule
+        // whatever the other fields say (same policy as the positive fields).
+        val senderNegatives = match.senderMustNotMatch.map { compiled(it, rule.id) ?: return null }
+        val bodyNegatives = match.bodyMustNotMatch.map { compiled(it, rule.id) ?: return null }
+
         var bodyMatch: MatchResult? = null
         if (match.bodyPattern != null) {
             val bodyRegex = compiled(match.bodyPattern, rule.id) ?: return null
@@ -153,6 +161,8 @@ class RuleEngine(
 
         if (match.bodyMustContain.any { !body.contains(PersianText.normalizeText(it), ignoreCase = true) }) return null
         if (match.bodyMustNotContain.any { body.contains(PersianText.normalizeText(it), ignoreCase = true) }) return null
+        if (senderNegatives.any { it.containsMatchIn(sender) }) return null
+        if (bodyNegatives.any { it.containsMatchIn(body) }) return null
         // Declarative reference into the named-guard library: the rule does
         // not apply when any listed guard matches the body.
         if (match.guardsNone.any { guardMatches(it, body) }) return null

@@ -14,6 +14,9 @@ import app.jubudu.data.rules.RuleMatch
 import app.jubudu.data.rules.RuleSources
 import app.jubudu.data.rules.toDefinition
 import app.jubudu.data.rules.toEntity
+import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.calendar.ShamsiDigits
+import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -33,6 +36,14 @@ import app.jubudu.domain.model.TimeFormat
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.conversation.MessageSelectionAction
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,14 +54,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.junit.After
-import org.junit.Assert.assertThrows
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 class SettingsBackupManagerTest {
     @get:Rule
@@ -174,6 +177,10 @@ class SettingsBackupManagerTest {
         repo.setLogoBackground(LogoBackground.WHITE)
         repo.setMessageTextSize(MessageTextSize.LARGE)
         repo.setTimeFormat(TimeFormat.HOUR_12)
+        repo.setCalendarSystem(CalendarSystem.SHAMSI)
+        repo.setDateTapSwitchesCalendar(false)
+        repo.setShamsiMonthNames(ShamsiMonthNames.PERSIAN)
+        repo.setShamsiDigits(ShamsiDigits.PERSIAN)
         repo.setInboxPillOrder(InboxPill.entries.reversed())
         repo.setInboxHiddenPills(setOf(InboxPill.UNKNOWN, InboxPill.SPAM))
         repo.setInboxUnreadToggle(false)
@@ -207,6 +214,10 @@ class SettingsBackupManagerTest {
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionsEnabled.first()).isFalse()
+        assertThat(repo.calendarSystem.first()).isEqualTo(CalendarSystem.SHAMSI)
+        assertThat(repo.dateTapSwitchesCalendar.first()).isFalse()
+        assertThat(repo.shamsiMonthNames.first()).isEqualTo(ShamsiMonthNames.PERSIAN)
+        assertThat(repo.shamsiDigits.first()).isEqualTo(ShamsiDigits.PERSIAN)
         assertThat(repo.swipeActionStart.first()).isEqualTo(SwipeAction.TOGGLE_READ)
         assertThat(repo.swipeActionEnd.first()).isEqualTo(SwipeAction.NONE)
         assertThat(repo.swipeDeadZone.first())

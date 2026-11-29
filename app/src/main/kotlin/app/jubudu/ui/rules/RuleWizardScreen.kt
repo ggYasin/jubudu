@@ -63,6 +63,7 @@ import app.jubudu.domain.rules.RuleSuggester
 import app.jubudu.domain.rules.SenderRule
 import app.jubudu.domain.rules.SuggestedToken
 import app.jubudu.domain.rules.TokenKind
+import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.displayName
 import app.jubudu.ui.components.extractKeyLabel
 
@@ -455,6 +456,25 @@ private fun ConditionsStep(
             isError = state.validationError == WizardValidationError.MUST_NOT_CONTAIN_PRESENT,
             singleLine = true,
         )
+        val negativeError =
+            state.validationError in
+                setOf(
+                    WizardValidationError.INVALID_NEGATIVE_PATTERN,
+                    WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS,
+                    WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE,
+                )
+        RegexTextField(
+            value = state.bodyMustNotMatch,
+            onValueChange = viewModel::onBodyMustNotMatchChange,
+            label = stringResource(R.string.rule_wizard_body_must_not_match),
+            isError = negativeError && state.validationNegativeField == NegativeField.BODY,
+        )
+        RegexTextField(
+            value = state.senderMustNotMatch,
+            onValueChange = viewModel::onSenderMustNotMatchChange,
+            label = stringResource(R.string.rule_wizard_sender_must_not_match),
+            isError = negativeError && state.validationNegativeField == NegativeField.SENDER,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -560,12 +580,10 @@ private fun TestStep(
             Text(stringResource(R.string.rule_wizard_advanced))
         }
         if (advancedOpen) {
-            OutlinedTextField(
+            RegexTextField(
                 value = state.effectiveBodyPattern,
                 onValueChange = viewModel::onPatternOverrideChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.rule_wizard_body_pattern)) },
-                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                label = stringResource(R.string.rule_wizard_body_pattern),
                 isError = patternError,
                 minLines = 2,
             )
@@ -577,6 +595,29 @@ private fun TestStep(
         }
         StepError(state, WizardField.PATTERN)
     }
+}
+
+/**
+ * Regex entry: monospace, left-to-right text ([MessageTextDirection.patternStyle]), so a pattern mixing
+ * Persian letters and ASCII symbols reads in the order it is written.
+ */
+@Composable
+private fun RegexTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    isError: Boolean,
+    minLines: Int = 1,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        textStyle = MaterialTheme.typography.bodySmall.merge(MessageTextDirection.patternStyle),
+        isError = isError,
+        minLines = minLines,
+    )
 }
 
 /** Step 6: name + priority (defaults into the user band) + validation errors. */
@@ -805,6 +846,18 @@ private fun validationErrorText(
 
         WizardValidationError.MUST_NOT_CONTAIN_PRESENT -> {
             stringResource(R.string.rule_error_must_not_present, quoted)
+        }
+
+        WizardValidationError.INVALID_NEGATIVE_PATTERN -> {
+            stringResource(R.string.rule_error_negative_invalid, quoted)
+        }
+
+        WizardValidationError.TOO_MANY_NEGATIVE_PATTERNS -> {
+            stringResource(R.string.rule_error_negative_too_many, quoted)
+        }
+
+        WizardValidationError.NEGATIVE_PATTERN_MATCHES_SAMPLE -> {
+            stringResource(R.string.rule_error_negative_matches_sample, quoted)
         }
 
         WizardValidationError.NO_SOURCE_MATCH -> {

@@ -107,6 +107,7 @@ import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.mms.DataSimHint
 import app.jubudu.mms.SendFailureReason
@@ -114,8 +115,11 @@ import app.jubudu.notification.OtpClipboard
 import app.jubudu.sms.SimInfo
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.HighlightTiming
+import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
+import app.jubudu.ui.common.calendarSwitchAction
+import app.jubudu.ui.common.calendarSwitchTap
 import app.jubudu.ui.common.rememberDisplayLocale
 import app.jubudu.ui.common.rememberIs24Hour
 import app.jubudu.ui.common.rememberRelativeTimeStrings
@@ -167,6 +171,7 @@ fun ConversationScreen(
     val mmsAvailable by viewModel.mmsAvailableState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val dateTapEnabled by viewModel.dateTapEnabled.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -272,6 +277,22 @@ fun ConversationScreen(
         }
     }
 
+    // Calendar switch (F13): a tap on a message time flips the whole app, so say so, with Undo.
+    val datesShamsiMessage = stringResource(R.string.calendar_switched_shamsi)
+    val datesGregorianMessage = stringResource(R.string.calendar_switched_gregorian)
+    val calendarUndoLabel = stringResource(R.string.undo_action)
+    LaunchedEffect(Unit) {
+        viewModel.calendarSwitched.collect { system ->
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = if (system == CalendarSystem.SHAMSI) datesShamsiMessage else datesGregorianMessage,
+                    actionLabel = calendarUndoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoCalendarSwitch()
+        }
+    }
+
     var changeCategoryOpen by remember { mutableStateOf(false) }
     if (changeCategoryOpen && state.address.isNotBlank()) {
         SenderRuleDialog(
@@ -363,7 +384,7 @@ fun ConversationScreen(
             val result =
                 snackbarHostState.showSnackbar(
                     message = message,
-                    actionLabel = undoLabel,
+                    actionLabel = calendarUndoLabel,
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.undo()
@@ -778,6 +799,8 @@ fun ConversationScreen(
                         onLongClick = { viewModel.longPressMessage(item.id, selectableText) },
                         onCopyOtp = copyOtp,
                         selectionActive = selection.active,
+                        dateTapEnabled = dateTapEnabled,
+                        onDateTap = viewModel::onDateTapped,
                     )
                 }
             }
@@ -1242,7 +1265,11 @@ private fun MessageBubble(
     attachments: List<AttachmentEntity> = emptyList(),
     onImageTap: (AttachmentEntity) -> Unit = {},
     onLinkClick: (BodyLink) -> Unit = {},
+    dateTapEnabled: Boolean = false,
+    onDateTap: () -> Unit = {},
 ) {
+    // The time label and metadata line flip the calendar on tap (F13); never in selection mode, where taps select.
+    val dateTap = dateTapEnabled && !selectionActive
     // In text-selection mode (issue #103) the screen hands the bubble the
     // field whose selection the bar's Copy reads; its presence IS the mode.
     val textSelecting = textSelectionField != null
@@ -1331,6 +1358,8 @@ private fun MessageBubble(
                             .then(if (showOtpCopy) Modifier.fillMaxWidth() else Modifier)
                             // Comfortable touch target for the tap-to-reveal gesture.
                             .defaultMinSize(minHeight = 48.dp)
+                            // Screen readers reach the calendar switch here, not on the tiny time label.
+                            .calendarSwitchAction(dateTap, onDateTap)
                             // THE gesture separation for issue #103: a bubble
                             // is either clickable OR text-selectable, never
                             // both. In text-selection mode this bubble drops
@@ -1462,6 +1491,7 @@ private fun MessageBubble(
                                 text = item.timeLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = textColor.copy(alpha = 0.7f),
+                                modifier = Modifier.calendarSwitchTap(dateTap, onDateTap, onLongPress = onLongClick),
                             )
                             BubbleSimIcon(
                                 sim = BubbleSimIndicators.forItem(item, activeSims),
@@ -1479,12 +1509,13 @@ private fun MessageBubble(
                             DeliveryStatus.SCHEDULED -> {
                                 val is24Hour = rememberIs24Hour()
                                 val locale = rememberDisplayLocale()
+                                val calendar = LocalCalendarStyle.current
                                 val at = item.message?.scheduledAt ?: item.timestamp
                                 Text(
                                     text =
                                         stringResource(
                                             R.string.conversation_scheduled_for,
-                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale),
+                                            MessageMetadata.timestampLabel(at, is24Hour, locale = locale, calendar = calendar),
                                         ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,
@@ -1562,7 +1593,7 @@ private fun MessageBubble(
             }
             AnimatedVisibility(visible = expanded) {
                 Column(horizontalAlignment = if (item.outgoing) Alignment.End else Alignment.Start) {
-                    MessageMetadataLine(item)
+                    MessageMetadataLine(item, dateTap, onDateTap, onLongClick)
                     if (DetailCardVisibility.shouldShow(item.details, showDetails)) {
                         ParsedDetailCard(details = item.details)
                     }
@@ -1641,11 +1672,19 @@ private fun TextSelectionBody(
  * incoming ones.
  */
 @Composable
-private fun MessageMetadataLine(item: ConversationItem) {
+private fun MessageMetadataLine(
+    item: ConversationItem,
+    dateTap: Boolean,
+    onDateTap: () -> Unit,
+    onLongPress: () -> Unit,
+) {
     val is24Hour = rememberIs24Hour()
     val locale = rememberDisplayLocale()
+    val calendar = LocalCalendarStyle.current
     val timestamp =
-        remember(item.id, locale, is24Hour) { MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale) }
+        remember(item.id, locale, is24Hour, calendar) {
+            MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale, calendar = calendar)
+        }
     val detail =
         if (item.outgoing) {
             stringResource(deliveryStatusLabelRes(item.deliveryStatus))
@@ -1658,7 +1697,7 @@ private fun MessageMetadataLine(item: ConversationItem) {
         text = listOfNotNull(timestamp, detail, item.simLabel).joinToString(" · "),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+        modifier = Modifier.calendarSwitchTap(dateTap, onDateTap, onLongPress).padding(top = 4.dp, start = 4.dp, end = 4.dp),
     )
 }
 
