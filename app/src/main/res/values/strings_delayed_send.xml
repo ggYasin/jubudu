@@ -9,6 +9,4 @@
     <string name="delayed_send_bar_cancel_description">Cancel sending this message and edit it</string>
     <string name="delayed_send_bar_now_description">Send this message now</string>
     <string name="delayed_send_bar_sending">Sending\u2026</string>
-    <string name="send_failure_app_stopped">Not sent: the phone was off or the app was stopped before the message went out.</string>
-    <string name="conversation_not_sent_app_stopped">Not sent · phone was off</string>
 </resources>
