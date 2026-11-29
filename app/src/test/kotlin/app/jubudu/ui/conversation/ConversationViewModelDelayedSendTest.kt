@@ -355,6 +355,95 @@ class ConversationViewModelDelayedSendTest {
             assertThat(dao.getById(pending.messageId)?.deliveryStatus).isEqualTo(DeliveryStatus.SENDING)
         }
 
+    // --- F20: the pending bubble, Send now, queue order, recovery -----------
+
+    @Test
+    fun `a fresh delayed send reads as a pending bubble and a planned schedule does not`() =
+        runBlocking<Unit> {
+            settings.delayedSendEnabled.value = true
+            val vm = viewModel()
+            awaitLoaded(vm)
+            vm.send("pending one")
+            awaitUntil { dao.scheduledMessages().size == 1 }
+            val row = dao.scheduledMessages().single()
+            assertThat(PendingSend.isPending(row, System.currentTimeMillis())).isTrue()
+            val planned = row.copy(scheduledAt = System.currentTimeMillis() + 3_600_000L)
+            assertThat(PendingSend.isPending(planned, System.currentTimeMillis())).isFalse()
+        }
+
+    @Test
+    fun `Send now sends at once, exactly once, even when the alarm then fires`() =
+        runBlocking<Unit> {
+            settings.delayedSendEnabled.value = true
+            val vm = viewModel()
+            awaitLoaded(vm)
+            vm.send("hurry")
+            awaitUntil { events.any { it is SendEvent.Delayed } }
+            val pending = events.filterIsInstance<SendEvent.Delayed>().single()
+
+            vm.sendDelayedNow(pending.messageId)
+
+            awaitUntil { gateway.sends.size == 1 }
+            assertThat(dao.getById(pending.messageId)?.deliveryStatus).isEqualTo(DeliveryStatus.SENDING)
+            // The alarm of the original delay still fires: nothing more goes out.
+            scheduler.fire(pending.messageId)
+            assertThat(gateway.sends).hasSize(1)
+            assertThat(gateway.lastSend?.parts).containsExactly("hurry")
+        }
+
+    @Test
+    fun `several pending messages queue in the order they were sent, even when the delay is shortened between them`() =
+        runBlocking<Unit> {
+            settings.delayedSendEnabled.value = true
+            settings.delayedSendDelay.value = DelayedSendDelay.SECONDS_30
+            val vm = viewModel()
+            awaitLoaded(vm)
+            vm.send("first")
+            awaitUntil { dao.scheduledMessages().size == 1 }
+            settings.delayedSendDelay.value = DelayedSendDelay.SECONDS_3
+            vm.send("second")
+            awaitUntil { dao.scheduledMessages().size == 2 }
+
+            val byFire = dao.scheduledMessages().sortedBy { it.scheduledAt }
+            assertThat(byFire.map { it.body }).containsExactly("first", "second").inOrder()
+            assertThat(byFire[1].scheduledAt!!).isGreaterThan(byFire[0].scheduledAt!!)
+        }
+
+    @Test
+    fun `leaving the screen does not cancel - after process death the scheduler sends the overdue message once`() =
+        runBlocking<Unit> {
+            settings.delayedSendEnabled.value = true
+            val vm = viewModel()
+            awaitLoaded(vm)
+            vm.send("survives")
+            awaitUntil { dao.scheduledMessages().size == 1 }
+            assertThat(gateway.sends).isEmpty()
+
+            // Process death: a brand-new scheduler (nothing in memory) re-arms from Room;
+            // the delay has run out by then, so the message fires right away - after
+            // a reboot too (the chosen behaviour: the user pressed Send, so it is sent).
+            val rebornPrefs = UiPrefs(PreferenceDataStoreFactory.create { File.createTempFile("ui_settings", ".preferences_pb") })
+            val reborn = MessageScheduler(dao, smsSender, ScheduledSendAlarms(context), rebornPrefs, Dispatchers.Unconfined)
+            reborn.rearmAll(nowMs = System.currentTimeMillis() + 60_000L)
+
+            assertThat(gateway.sends).hasSize(1)
+            assertThat(gateway.lastSend?.parts).containsExactly("survives")
+            assertThat(dao.scheduledMessages()).isEmpty()
+        }
+
+    @Test
+    fun `a message the scheduler sends at its planned time has no delay`() =
+        runBlocking<Unit> {
+            settings.delayedSendEnabled.value = true
+            val vm = viewModel()
+            awaitLoaded(vm)
+            val id = scheduler.schedule("+15550001234", "planned", null, System.currentTimeMillis() + 3_600_000L)
+
+            scheduler.fire(id)
+
+            assertThat(gateway.sends).hasSize(1)
+        }
+
     // --- inherited from the new-message composer (issue #119) ---------------
 
     @Test
