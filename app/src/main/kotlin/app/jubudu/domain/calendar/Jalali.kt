@@ -22,12 +22,19 @@ data class JalaliDate(
  * Leap years follow the published 33-year-cycle arithmetic rule for the Solar Hijri calendar: year `y` is leap when
  * `(25 * y + 11) mod 33 < 8` (8 leap years in every 33; see e.g. the "Solar Hijri calendar" article, section on the
  * 33-year arithmetic approximation). Day counts are anchored on 1 Farvardin 1403 = 2024-03-20 and extended by 365
- * days per year plus one per leap year. Within Gregorian years 1900-2200 this matches the official Nowruz dates.
+ * days per year plus one per leap year. This is the arithmetic 33-year rule: verified equal to the astronomical calendar
+ * for 1300-1468 SH (1925-2090); later years may differ by one day around Nowruz in rare years.
+ *
+ * Conversion is supported for Gregorian 1900-01-01 to 2200-12-31 only; outside it the functions throw
+ * [IllegalArgumentException].
  */
 object Jalali {
     /** Supported range of Jalali years (Gregorian 1900-2200 is 1278-1579). */
     const val MIN_YEAR = 1
     const val MAX_YEAR = 3000
+
+    private val minGregorian = LocalDate.of(1900, 1, 1)
+    private val maxGregorian = LocalDate.of(2200, 12, 31)
 
     private const val ANCHOR_YEAR = 1403
     private val anchorEpochDay = LocalDate.of(2024, 3, 20).toEpochDay()
@@ -59,6 +66,9 @@ object Jalali {
     private fun newYearEpochDay(jy: Int): Long = anchorEpochDay + 365L * (jy - ANCHOR_YEAR) + (leapsBefore(jy) - leapsBefore(ANCHOR_YEAR))
 
     fun fromGregorian(date: LocalDate): JalaliDate {
+        require(!date.isBefore(minGregorian) && !date.isAfter(maxGregorian)) {
+            "Date outside supported range 1900-01-01..2200-12-31: $date"
+        }
         val ed = date.toEpochDay()
         var y = ANCHOR_YEAR + Math.floorDiv(ed - anchorEpochDay, 366L).toInt()
         while (newYearEpochDay(y + 1) <= ed) y++
@@ -76,6 +86,10 @@ object Jalali {
         require(j.isValid) { "Invalid Jalali date: $j" }
         // Months 1-6 have 31 days, so month 7 starts on day offset 186; months 7-11 have 30.
         val before = if (j.month <= 7) (j.month - 1) * 31 else 186 + (j.month - 7) * 30
-        return LocalDate.ofEpochDay(newYearEpochDay(j.year) + before + (j.day - 1))
+        val result = LocalDate.ofEpochDay(newYearEpochDay(j.year) + before + (j.day - 1))
+        require(!result.isBefore(minGregorian) && !result.isAfter(maxGregorian)) {
+            "Jalali date outside supported Gregorian range 1900-2200: $j"
+        }
+        return result
     }
 }

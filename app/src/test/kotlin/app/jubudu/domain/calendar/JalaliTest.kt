@@ -1,6 +1,7 @@
 package app.jubudu.domain.calendar
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.LocalDate
 
@@ -157,7 +158,21 @@ class JalaliTest {
         assertThat(ShamsiText.parseNumeric("1405/08/10")).isEqualTo(j(1405, 8, 10))
         assertThat(ShamsiText.parseNumeric("1405/8/1")).isEqualTo(j(1405, 8, 1))
         assertThat(ShamsiText.parseNumeric("05/08/10")).isEqualTo(j(1405, 8, 10))
-        assertThat(ShamsiText.parseNumeric("99/12/29")).isEqualTo(j(1499, 12, 29))
+        assertThat(ShamsiText.parseNumeric("99/12/29")).isEqualTo(j(1399, 12, 29))
+        assertThat(ShamsiText.parseNumeric("50/01/01")).isEqualTo(j(1450, 1, 1))
+        assertThat(ShamsiText.parseNumeric("51/01/01")).isEqualTo(j(1351, 1, 1))
+        assertThat(ShamsiText.parseNumeric("99/12/29", 1399)).isEqualTo(j(1399, 12, 29))
+        assertThat(ShamsiText.parseNumeric("99/12/29", 1405)).isEqualTo(j(1399, 12, 29))
+        assertThat(ShamsiText.parseNumeric("05/08/10", 1405)).isEqualTo(j(1405, 8, 10))
+        assertThat(ShamsiText.parseNumeric("01/01/01", 1399)).isEqualTo(j(1401, 1, 1))
+        assertThat(ShamsiText.parseNumeric("1405/08/10", 1399)).isEqualTo(j(1405, 8, 10))
+        assertThat(ShamsiText.parseNumeric("\u200F۱۴۰۵/۰۸/۱۰\u200E")).isEqualTo(j(1405, 8, 10))
+        assertThat(ShamsiText.parseNumeric("\u2066 1405/08/10 \u2069")).isEqualTo(j(1405, 8, 10))
+        assertThat(ShamsiText.parseNumeric("2024/03/20")).isNull()
+        assertThat(ShamsiText.parseNumeric("20/03/2024")).isNull()
+        assertThat(ShamsiText.parseNumeric("1299/01/01")).isNull()
+        assertThat(ShamsiText.parseNumeric("1500/01/01")).isNull()
+        assertThat(ShamsiText.parseNumeric("1405/008/10")).isNull()
         assertThat(ShamsiText.parseNumeric("10/08/1405")).isEqualTo(j(1405, 8, 10))
         assertThat(ShamsiText.parseNumeric("1405-08-10")).isEqualTo(j(1405, 8, 10))
         assertThat(ShamsiText.parseNumeric("1405.08.10")).isEqualTo(j(1405, 8, 10))
@@ -172,8 +187,19 @@ class JalaliTest {
         assertThat(ShamsiText.parseNumeric("abcd/08/10")).isNull()
         assertThat(ShamsiText.parseNumeric("")).isNull()
         assertThat(ShamsiText.parseNumeric("1405//10")).isNull()
-        assertThat(ShamsiText.parseNumeric("2024/03/20/")).isNull()
+        assertThat(ShamsiText.parseNumeric("1405/03/20/")).isNull()
         assertThat(ShamsiText.parseNumeric("1/2/3")).isNull()
         assertThat(ShamsiText.parseNumeric("12345/08/10")).isNull()
+    }
+
+    @Test
+    fun outOfRangeAndBadMonth() {
+        assertThrows(IllegalArgumentException::class.java) { Jalali.fromGregorian(g(1899, 12, 31)) }
+        assertThrows(IllegalArgumentException::class.java) { Jalali.fromGregorian(g(2201, 1, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { Jalali.fromGregorian(g(-999999, 1, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { Jalali.toGregorian(j(1200, 1, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { Jalali.toGregorian(j(1404, 13, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { ShamsiText.monthName(0) }
+        assertThrows(IllegalArgumentException::class.java) { ShamsiText.monthName(13) }
     }
 }

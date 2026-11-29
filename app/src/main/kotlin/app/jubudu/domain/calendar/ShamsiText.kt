@@ -25,7 +25,10 @@ object ShamsiText {
     fun monthName(
         month: Int,
         persian: Boolean = true,
-    ): String = (if (persian) persianMonthNames else latinMonthNames)[month - 1]
+    ): String {
+        require(month in 1..12) { "Jalali month must be 1..12, was $month" }
+        return (if (persian) persianMonthNames else latinMonthNames)[month - 1]
+    }
 
     /** Replaces ASCII digits with Persian ones. */
     fun toPersianDigits(text: String): String =
@@ -90,42 +93,75 @@ object ShamsiText {
         o: ShamsiFormatOptions = ShamsiFormatOptions(),
     ) = numeric(Jalali.fromGregorian(d), o)
 
+    /** The caller chooses the time zone (converts to a local date-time) before calling; only the date part is used. */
     fun dayMonth(
         d: LocalDateTime,
         o: ShamsiFormatOptions = ShamsiFormatOptions(),
     ) = dayMonth(d.toLocalDate(), o)
 
+    /** See [dayMonth] for LocalDateTime: the caller picks the time zone first. */
     fun dayMonthYear(
         d: LocalDateTime,
         o: ShamsiFormatOptions = ShamsiFormatOptions(),
     ) = dayMonthYear(d.toLocalDate(), o)
 
+    /** See [dayMonth] for LocalDateTime: the caller picks the time zone first. */
     fun numeric(
         d: LocalDateTime,
         o: ShamsiFormatOptions = ShamsiFormatOptions(),
     ) = numeric(d.toLocalDate(), o)
 
+    private val directionMarks: Set<Char> =
+        setOf('\u200E', '\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
+
+    /** Two-digit year without a reference: 00-50 -> 14yy, 51-99 -> 13yy. */
+    fun parseNumeric(text: String): JalaliDate? = parse(text, null)
+
+    /**
+     * Like [parseNumeric] but a two-digit year is resolved to the year ending in those digits that is nearest to
+     * [referenceYear] (the Jalali year of the message's own date), always within 50 years of it.
+     */
+    fun parseNumeric(
+        text: String,
+        referenceYear: Int,
+    ): JalaliDate? = parse(text, referenceYear)
+
+    private fun twoDigitYear(
+        yy: Int,
+        referenceYear: Int?,
+    ): Int {
+        if (referenceYear == null) return (if (yy <= 50) 1400 else 1300) + yy
+        val base = referenceYear - Math.floorMod(referenceYear, 100) + yy
+        return listOf(base - 100, base, base + 100).minBy { Math.abs(it - referenceYear) }
+    }
+
     /**
      * Parses a numeric Shamsi date with separators `/`, `-` or `.` (ASCII or Persian digits). Three fields required.
+     * Direction marks and surrounding spaces are ignored; month and day have at most 2 digits.
      *
      * - Year first: `1405/08/10`, `1405/8/1`, and two-digit year `05/08/10`.
      * - Day first when the LAST field has four digits: `10/08/1405`.
-     * - Window rule for a two-digit year: it is always read as 14yy (00-99 -> 1400-1499). Persian dates in messages
-     *   are current, so the 1400s window covers today; older years must be written with four digits.
+     * - A four-digit year must be 1300..1499 (so Gregorian-looking dates like 2024/03/20 are rejected).
+     * - A two-digit year: see the overloads (pivot without reference, nearest-to-reference with one).
      *
      * Returns null for malformed input or an impossible date (such as 31 Mehr or 30 Esfand in a non-leap year).
      */
-    fun parseNumeric(text: String): JalaliDate? {
-        val parts = toAsciiDigits(text.trim()).split('/', '-', '.')
+    private fun parse(
+        text: String,
+        referenceYear: Int?,
+    ): JalaliDate? {
+        val cleaned = toAsciiDigits(text.filterNot { it in directionMarks }).trim()
+        val parts = cleaned.split('/', '-', '.')
         if (parts.size != 3 || parts.any { it.isEmpty() || it.length > 4 || !it.all { c -> c in '0'..'9' } }) return null
         val (a, b, c) = parts
         val date =
             when {
-                c.length == 4 && a.length <= 2 -> JalaliDate(c.toInt(), b.toInt(), a.toInt())
-                a.length == 4 && c.length <= 2 -> JalaliDate(a.toInt(), b.toInt(), c.toInt())
-                a.length == 2 && c.length <= 2 -> JalaliDate(1400 + a.toInt(), b.toInt(), c.toInt())
+                c.length == 4 && a.length <= 2 && b.length <= 2 -> JalaliDate(c.toInt(), b.toInt(), a.toInt())
+                a.length == 4 && b.length <= 2 && c.length <= 2 -> JalaliDate(a.toInt(), b.toInt(), c.toInt())
+                a.length == 2 && b.length <= 2 && c.length <= 2 ->
+                    JalaliDate(twoDigitYear(a.toInt(), referenceYear), b.toInt(), c.toInt())
                 else -> return null
             }
-        return date.takeIf { it.isValid }
+        return date.takeIf { it.year in 1300..1499 && it.isValid }
     }
 }
