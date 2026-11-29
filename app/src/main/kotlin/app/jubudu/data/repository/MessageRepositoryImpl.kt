@@ -334,10 +334,17 @@ class MessageRepositoryImpl(
         }
     }
 
-    /** Forwards provider ids to the platform deleter in bounded chunks. */
-    private fun deleteFromProvider(systemIds: List<Long>) {
-        val deleter = systemSmsDeleter ?: return
-        SqliteChunker.chunk(systemIds).forEach { deleter.deleteBySystemIds(it) }
+    /**
+     * Forwards provider ids to the platform deleter in bounded chunks.
+     *
+     * @return how many provider rows were actually removed. With no deleter
+     *   wired (tests) every id counts as removed. A smaller count than
+     *   [systemIds] means the phone's store kept rows (delete guard on, not
+     *   the default app, provider error).
+     */
+    private fun deleteFromProvider(systemIds: List<Long>): Int {
+        val deleter = systemSmsDeleter ?: return systemIds.size
+        return SqliteChunker.chunk(systemIds).sumOf { deleter.deleteBySystemIds(it) }
     }
 
     // region undoable delete / recycle bin
@@ -389,13 +396,16 @@ class MessageRepositoryImpl(
         // launch re-issues a delete for already-gone provider ids - a no-op.
         // The reverse order could resurrect the message in other SMS apps.
         val systemIds = chunks.flatMap { messageDao.pendingSystemIdsFor(it) }
-        deleteFromProvider(systemIds)
+        // Decide from what the provider delete ACTUALLY did, not from a second
+        // read of the guard (the setting could flip between two reads).
+        val removedAll = deleteFromProvider(systemIds) >= systemIds.size
         database.withTransaction {
-            if (toBin && systemSmsDeleter?.keepsProviderMessages == true) {
-                // Delete guard on: the provider copy STAYS, so the row keeps
-                // its claim on that provider id. Releasing it would let a
-                // later import see an unclaimed provider row and re-add the
-                // message next to its binned self.
+            if (toBin && !removedAll) {
+                // The provider copy STAYS (delete guard on, not the default
+                // app, provider error), so the row keeps its claim on that
+                // provider id. Releasing it would let a later import see an
+                // unclaimed provider row and re-add the message next to its
+                // binned self.
                 chunks.forEach { messageDao.clearProviderPending(it) }
             } else if (toBin) {
                 // The provider copy is gone; releasing the row's claim on that
@@ -428,9 +438,12 @@ class MessageRepositoryImpl(
             // still comes back in-app, just without a provider mapping.
             // Exception: with the delete guard on at commit time the provider
             // row was never removed and the bin row kept its systemSmsId -
-            // re-inserting would put a duplicate in the phone's store.
+            // re-inserting would put a duplicate in the phone's store. The
+            // kept copy is checked first: another app may have deleted it.
             val newSystemId =
-                if (row.systemSmsId != null) {
+                if (row.systemSmsId != null &&
+                    systemSmsReinserter?.providerRowExists(row.systemSmsId, row.body, row.timestamp) == true
+                ) {
                     row.systemSmsId
                 } else if (row.isOutgoing) {
                     systemSmsReinserter?.reinsertSent(row.sender, row.body, row.timestamp)

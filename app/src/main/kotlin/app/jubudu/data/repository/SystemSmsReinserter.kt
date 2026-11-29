@@ -19,6 +19,17 @@ interface SystemSmsReinserter {
         read: Boolean,
     ): Long?
 
+    /**
+     * True when the provider still holds row [systemId] with this body and
+     * date (a binned message's kept copy), so a restore must not insert a
+     * second one. Default false: always re-insert.
+     */
+    fun providerRowExists(
+        systemId: Long,
+        body: String,
+        timestampMs: Long,
+    ): Boolean = false
+
     /** Re-inserts an outgoing message into the provider sent box. */
     fun reinsertSent(
         destination: String,

@@ -152,6 +152,7 @@ class DeleteGuardTest {
     fun `guard on - restoring from the bin does not insert a duplicate into the store`() =
         runBlocking<Unit> {
             seed()
+            RecordingSmsProvider.rows[101L] = "body 1" to 1L
             repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
 
             val result = repository.restoreFromBin(listOf(1L))
@@ -161,6 +162,34 @@ class DeleteGuardTest {
             assertThat(result.fullyReinserted).isTrue()
             assertThat(db.messageDao().getById(1L)?.systemSmsId).isEqualTo(101L)
             assertThat(repository.observeInbox(null, false).first().map { it.id }).containsExactly(1L)
+        }
+
+    @Test
+    fun `guard on - restore re-inserts when another app deleted the kept store copy`() =
+        runBlocking<Unit> {
+            seed()
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
+            // The kept provider row is gone (deleted elsewhere): nothing in rows.
+
+            val result = repository.restoreFromBin(listOf(1L))
+
+            assertThat(RecordingSmsProvider.inserts).hasSize(1)
+            assertThat(result.fullyReinserted).isTrue()
+            assertThat(db.messageDao().getById(1L)?.systemSmsId).isEqualTo(900L)
+        }
+
+    @Test
+    fun `guard flipping off between commit and restore does not change a kept claim`() =
+        runBlocking<Unit> {
+            seed()
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
+            keep = false
+            RecordingSmsProvider.rows[101L] = "body 1" to 1L
+
+            repository.restoreFromBin(listOf(1L))
+
+            assertThat(RecordingSmsProvider.inserts).isEmpty()
+            assertThat(db.messageDao().getById(1L)?.systemSmsId).isEqualTo(101L)
         }
 
     @Test

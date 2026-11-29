@@ -12,12 +12,4 @@ package app.jubudu.data.repository
 fun interface SystemSmsDeleter {
     /** @return the number of provider rows actually deleted. */
     fun deleteBySystemIds(systemIds: List<Long>): Int
-
-    /**
-     * True while the delete guard keeps the provider untouched:
-     * [deleteBySystemIds] then does nothing, so a binned row must KEEP its
-     * `systemSmsId` (its provider copy still exists, and the claim is what
-     * stops a later import from re-adding the message).
-     */
-    val keepsProviderMessages: Boolean get() = false
 }

@@ -99,6 +99,34 @@ class TelephonyWriter
                 },
             )?.rowId()
 
+        /**
+         * True when the provider still holds row [systemId] with this body and
+         * date - i.e. the copy a binned message kept (delete guard on) is
+         * still there, so a restore must not insert a duplicate. When the
+         * provider cannot be read the answer is true: a missing provider
+         * copy is recoverable, a duplicate is not.
+         */
+        override fun providerRowExists(
+            systemId: Long,
+            body: String,
+            timestampMs: Long,
+        ): Boolean =
+            try {
+                context.contentResolver
+                    .query(
+                        Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, systemId.toString()),
+                        arrayOf(Telephony.Sms.BODY, Telephony.Sms.DATE),
+                        null,
+                        null,
+                        null,
+                    )?.use { cursor ->
+                        cursor.moveToFirst() && cursor.getString(0) == body && cursor.getLong(1) == timestampMs
+                    } ?: true
+            } catch (e: Exception) {
+                Diag.w(TAG, "provider row check failed", e, flag("denied", e is SecurityException))
+                true
+            }
+
         /** Re-inserts a restored outgoing message into the provider sent box. */
         override fun reinsertSent(
             destination: String,
@@ -177,9 +205,6 @@ class TelephonyWriter
                 },
             )
         }
-
-        override val keepsProviderMessages: Boolean
-            get() = deleteGuard.keepProviderMessages()
 
         /**
          * Deletes provider rows by `_id`, in chunks below SQLite's variable

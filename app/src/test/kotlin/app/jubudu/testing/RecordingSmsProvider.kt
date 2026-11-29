@@ -5,6 +5,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -23,7 +24,12 @@ class RecordingSmsProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor? = null
+    ): Cursor? {
+        val row = rows[uri.lastPathSegment?.toLongOrNull()]
+        return MatrixCursor(arrayOf("body", "date")).apply {
+            if (row != null) addRow(arrayOf(row.first, row.second))
+        }
+    }
 
     override fun getType(uri: Uri): String? = null
 
@@ -61,6 +67,9 @@ class RecordingSmsProvider : ContentProvider() {
 
         /** Row ids [update] reports as existing (returns 1 for them, 0 otherwise). */
         val existingIds = mutableSetOf<Long>()
+
+        /** Rows [query] finds: id to (body, date). */
+        val rows = mutableMapOf<Long, Pair<String, Long>>()
         var nextId = 900L
 
         /** Registers the provider for `content://sms` and makes the app the SMS role holder. */
@@ -69,6 +78,7 @@ class RecordingSmsProvider : ContentProvider() {
             inserts.clear()
             updates.clear()
             existingIds.clear()
+            rows.clear()
             nextId = 900L
             Robolectric.setupContentProvider(RecordingSmsProvider::class.java, "sms")
             val roles = shadowOf(context.getSystemService(RoleManager::class.java))
