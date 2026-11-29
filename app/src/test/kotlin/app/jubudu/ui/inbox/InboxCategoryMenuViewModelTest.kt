@@ -139,15 +139,42 @@ class InboxCategoryMenuViewModelTest {
         }
 
     @Test
-    fun `no unread conversations means no prompt`() =
+    fun `no unread conversations means no prompt but a Nothing-unread event`() =
         runTest(dispatcher) {
             repository.unreadConversations = 0
             val vm = viewModel()
 
-            vm.requestMarkAllRead(InboxPill.OTP)
-            advanceUntilIdle()
-
+            vm.markAllReadEventFlow.test {
+                vm.requestMarkAllRead(InboxPill.OTP)
+                advanceUntilIdle()
+                assertThat(awaitItem()).isEqualTo(MarkAllReadResult(0))
+            }
             assertThat(vm.markAllReadPrompt.value).isNull()
+            assertThat(repository.markCategoryReadCalls).isEmpty()
+        }
+
+    @Test
+    fun `markable count comes from the repository query`() =
+        runTest(dispatcher) {
+            repository.unreadConversations = 4
+            assertThat(viewModel().markableConversations(InboxPill.SPAM)).isEqualTo(4)
+        }
+
+    @Test
+    fun `hiding announces itself and Undo removes the pill from the hidden set again`() =
+        runTest(dispatcher) {
+            val vm = viewModel()
+
+            vm.pillHiddenEventFlow.test {
+                vm.hidePill(InboxPill.OTP)
+                advanceUntilIdle()
+                assertThat(awaitItem()).isEqualTo(PillHiddenEvent(InboxPill.OTP))
+            }
+            assertThat(settings.inboxHiddenPills.first()).containsExactly(InboxPill.OTP)
+
+            vm.unhidePill(InboxPill.OTP)
+            advanceUntilIdle()
+            assertThat(settings.inboxHiddenPills.first()).isEmpty()
         }
 
     @Test

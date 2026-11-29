@@ -497,14 +497,29 @@ class MessageRepositoryImpl(
 
     override suspend fun unreadConversationCount(category: Category?): Int = messageDao.unreadThreadIdsListedUnder(category).size
 
-    override suspend fun markCategoryRead(category: Category?): Int =
-        database.withTransaction {
-            // Selected and written in ONE transaction so a message arriving
-            // in between cannot be marked read without having been counted.
-            val threadIds = messageDao.unreadThreadIdsListedUnder(category)
-            setReadForThreads(threadIds, read = true)
-            threadIds.size
-        }
+    override suspend fun markCategoryRead(category: Category?): Int {
+        // ONE transaction for the selection and the local UPDATEs only (a
+        // message arriving in between cannot be marked read without having
+        // been counted). Nothing slow runs inside it: the phone's SMS store
+        // and the notification manager are touched AFTER the commit, like
+        // every other write here, so thousands of IPC calls never hold the
+        // database writer (incoming SMS ingest needs it) and a crash in
+        // between leaves the provider unread, never read-ahead of Room.
+        val (threadIds, changed) =
+            database.withTransaction {
+                val ids = messageDao.unreadThreadIdsListedUnder(category)
+                val unreadIds = SqliteChunker.chunk(ids).flatMap { messageDao.unreadLiveMessageIdsInThreads(it) }
+                val systemIds = SqliteChunker.chunk(unreadIds).flatMap { messageDao.systemSmsIdsFor(it) }
+                SqliteChunker.chunk(unreadIds).forEach { messageDao.setReadForIds(it, true) }
+                ids to (unreadIds to systemIds)
+            }
+        val (unreadIds, systemIds) = changed
+        // Only the messages that WERE unread are written to the provider.
+        syncReadToProvider(systemIds, read = true)
+        readNotificationCanceler?.cancelFor(unreadIds)
+        cancelFullyReadThreadNotifications(threadIds)
+        return threadIds.size
+    }
 
     /**
      * Cancels the notifications belonging to messages that just became read:

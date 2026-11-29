@@ -43,6 +43,7 @@ import app.jubudu.work.RecategorizeWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -64,6 +65,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -204,7 +206,12 @@ data class MarkAllReadPrompt(
     val conversations: Int,
 )
 
-/** One-shot outcome of a pill's "Mark all as read": how many conversations were marked. */
+/** A pill was just hidden from the chip row; the snackbar offers Undo. */
+data class PillHiddenEvent(
+    val pill: InboxPill,
+)
+
+/** One-shot outcome of a pill's "Mark all as read": how many conversations were marked (0 = nothing unread). */
 data class MarkAllReadResult(
     val conversations: Int,
 )
@@ -260,6 +267,10 @@ class InboxViewModel
         /** One-shot "Marked N conversations as read" snackbar requests. */
         private val markAllReadEvents = Channel<MarkAllReadResult>(Channel.BUFFERED)
         val markAllReadEventFlow: Flow<MarkAllReadResult> = markAllReadEvents.receiveAsFlow()
+
+        /** One-shot "Category hidden" snackbar requests (with Undo). */
+        private val pillHiddenEvents = Channel<PillHiddenEvent>(Channel.BUFFERED)
+        val pillHiddenEventFlow: Flow<PillHiddenEvent> = pillHiddenEvents.receiveAsFlow()
 
         private val markAllReadPromptState = MutableStateFlow<MarkAllReadPrompt?>(null)
 
@@ -484,9 +495,22 @@ class InboxViewModel
         fun requestMarkAllRead(pill: InboxPill) {
             viewModelScope.launch(ioDispatcher) {
                 val count = messageRepository.unreadConversationCount(pill.category)
-                if (count > 0) markAllReadPromptState.value = MarkAllReadPrompt(pill, count)
+                if (count > 0) {
+                    markAllReadPromptState.value = MarkAllReadPrompt(pill, count)
+                } else {
+                    // Never a silent no-op: a count of 0 is announced ("Nothing unread").
+                    markAllReadEvents.send(MarkAllReadResult(0))
+                }
             }
         }
+
+        /**
+         * How many conversations "Mark all as read" would change for [pill]:
+         * the SAME query the action runs (not the badge, which counts only
+         * conversations whose newest message is unread). Evaluated when the
+         * chip's menu opens to enable or disable the entry.
+         */
+        suspend fun markableConversations(pill: InboxPill): Int = messageRepository.unreadConversationCount(pill.category)
 
         fun dismissMarkAllRead() {
             markAllReadPromptState.value = null
@@ -497,7 +521,9 @@ class InboxViewModel
             val prompt = markAllReadPromptState.value ?: return
             markAllReadPromptState.value = null
             viewModelScope.launch(ioDispatcher) {
-                val marked = messageRepository.markCategoryRead(prompt.pill.category)
+                // Not cancellable halfway: the Room update and the provider /
+                // notification follow-up are one logical operation.
+                val marked = withContext(NonCancellable) { messageRepository.markCategoryRead(prompt.pill.category) }
                 markAllReadEvents.send(MarkAllReadResult(marked))
             }
         }
@@ -506,6 +532,14 @@ class InboxViewModel
         fun hidePill(pill: InboxPill) {
             viewModelScope.launch(ioDispatcher) {
                 settings.setInboxHiddenPills(settings.inboxHiddenPills.first() + pill)
+                pillHiddenEvents.send(PillHiddenEvent(pill))
+            }
+        }
+
+        /** Undo of [hidePill]: removes the pill from the hidden set again. */
+        fun unhidePill(pill: InboxPill) {
+            viewModelScope.launch(ioDispatcher) {
+                settings.setInboxHiddenPills(settings.inboxHiddenPills.first() - pill)
             }
         }
 

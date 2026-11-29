@@ -385,6 +385,12 @@ interface MessageDao {
      * representative is not archived and carries the category. The EXISTS
      * also catches a conversation whose newest message is read but an older
      * one is not.
+     *
+     * Uses the canonical RECEIVED-time representative, like the badge
+     * ([observeUnreadCounts]) and select-all, not the sort-by-sent pager's
+     * key: in the rare thread whose two newest messages arrived out of send
+     * order with different categories, the sent-ordered list may show it
+     * under another pill than this query does.
      */
     @Query(
         """
@@ -902,6 +908,16 @@ interface MessageDao {
     /** Unread message ids inside [threadIds] - the messages that may still own notifications. */
     @Query("SELECT id FROM messages WHERE threadId IN (:threadIds) AND isRead = 0 AND deletedAt IS NULL")
     suspend fun unreadMessageIdsInThreads(threadIds: List<Long>): List<Long>
+
+    /**
+     * Unread LIVE, non-archived message ids inside [threadIds]: exactly the
+     * messages a pill's "Mark all as read" changes (see
+     * [unreadThreadIdsListedUnder], whose EXISTS uses the same predicate).
+     */
+    @Query(
+        "SELECT id FROM messages WHERE threadId IN (:threadIds) AND isRead = 0 AND deletedAt IS NULL AND isArchived = 0",
+    )
+    suspend fun unreadLiveMessageIdsInThreads(threadIds: List<Long>): List<Long>
 
     @Query("UPDATE messages SET isArchived = :archived WHERE threadId IN (:threadIds)")
     suspend fun setArchivedForThreads(

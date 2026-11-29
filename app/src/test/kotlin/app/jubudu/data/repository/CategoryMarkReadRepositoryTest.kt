@@ -35,6 +35,15 @@ class CategoryMarkReadRepositoryTest {
     private val canceledMessages = mutableListOf<List<Long>>()
     private val canceledThreads = mutableListOf<List<Long>>()
 
+    /** Unread rows visible from another connection at each side effect: 0 = the Room update had committed. */
+    private val unreadSeenBySideEffects = mutableListOf<Int>()
+
+    private fun unreadRowsNow(): Int =
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM messages WHERE isRead = 0").use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
+
     private object NoopDataStore : DataStore<Preferences> {
         override val data: Flow<Preferences> = flowOf(emptyPreferences())
 
@@ -62,14 +71,19 @@ class CategoryMarkReadRepositoryTest {
                 bundledRuleLoader = BundledRuleLoader(context, db.ruleDao(), json, NoopDataStore),
                 json = json,
                 systemSmsReadWriter =
-                    SystemSmsReadWriter { ids, read -> providerCalls += ids.sorted() to read },
+                    SystemSmsReadWriter { ids, read ->
+                        unreadSeenBySideEffects += unreadRowsNow()
+                        providerCalls += ids.sorted() to read
+                    },
                 readNotificationCanceler =
                     object : ReadNotificationCanceler {
                         override fun cancelFor(messageIds: List<Long>) {
+                            unreadSeenBySideEffects += unreadRowsNow()
                             canceledMessages += messageIds.sorted()
                         }
 
                         override fun cancelThreads(threadIds: List<Long>) {
+                            unreadSeenBySideEffects += unreadRowsNow()
                             canceledThreads += threadIds.sorted()
                         }
                     },
@@ -125,6 +139,7 @@ class CategoryMarkReadRepositoryTest {
             assertThat(repo.markCategoryRead(Category.PROMOTIONAL)).isEqualTo(n.toInt())
 
             assertThat(providerCalls.sumOf { it.first.size }).isEqualTo(n.toInt())
+            assertThat(providerCalls.maxOf { it.first.size }).isAtMost(900)
             assertThat(repo.unreadConversationCount(null)).isEqualTo(0)
         }
 
@@ -135,5 +150,43 @@ class CategoryMarkReadRepositoryTest {
 
             assertThat(repo.markCategoryRead(Category.PERSONAL)).isEqualTo(0)
             assertThat(providerCalls).isEmpty()
+        }
+
+    @Test
+    fun `provider sync and notification cancels happen after the Room commit`() =
+        runBlocking<Unit> {
+            db.messageDao().insert(message(1, 1, Category.PROMOTIONAL))
+            db.messageDao().insert(message(2, 2, Category.PROMOTIONAL))
+
+            repo.markCategoryRead(Category.PROMOTIONAL)
+
+            assertThat(unreadSeenBySideEffects).isNotEmpty()
+            assertThat(unreadSeenBySideEffects.toSet()).containsExactly(0)
+        }
+
+    @Test
+    fun `only messages that were unread are written to the provider`() =
+        runBlocking<Unit> {
+            db.messageDao().insert(message(1, 1, Category.PERSONAL, read = true))
+            db.messageDao().insert(message(2, 1, Category.PERSONAL))
+
+            repo.markCategoryRead(Category.PERSONAL)
+
+            assertThat(providerCalls).containsExactly(listOf(1002L) to true)
+        }
+
+    @Test
+    fun `badge zero but older unread - count is 1 and afterwards nothing is unread`() =
+        runBlocking<Unit> {
+            db.messageDao().insert(message(1, 1, Category.IMPORTANT))
+            db.messageDao().insert(message(2, 1, Category.IMPORTANT, read = true))
+            val badge = repo.observeUnreadCounts().first().sumOf { it.count }
+
+            assertThat(badge).isEqualTo(0)
+            assertThat(repo.unreadConversationCount(Category.IMPORTANT)).isEqualTo(1)
+            repo.markCategoryRead(Category.IMPORTANT)
+
+            assertThat(unreadRowsNow()).isEqualTo(0)
+            assertThat(repo.unreadConversationCount(Category.IMPORTANT)).isEqualTo(0)
         }
 }

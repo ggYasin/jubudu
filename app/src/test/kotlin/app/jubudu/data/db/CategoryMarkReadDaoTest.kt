@@ -117,6 +117,16 @@ class CategoryMarkReadDaoTest {
         }
 
     @Test
+    fun `a mixed thread - old archived unread plus a new live message - is targeted and only live unread ids are returned`() =
+        runBlocking<Unit> {
+            dao.insert(message(1, 1, Category.PERSONAL, archived = true))
+            dao.insert(message(2, 1, Category.PERSONAL))
+
+            assertThat(dao.unreadThreadIdsListedUnder(Category.PERSONAL)).containsExactly(1L)
+            assertThat(dao.unreadLiveMessageIdsInThreads(listOf(1L))).containsExactly(2L)
+        }
+
+    @Test
     fun `marking the selected threads zeroes the pill badge`() =
         runBlocking<Unit> {
             dao.insert(message(1, 1, Category.PROMOTIONAL))

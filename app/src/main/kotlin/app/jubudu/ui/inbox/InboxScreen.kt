@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,12 +76,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -205,13 +209,29 @@ fun InboxScreen(
         viewModel.markAllReadEventFlow.collect { result ->
             snackbarHostState.showSnackbar(
                 message =
-                    resources.getQuantityString(
-                        R.plurals.category_menu_marked_read,
-                        result.conversations,
-                        result.conversations,
-                    ),
+                    if (result.conversations == 0) {
+                        resources.getString(R.string.category_menu_nothing_unread)
+                    } else {
+                        resources.getQuantityString(
+                            R.plurals.category_menu_marked_read,
+                            result.conversations,
+                            result.conversations,
+                        )
+                    },
                 duration = SnackbarDuration.Short,
             )
+        }
+    }
+    val categoryHiddenMessage = stringResource(R.string.category_menu_hidden)
+    LaunchedEffect(Unit) {
+        viewModel.pillHiddenEventFlow.collect { event ->
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = categoryHiddenMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) viewModel.unhidePill(event.pill)
         }
     }
 
@@ -491,6 +511,7 @@ fun InboxScreen(
                                 pills = state.pills,
                                 onSelectPill = viewModel::selectPill,
                                 onMarkAllRead = viewModel::requestMarkAllRead,
+                                markableConversations = viewModel::markableConversations,
                                 onHidePill = viewModel::hidePill,
                             )
                         }
@@ -940,6 +961,7 @@ private fun FilterChipRow(
     pills: InboxPillConfig,
     onSelectPill: (InboxPill) -> Unit,
     onMarkAllRead: (InboxPill) -> Unit,
+    markableConversations: suspend (InboxPill) -> Int,
     onHidePill: (InboxPill) -> Unit,
 ) {
     LazyRow(
@@ -949,15 +971,32 @@ private fun FilterChipRow(
         items(pills.visible, key = { it.name }) { pill ->
             val count = unreadCounts[pill.category] ?: 0
             var menuOpen by remember { mutableStateOf(false) }
-            // Long-press (and TalkBack's long-click action, through the label)
-            // opens the category menu; a plain tap still selects the pill.
-            // FilterChip swallows its own press events, so a transparent
-            // overlay on top of it owns tap AND long-press (one gesture
-            // owner), and the wrapper merges both into ONE accessibility node.
-            Box(Modifier.semantics(mergeDescendants = true) {}) {
+            // Menu entry enablement comes from the SAME query the action runs,
+            // evaluated when the menu opens - not from the badge, which only
+            // counts conversations whose newest message is unread.
+            var markable by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(menuOpen) { if (menuOpen) markable = markableConversations(pill) }
+            // Long-press opens the category menu; a plain tap still selects
+            // the pill. FilterChip swallows its own press events, so a
+            // transparent overlay owns tap AND long-press for pointer input
+            // (sharing the chip's interaction source, no indication of its
+            // own: the chip's rounded ripple shows). For accessibility the
+            // overlay is invisible and unfocusable; the chip itself is the
+            // one node and carries the long-click as a labelled action.
+            val interaction = remember { MutableInteractionSource() }
+            val optionsLabel = stringResource(R.string.category_menu_actions_label)
+            Box {
                 FilterChip(
                     selected = filter.pill == pill,
                     onClick = { onSelectPill(pill) },
+                    interactionSource = interaction,
+                    modifier =
+                        Modifier.semantics {
+                            onLongClick(label = optionsLabel) {
+                                menuOpen = true
+                                true
+                            }
+                        },
                     label = { Text(pill.defaultLabel()) },
                     trailingIcon =
                         if (count > 0) {
@@ -967,16 +1006,21 @@ private fun FilterChipRow(
                         },
                 )
                 Box(
-                    Modifier.matchParentSize().combinedClickable(
-                        onClick = { onSelectPill(pill) },
-                        onLongClick = { menuOpen = true },
-                        onLongClickLabel = stringResource(R.string.category_menu_actions_label),
-                    ),
+                    Modifier
+                        .matchParentSize()
+                        .clearAndSetSemantics { }
+                        .focusProperties { canFocus = false }
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = { onSelectPill(pill) },
+                            onLongClick = { menuOpen = true },
+                        ),
                 )
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.category_menu_mark_all_read)) },
-                        enabled = count > 0,
+                        enabled = (markable ?: 0) > 0,
                         leadingIcon = { Icon(Icons.Outlined.MarkEmailRead, contentDescription = null) },
                         onClick = {
                             menuOpen = false

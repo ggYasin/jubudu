@@ -262,8 +262,10 @@ interface MessageRepository {
 
     /**
      * Marks every unread message of every conversation listed under the
-     * [category] pill (null = whole inbox) as read, in one transaction, via
-     * [setReadForThreads] (provider read flags and notifications included).
+     * [category] pill (null = whole inbox) as read. Selection and the Room
+     * update share one transaction; the phone's SMS store (only the messages
+     * that were unread) and the notifications follow AFTER the commit.
+     * Archived and binned messages are left as they are.
      *
      * @return the number of conversations marked.
      */
