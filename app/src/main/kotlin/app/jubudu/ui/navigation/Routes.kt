@@ -54,6 +54,7 @@ object Routes {
     const val PERMISSIONS_INFO = "settings/permissions"
     const val DIAGNOSTICS = "settings/diagnostics"
     const val RULES = "rules"
+    const val SPAM_CHOICES = "rules/spam-choices"
 
     const val CONVERSATION = "conversation/{threadId}?messageId={messageId}"
 

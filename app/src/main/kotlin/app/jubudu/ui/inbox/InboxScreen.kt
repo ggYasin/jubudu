@@ -142,6 +142,7 @@ fun InboxScreen(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
+    onOpenSpamChoices: () -> Unit = {},
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -519,6 +520,7 @@ fun InboxScreen(
                                 onMarkAllRead = viewModel::requestMarkAllRead,
                                 markableConversations = viewModel::markableConversations,
                                 onHidePill = viewModel::hidePill,
+                                onOpenSpamChoices = onOpenSpamChoices,
                             )
                         }
                     }
@@ -998,6 +1000,7 @@ private fun FilterChipRow(
     onMarkAllRead: (InboxPill) -> Unit,
     markableConversations: suspend (InboxPill) -> Int,
     onHidePill: (InboxPill) -> Unit,
+    onOpenSpamChoices: () -> Unit,
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -1062,6 +1065,16 @@ private fun FilterChipRow(
                             onMarkAllRead(pill)
                         },
                     )
+                    if (pill.category == Category.SPAM) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.verdict_open_inventory)) },
+                            leadingIcon = { Icon(Icons.Outlined.Report, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onOpenSpamChoices()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.category_menu_hide)) },
                         leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
