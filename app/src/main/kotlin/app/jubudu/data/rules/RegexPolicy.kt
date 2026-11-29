@@ -124,7 +124,11 @@ object RegexPolicy {
                 }
 
                 classDepth > 0 -> {
-                    if (c == '[') classDepth++ else if (c == ']') classDepth--
+                    if (c == '[') {
+                        classDepth++
+                    } else if (c == ']') {
+                        classDepth--
+                    }
                 }
 
                 c == '[' -> {
