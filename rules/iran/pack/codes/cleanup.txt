@@ -6,7 +6,7 @@
 # classes; never \d \w \b \s; no inline flags; no unbounded lookbehind).
 re:@[^ \t\n]+[ \t\n]+#
 <#>
-re:https?://[^ \t\n]+
-re:www\.[^ \t\n]+
-re:(?<![A-Za-z])G-(?=[0-9])
+re:[Hh][Tt][Tt][Pp][Ss]?://[^ \t\n]+
+re:[Ww][Ww][Ww]\.[^ \t\n]+
+re:(?<![A-Za-z])[Gg]-(?=[0-9])
 re:[ \t\n][A-Za-z0-9+/]{11}[ \t\n]*$

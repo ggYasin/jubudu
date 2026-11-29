@@ -2,7 +2,7 @@
  "id": "ir",
  "version": "2.2.0",
  "format": 2,
- "fingerprint": "15837e22cd51f2e4470653df4344e5fd2a25e4fc7717de7b2f450cff3fdf0f50",
+ "fingerprint": "d0eed4a6a8fa01ed139986327deb270e6f3fd7ba03b249a0bcd77fab6de43c35",
  "families": [
   {
    "file": "codes/cleanup.txt",
@@ -25,24 +25,24 @@
      "literal": "<#>"
     },
     {
-     "id": "cleanup:af443808",
-     "text": "re:https?://[^ \\t\\n]+",
+     "id": "cleanup:387f201d",
+     "text": "re:[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\n]+",
      "section": {},
-     "regex": "https?://[^ \\t\\n]+",
+     "regex": "[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\n]+",
      "literal": ""
     },
     {
-     "id": "cleanup:1adc0bc4",
-     "text": "re:www\\.[^ \\t\\n]+",
+     "id": "cleanup:60f17aa5",
+     "text": "re:[Ww][Ww][Ww]\\.[^ \\t\\n]+",
      "section": {},
-     "regex": "www\\.[^ \\t\\n]+",
+     "regex": "[Ww][Ww][Ww]\\.[^ \\t\\n]+",
      "literal": ""
     },
     {
-     "id": "cleanup:6fa435e6",
-     "text": "re:(?<![A-Za-z])G-(?=[0-9])",
+     "id": "cleanup:93bc690e",
+     "text": "re:(?<![A-Za-z])[Gg]-(?=[0-9])",
      "section": {},
-     "regex": "(?<![A-Za-z])G-(?=[0-9])",
+     "regex": "(?<![A-Za-z])[Gg]-(?=[0-9])",
      "literal": ""
     },
     {
