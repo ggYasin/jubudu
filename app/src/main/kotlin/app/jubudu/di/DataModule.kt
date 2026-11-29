@@ -46,13 +46,13 @@ import app.jubudu.notification.NotificationDismisser
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
 import app.jubudu.sms.ProviderSentTimeSource
+import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.ProviderSimSource
 import app.jubudu.sms.SenderRegion
 import app.jubudu.sms.SystemProviderSentTimeSource
 import app.jubudu.sms.SystemProviderSimSource
 import app.jubudu.sms.SystemProviderThreadSource
 import app.jubudu.sms.SystemSentSmsSource
-import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.work.BackupDocumentStore
 import app.jubudu.work.SafBackupDocumentStore
