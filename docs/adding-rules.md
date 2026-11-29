@@ -161,10 +161,15 @@ The app ships one merged file. After editing anything under `rules/`:
 
 ```bash
 python3 scripts/audit_rule_coverage.py corpus.jsonl   # validates ids/patterns
+python3 scripts/build_default_rules.py                # rebuilds the asset
+python3 scripts/build_default_rules.py --check        # exit 1 if the asset is stale
 ```
 
 `app/src/main/assets/default_rules.json` must be the union of `rules/**` - a unit
-test enforces this, so commit both your rule file and the regenerated asset.
+test enforces this, so commit both your rule file and the regenerated asset. Never
+edit the asset by hand. The script (standard library only) keeps the legacy order
+frozen in `scripts/default_rules_order.txt`; new rules are appended after it
+sorted by priority; touch that file only when a rule is renamed or removed (the script warns about stale ids).
 
 ## 8. Open the PR
 

@@ -61,7 +61,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.yield
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.time.Instant
@@ -617,13 +616,10 @@ class MessageRepositoryImpl(
                     body = body,
                     timestamp = timestampMs,
                     systemSmsId = systemSmsId,
-                    category = enriched.result.category,
-                    subCategory = enriched.result.subCategory,
-                    extractedOtp = enriched.otpCode,
-                    extractedDataJson = encodeExtracted(enriched.extracted),
+                    category = Category.PERSONAL, // placeholder: withClassification sets the real classification
                     dateSent = dateSent,
                     providerThreadId = ThreadIdentity.anchorFor(sender, providerThreadId),
-                )
+                ).withClassification(enriched, json)
             // IGNORE (not REPLACE) on the unique systemSmsId index: a
             // concurrent catch-up import may have committed this provider row
             // first. Replacing would delete the import's row (new id, lost
@@ -732,23 +728,20 @@ class MessageRepositoryImpl(
                             recipientCount = recipients.size,
                         )
                     }
-                val updated =
+                val completedRow =
                     row.copy(
                         sender = effectiveSender,
                         normalizedSender = normalized,
                         threadId = threadId,
                         body = body,
                         isRead = if (blocked) true else row.isRead,
-                        category = enriched.result.category,
-                        subCategory = enriched.result.subCategory,
-                        extractedOtp = enriched.otpCode,
-                        extractedDataJson = encodeExtracted(enriched.extracted),
                         isBlockedSender = blocked,
                         deletedAt = if (blocked) row.timestamp else row.deletedAt,
                         mmsStatus = MmsStatus.DOWNLOADED,
                         mmsRecipients = encodeRecipients(recipients),
                         attachmentKinds = attachmentKinds(attachments),
                     )
+                val updated = completedRow.withClassification(enriched, json)
                 messageDao.update(updated)
                 if (attachments.isNotEmpty()) {
                     attachmentDao.insertAll(
@@ -825,10 +818,7 @@ class MessageRepositoryImpl(
                         // timestamp only means something on a received row.
                         dateSent = if (isOutgoing) null else dateSentMs,
                         isRead = if (blocked || isOutgoing) true else isRead,
-                        category = enriched?.result?.category ?: Category.PERSONAL,
-                        subCategory = enriched?.result?.subCategory,
-                        extractedOtp = enriched?.otpCode,
-                        extractedDataJson = enriched?.let { encodeExtracted(it.extracted) },
+                        category = Category.PERSONAL, // placeholder: withClassification sets the real classification
                         isBlockedSender = blocked,
                         deletedAt = if (blocked) timestampMs else null,
                         systemMmsId = systemMmsId,
@@ -849,7 +839,7 @@ class MessageRepositoryImpl(
                         mmsStatus = MmsStatus.DOWNLOADED,
                         mmsRecipients = encodeRecipients(recipients),
                         attachmentKinds = attachmentKinds(attachments),
-                    )
+                    ).withClassification(enriched, json)
                 // IGNORE on conflict: a re-run of the same page hits the
                 // unique systemMmsId index and returns -1, which is the
                 // signal that this message is already stored.
@@ -937,16 +927,13 @@ class MessageRepositoryImpl(
                 // Read: a binned message must never count as unread anywhere.
                 isRead = true,
                 systemSmsId = systemSmsId,
-                category = enriched.result.category,
-                subCategory = enriched.result.subCategory,
-                extractedOtp = enriched.otpCode,
-                extractedDataJson = encodeExtracted(enriched.extracted),
+                category = Category.PERSONAL, // placeholder: withClassification sets the real classification
                 isBlockedSender = blockedSender,
                 deletedAt = timestampMs,
                 providerDeletePending = true,
                 dateSent = dateSent,
                 providerThreadId = ThreadIdentity.anchorFor(sender, providerThreadId),
-            )
+            ).withClassification(enriched, json)
         if (!binned) {
             // Dropped outright - exactly what a committed delete with the
             // bin off does. The provider copy goes too.
@@ -1057,14 +1044,7 @@ class MessageRepositoryImpl(
     ) {
         database.withTransaction {
             for ((message, enriched) in classified) {
-                messageDao.update(
-                    message.copy(
-                        category = enriched.result.category,
-                        subCategory = enriched.result.subCategory,
-                        extractedOtp = enriched.otpCode,
-                        extractedDataJson = encodeExtracted(enriched.extracted),
-                    ),
-                )
+                messageDao.update(message.withClassification(enriched, json))
                 // User-entered data survives: the transaction note is carried
                 // onto the re-derived row, account rows (which hold user-set
                 // card limits) are upserted rather than deleted, and a
@@ -1311,10 +1291,7 @@ class MessageRepositoryImpl(
                                 body = row.body,
                                 timestamp = row.timestampMs,
                                 isRead = if (born) true else row.isRead,
-                                category = enriched.result.category,
-                                subCategory = enriched.result.subCategory,
-                                extractedOtp = enriched.otpCode,
-                                extractedDataJson = encodeExtracted(enriched.extracted),
+                                category = Category.PERSONAL, // placeholder: withClassification sets the real classification
                                 isBlockedSender = senderBlocked,
                                 systemSmsId = row.systemSmsId,
                                 deletedAt = if (born) row.timestampMs else null,
@@ -1322,7 +1299,7 @@ class MessageRepositoryImpl(
                                 subscriptionId = row.subscriptionId,
                                 dateSent = row.dateSentMs,
                                 providerThreadId = anchor,
-                            )
+                            ).withClassification(enriched, json)
                         } else {
                             // Outgoing (sent) message: stored as a read personal
                             // message, right-aligned via the persisted direction.
@@ -2382,13 +2359,6 @@ class MessageRepositoryImpl(
         if (total == null || min == null || total >= min) return reminder
         return reminder.copy(totalDue = null)
     }
-
-    private fun encodeExtracted(extracted: Map<String, String>): String? =
-        if (extracted.isEmpty()) {
-            null
-        } else {
-            json.encodeToString(MapSerializer(String.serializer(), String.serializer()), extracted)
-        }
 
     private fun LocalDate.toEpochMs(): Long = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
