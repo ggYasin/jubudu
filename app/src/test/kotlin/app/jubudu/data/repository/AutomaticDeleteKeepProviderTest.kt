@@ -126,10 +126,11 @@ class AutomaticDeleteKeepProviderTest {
     @Test
     fun `guard off - the retention purge never deletes the phone's copy and leaves a tombstone`() =
         runBlocking<Unit> {
-            keep = false
+            // Binned while the guard was on (the phone's copy stayed), then the guard is turned off:
+            // the automatic purge still leaves the phone's copy alone.
             seed()
             repository.commitStagedDelete(repository.stageDeleteMessages(listOf(1L)), toBin = true)
-            RecordingSmsProvider.deleted.clear()
+            keep = false
 
             val purged = repository.purgeExpiredBin(cutoffMs = Long.MAX_VALUE)
 

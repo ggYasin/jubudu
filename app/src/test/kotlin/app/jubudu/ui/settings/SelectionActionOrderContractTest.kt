@@ -103,8 +103,14 @@ class SelectionActionOrderContractTest {
             .isEqualTo(messagesRows.indexOf(SettingsItem.MESSAGE_SORT_ORDER) + 1)
         // Only the Direct call toggle (what the Call button does) and then
         // the Sort messages again action, which closes the section, follow it.
-        assertThat(messagesRows.takeLast(3))
-            .containsExactly(SettingsItem.SELECTION_ACTION_ORDER, SettingsItem.DIRECT_CALL, SettingsItem.SORT_AGAIN)
+        // (F4 then appended "Keep deleted messages for" at the very end, per the house rule.)
+        assertThat(messagesRows.takeLast(4))
+            .containsExactly(
+                SettingsItem.SELECTION_ACTION_ORDER,
+                SettingsItem.DIRECT_CALL,
+                SettingsItem.SORT_AGAIN,
+                SettingsItem.BIN_RETENTION,
+            )
             .inOrder()
         // Searchability (needs resources) is pinned in SettingsCatalogTest.
         // The row opens the dialog and summarises the inline trio.
