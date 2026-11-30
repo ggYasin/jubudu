@@ -111,7 +111,6 @@ import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
-import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.HighlightSpans
@@ -294,21 +293,7 @@ fun ConversationScreen(
         }
     }
 
-    // Calendar switch (F13): a tap on a message time flips the whole app, so say so, with Undo.
-    val datesShamsiMessage = stringResource(R.string.calendar_switched_shamsi)
-    val datesGregorianMessage = stringResource(R.string.calendar_switched_gregorian)
     val calendarUndoLabel = stringResource(R.string.undo_action)
-    LaunchedEffect(Unit) {
-        viewModel.calendarSwitched.collect { system ->
-            val result =
-                snackbarHostState.showSnackbar(
-                    message = if (system == CalendarSystem.SHAMSI) datesShamsiMessage else datesGregorianMessage,
-                    actionLabel = calendarUndoLabel,
-                    duration = SnackbarDuration.Short,
-                )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoCalendarSwitch()
-        }
-    }
 
     var changeCategoryOpen by remember { mutableStateOf(false) }
     if (changeCategoryOpen && state.address.isNotBlank()) {
@@ -807,7 +792,7 @@ fun ConversationScreen(
                         items.loadState.append.endOfPaginationReached
                     }
                 Column {
-                    if (showSeparator) DateSeparator(item.timestamp)
+                    if (showSeparator) DateSeparator(item.timestamp, dateTapEnabled, viewModel::onDateTapped)
                     if (item.callRows.isNotEmpty()) {
                         MissedCallRows(
                             rows = item.callRows,
@@ -1385,9 +1370,14 @@ private fun ConversationSelectionBar(
 }
 
 @Composable
-private fun DateSeparator(timestamp: Long) {
+private fun DateSeparator(
+    timestamp: Long,
+    dateTap: Boolean,
+    onDateTap: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         Surface(
+            modifier = Modifier.calendarSwitchAction(dateTap, onDateTap),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
@@ -1395,7 +1385,7 @@ private fun DateSeparator(timestamp: Long) {
                 text = RelativeTime.dateLabel(timestamp, rememberRelativeTimeStrings()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.calendarSwitchTap(dateTap, onDateTap).padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
     }

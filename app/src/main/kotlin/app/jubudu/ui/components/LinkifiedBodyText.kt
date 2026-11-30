@@ -4,11 +4,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.text.AnnotatedString
@@ -20,6 +26,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpSize
+import app.jubudu.R
 import app.jubudu.domain.missedcall.MissedCallDisplay
 
 /**
@@ -60,15 +67,23 @@ fun LinkifiedBodyText(
 ) {
     val missedCall = remember(body) { MissedCallDisplay.split(body) }
     if (missedCall != null) {
-        // An operator missed-call notice: the call sentences normally, the advertisement beneath it muted, with no links.
+        // An operator missed-call notice: only the call sentences; the advertisement is hidden behind "Show full message".
+        var showFull by rememberSaveable(body) { mutableStateOf(false) }
         Column(modifier = modifier) {
-            if (missedCallRows != null) missedCallRows() else Text(text = missedCall.useful, style = style, color = color)
+            if (showFull) {
+                Text(text = body, style = style, color = color)
+            } else if (missedCallRows != null) {
+                missedCallRows()
+            } else {
+                Text(text = missedCall.useful, style = style, color = color)
+            }
             if (missedCall.muted.isNotEmpty()) {
-                Text(
-                    text = missedCall.muted,
-                    style = MaterialTheme.typography.bodySmall.merge(MessageTextDirection.style),
-                    color = color.copy(alpha = MUTED_ALPHA),
-                )
+                TextButton(onClick = { showFull = !showFull }) {
+                    Text(
+                        text = stringResource(if (showFull) R.string.missed_call_hide_full else R.string.missed_call_show_full),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
         return
@@ -104,7 +119,6 @@ fun LinkifiedBodyText(
     }
 }
 
-private const val MUTED_ALPHA = 0.55f
 
 /**
  * The inherited input configuration with the minimum touch target removed, so
