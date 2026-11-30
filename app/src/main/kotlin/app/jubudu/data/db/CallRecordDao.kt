@@ -36,7 +36,10 @@ interface CallRecordDao {
     suspend fun senderKeysOfThread(threadId: Long): List<String>
 
     /** A thread other than [excludeThreadId] that already holds messages from [callerKey], or null. */
-    @Query("SELECT threadId FROM messages WHERE normalizedSender = :callerKey AND threadId != :excludeThreadId AND deletedAt IS NULL LIMIT 1")
+    @Query(
+        "SELECT threadId FROM messages WHERE normalizedSender = :callerKey AND threadId != :excludeThreadId " +
+            "AND deletedAt IS NULL LIMIT 1",
+    )
     suspend fun existingThreadFor(
         callerKey: String,
         excludeThreadId: Long,

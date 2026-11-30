@@ -696,7 +696,11 @@ class ConversationViewModel
                         .map { data ->
                             val mapped = data.map { it.toConversationItem(json, timeStrings(), ::simTagFor, sortOrder, ::dataSimHintFor) }
                             val calls = callRows()
-                            if (calls.isEmpty()) mapped else mapped.insertSeparators { before, after -> callItemBetween(calls, before, after) }
+                            if (calls.isEmpty()) {
+                                mapped
+                            } else {
+                                mapped.insertSeparators { before, after -> callItemBetween(calls, before, after) }
+                            }
                         }
                 }.flowOn(ioDispatcher)
                 .cachedIn(viewModelScope)

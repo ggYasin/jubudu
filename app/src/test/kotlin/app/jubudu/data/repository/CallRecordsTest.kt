@@ -25,7 +25,9 @@ class CallRecordsTest {
     private val callerKey = SenderNormalizer.normalize(caller)
 
     private fun notice(vararg calls: Triple<String, String, String>) =
-        calls.joinToString(" ") { (time, n, number) -> "شما در تاریخ 10/08/1405 $time تعداد $n تماس از $number داشته اید." } + "  my.irancell.ir/x"
+        calls.joinToString(" ") { (time, n, number) ->
+            "شما در تاریخ 10/08/1405 $time تعداد $n تماس از $number داشته اید."
+        } + "  my.irancell.ir/x"
 
     @Before
     fun setUp() {

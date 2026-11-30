@@ -17,7 +17,10 @@ class CallRecordsMigrationTest {
     @Test
     fun `migrate 29 to 30 adds the call records table`() {
         helper.createDatabase(TEST_DB, 29).apply {
-            execSQL("INSERT INTO messages (threadId, sender, normalizedSender, body, timestamp, category) VALUES (1, 'TESTSENDER', 'TESTSENDER', 'hello', 1000, 'PERSONAL')")
+            execSQL(
+                "INSERT INTO messages (threadId, sender, normalizedSender, body, timestamp, category) " +
+                    "VALUES (1, 'TESTSENDER', 'TESTSENDER', 'hello', 1000, 'PERSONAL')",
+            )
             close()
         }
         val db = helper.runMigrationsAndValidate(TEST_DB, 30, true)

@@ -17,7 +17,14 @@ internal object CallRecordDeriver {
     ): List<CallRecordEntity> {
         val notice = MissedCallParser.parse(body) ?: return emptyList()
         return notice.calls
-            .map { CallRecordEntity(callerKey = SenderNormalizer.normalize(it.callerNumber), callTime = it.callTimeMillis, count = it.count, sourceMessageId = messageId) }
+            .map {
+                CallRecordEntity(
+                    callerKey = SenderNormalizer.normalize(it.callerNumber),
+                    callTime = it.callTimeMillis,
+                    count = it.count,
+                    sourceMessageId = messageId,
+                )
+            }
             .filterNot { it.callerKey == normalizedSender || PhoneNumberKey.looselySame(it.callerKey, normalizedSender) }
     }
 
