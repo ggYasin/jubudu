@@ -2,6 +2,7 @@ package app.jubudu.domain.categorizer
 
 import app.jubudu.data.rules.RuleDefinition
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.domain.iranrules.CodeFlags
 import app.jubudu.domain.iranrules.CodeKind
 import app.jubudu.domain.iranrules.CodeResult
 import app.jubudu.domain.iranrules.IranCodeSignal
@@ -174,7 +175,7 @@ class MessageCategorizer(
         ignoreSpam: Boolean,
     ): IranStage {
         val rt = iran.runtime
-        val found = rt.extractor?.extract(body, sender) as? CodeResult.Code
+        val found = rt.extractor?.extract(body, sender, CodeFlags(iran.neverRetrieveCodes)) as? CodeResult.Code
         val signal =
             when (found?.kind) {
                 CodeKind.CODE -> IranCodeSignal.CODE

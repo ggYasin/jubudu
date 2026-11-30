@@ -188,6 +188,7 @@ enum class SettingsItem(
     // region Notifications
     DELIVERY_REPORTS(SettingsSection.NOTIFICATIONS, R.string.settings_delivery_reports),
     NOTIFICATION_ACTIONS(SettingsSection.NOTIFICATIONS, R.string.settings_notification_actions),
+    CATEGORY_BEHAVIOUR(SettingsSection.NOTIFICATIONS, R.string.settings_category_behaviour),
     TRANSACTION_NOTIFICATIONS(SettingsSection.NOTIFICATIONS, R.string.settings_transaction_notifications),
 
     // Escape hatch to Android's own notification settings for this app -

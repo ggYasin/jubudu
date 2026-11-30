@@ -691,6 +691,23 @@ fun ConversationScreen(
                                         changeCategoryOpen = true
                                     },
                                 )
+                                val switches by viewModel.conversationSettings.collectAsStateWithLifecycle()
+                                SwitchMenuItem(R.string.conversation_never_spam, switches.neverSpam) {
+                                    menuOpen = false
+                                    viewModel.changeConversationSettings { s -> s.withNeverSpam(!s.neverSpam) }
+                                }
+                                SwitchMenuItem(R.string.conversation_always_spam, switches.alwaysSpam) {
+                                    menuOpen = false
+                                    viewModel.changeConversationSettings { s -> s.withAlwaysSpam(!s.alwaysSpam) }
+                                }
+                                SwitchMenuItem(R.string.conversation_never_code, switches.neverCode) {
+                                    menuOpen = false
+                                    viewModel.changeConversationSettings { s -> s.copy(neverCode = !s.neverCode) }
+                                }
+                                SwitchMenuItem(R.string.conversation_uses_company, switches.usesCompany) {
+                                    menuOpen = false
+                                    viewModel.changeConversationSettings { s -> s.copy(usesCompany = !s.usesCompany) }
+                                }
                             }
                         }
                     },
@@ -1984,4 +2001,18 @@ private fun ParsedDetailCard(details: Map<String, String>) {
             }
         }
     }
+}
+
+/** A checkable overflow entry for a per-conversation switch. */
+@Composable
+private fun SwitchMenuItem(
+    label: Int,
+    checked: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(label)) },
+        leadingIcon = if (checked) ({ Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) }) else null,
+        onClick = onClick,
+    )
 }

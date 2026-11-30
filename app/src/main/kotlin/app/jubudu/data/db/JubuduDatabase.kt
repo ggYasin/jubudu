@@ -33,8 +33,9 @@ import java.time.ZoneId
         AttachmentEntity::class,
         RuleOverlayEntity::class,
         FamilySwitchEntity::class,
+        ConversationSettingsEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -169,6 +170,9 @@ import java.time.ZoneId
         // v26 -> v27: adds the provider_mms_tombstones table (hard-deleted imported MMS, keyed by
         // the MMS provider id, so a restarted MMS import cannot bring them back). Pure addition.
         AutoMigration(from = 26, to = 27),
+        // v27 -> v28: adds the conversation_settings table (per-conversation never-spam / always-spam / never-code / uses-company
+        // switches and the future strictness level, keyed by normalized sender). Pure addition; no conversation has a switch set.
+        AutoMigration(from = 27, to = 28),
     ],
 )
 @TypeConverters(Converters::class)
@@ -196,6 +200,8 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun restoreDao(): RestoreDao
 
     abstract fun iranOverlayDao(): IranOverlayDao
+
+    abstract fun conversationSettingsDao(): ConversationSettingsDao
 
     /**
      * The auto migration creates the empty `messages_fts` virtual table;

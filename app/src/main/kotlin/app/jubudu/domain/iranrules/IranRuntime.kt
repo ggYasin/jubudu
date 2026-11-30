@@ -139,6 +139,8 @@ class IranInput(
     /** True for a live arrival (only earlier evidence counts), false for import and re-sort (whole history). */
     val arrival: Boolean,
     val switches: ConversationSwitches = ConversationSwitches.DEFAULT,
+    /** The conversation is marked "never retrieve codes" (F24): the extractor finds nothing. */
+    val neverRetrieveCodes: Boolean = false,
     /** Called with the analysis of the message once, so the host can record relationship evidence. */
     val onAnalysis: ((IranAnalysis) -> Unit)? = null,
 )

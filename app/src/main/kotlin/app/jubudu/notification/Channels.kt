@@ -34,6 +34,9 @@ object Channels {
      */
     const val UNKNOWN = "unknown_senders"
 
+    /** Messages of a category the owner set to "silent" (F26): a quiet entry in the shade, no sound, no pop-up. */
+    const val QUIET = "quiet_messages"
+
     /**
      * Messages sorted as junk (Category.SPAM). Created BLOCKED
      * (IMPORTANCE_NONE), the [PROMOTIONS] pattern, and for the same reason:
@@ -107,6 +110,11 @@ object Channels {
                     context.getString(R.string.channel_unknown),
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply { description = context.getString(R.string.channel_unknown_desc) },
+                NotificationChannel(
+                    QUIET,
+                    context.getString(R.string.channel_quiet),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply { description = context.getString(R.string.channel_quiet_desc) },
                 // Blocked at creation, like Promotions - see [SPAM].
                 NotificationChannel(
                     SPAM,

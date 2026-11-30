@@ -19,6 +19,9 @@ import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
+import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryNotify
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -168,6 +171,7 @@ class SettingsBackupManagerTest {
         repo.setSignature("Sent from Jubudu")
         repo.setShowRichAvatars(false)
         repo.setNotificationActions(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
+        repo.setCategoryBehaviour(Category.SPAM, CategoryBehaviour(CategoryNotify.ON, markRead = false))
         repo.setSwipeActionsEnabled(false)
         repo.setSwipeActionStart(SwipeAction.TOGGLE_READ)
         repo.setSwipeActionEnd(SwipeAction.NONE)
@@ -234,6 +238,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.conversationShortcuts.first()).isFalse()
         assertThat(repo.financeCurrency.first()).isEqualTo("CLP")
         assertThat(repo.financeDisplayUnit.first()).isEqualTo(IranUnit.RIAL)
+        assertThat(repo.categoryBehaviours.first()[Category.SPAM]).isEqualTo(CategoryBehaviour(CategoryNotify.ON, markRead = false))
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionsEnabled.first()).isFalse()

@@ -35,6 +35,7 @@ import app.jubudu.data.repository.MessageRepository
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.RuleRepository
 import app.jubudu.data.repository.RuleRepositoryImpl
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.BundledRuleScope
@@ -48,12 +49,14 @@ import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.CategoryBehaviours
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.parser.CurrencyContext
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.mms.AttachmentStore
 import app.jubudu.notification.AndroidDeviceState
+import app.jubudu.notification.CategoryBehaviourSource
 import app.jubudu.notification.CodeDeliverySettings
 import app.jubudu.notification.CodeEffects
 import app.jubudu.notification.CodeSettingsSource
@@ -61,6 +64,7 @@ import app.jubudu.notification.ContactStatusChecker
 import app.jubudu.notification.DefaultCodeEffects
 import app.jubudu.notification.DeviceState
 import app.jubudu.notification.MessageNotifier
+import app.jubudu.notification.NeverRetrieveSource
 import app.jubudu.notification.NotificationDismisser
 import app.jubudu.notification.OtpNotifier
 import app.jubudu.notification.ProviderContactStatusChecker
@@ -93,9 +97,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import java.util.Optional
@@ -342,6 +349,7 @@ object DataModule {
         attachmentStore: AttachmentStore,
         transactionParser: TransactionParser,
         iranPack: app.jubudu.data.iranrules.IranPackProvider,
+        iranSettings: app.jubudu.data.iranrules.IranSettingsStore,
     ): MessageRepositoryImpl =
         MessageRepositoryImpl(
             database = database,
@@ -364,7 +372,17 @@ object DataModule {
             blockedSenders = hotGate(appScope, settingsRepository.blockedSenders, emptySet()),
             recycleBinEnabled = hotGate(appScope, settingsRepository.recycleBinEnabled, true),
             attachmentFileCleaner = attachmentStore::deleteFor,
-        )
+            categoryBehaviours = hotGate(appScope, settingsRepository.categoryBehaviours, CategoryBehaviours.DEFAULTS),
+            iranSettingOverrides = { iranSettings.overrides.first() },
+        ).also { impl ->
+            // A change of the pack settings re-decides the messages (full chunked re-sort); the first value is the start state.
+            appScope.launch {
+                iranSettings.overrides
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { runCatching { impl.recategorizeAll() } }
+            }
+        }
 
     @Provides
     @Singleton
@@ -422,6 +440,8 @@ object DataModule {
         iranOverlay: IranOverlayRepository,
         iranPackLoader: dagger.Lazy<IranPackLoader>,
         messageRepository: MessageRepository,
+        impl: MessageRepositoryImpl,
+        iranSettings: app.jubudu.data.iranrules.IranSettingsStore,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -436,6 +456,43 @@ object DataModule {
                     override suspend fun attach(records: List<VerdictRecord>) = messageRepository.attachVerdicts(records)
                 },
             iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
+            iranSettings =
+                object : app.jubudu.data.backup.IranSettingsBackupStore {
+                    override suspend fun export() = iranSettings.overrides.first()
+
+                    override suspend fun restore(values: Map<String, String>) {
+                        values.forEach { (key, value) -> iranSettings.set(key, value) }
+                    }
+                },
+            conversationSettings =
+                object : app.jubudu.data.backup.ConversationSettingsBackupStore {
+                    override suspend fun export() =
+                        impl.conversationSettingsRows().map {
+                            app.jubudu.data.backup.ConversationSettingsRow(
+                                senderKey = it.senderKey,
+                                neverSpam = it.neverSpam,
+                                alwaysSpam = it.alwaysSpam,
+                                neverCode = it.neverCode,
+                                usesCompany = it.usesCompany,
+                                strictness = it.strictness,
+                            )
+                        }
+
+                    override suspend fun restore(rows: List<app.jubudu.data.backup.ConversationSettingsRow>) =
+                        impl.restoreConversationSettings(
+                            rows.map {
+                                app.jubudu.data.db.ConversationSettingsEntity(
+                                    senderKey = it.senderKey,
+                                    neverSpam = it.neverSpam,
+                                    alwaysSpam = it.alwaysSpam && !it.neverSpam,
+                                    neverCode = it.neverCode,
+                                    usesCompany = it.usesCompany,
+                                    strictness = it.strictness,
+                                    updatedAt = System.currentTimeMillis(),
+                                )
+                            },
+                        )
+                },
         )
 
     /**
@@ -461,6 +518,27 @@ object DataModule {
         val gate = hotGate(appScope, combined, CodeDeliverySettings(), CODE_SETTINGS_WAIT_MS)
         return CodeSettingsSource { gate() }
     }
+
+    @Provides
+    @Singleton
+    fun provideCategoryBehaviourSource(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CategoryBehaviourSource {
+        val gate = hotGate(appScope, settingsRepository.categoryBehaviours, CategoryBehaviours.DEFAULTS)
+        return CategoryBehaviourSource { gate() }
+    }
+
+    @Provides
+    @Singleton
+    fun provideNeverRetrieveSource(database: JubuduDatabase): NeverRetrieveSource =
+        NeverRetrieveSource { sender ->
+            val key = SenderNormalizer.normalize(sender)
+            database
+                .conversationSettingsDao()
+                .get(key)
+                ?.neverCode == true
+        }
 
     @Provides
     @Singleton

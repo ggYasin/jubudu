@@ -201,6 +201,15 @@ interface SettingsRepository {
 
     suspend fun setNotificationActions(value: Set<NotificationAction>)
 
+    /** What happens to arriving messages of each category (F26): notification and mark-read; defaults for categories never changed. */
+    val categoryBehaviours: Flow<Map<app.jubudu.domain.model.Category, app.jubudu.domain.model.CategoryBehaviour>>
+        get() = kotlinx.coroutines.flow.flowOf(app.jubudu.domain.model.CategoryBehaviours.DEFAULTS)
+
+    suspend fun setCategoryBehaviour(
+        category: app.jubudu.domain.model.Category,
+        behaviour: app.jubudu.domain.model.CategoryBehaviour,
+    ) {}
+
     // endregion
 
     // region Inbox

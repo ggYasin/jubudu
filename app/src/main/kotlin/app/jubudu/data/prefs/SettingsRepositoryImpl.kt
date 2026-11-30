@@ -14,6 +14,8 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryBehaviours
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.DelayedSendDelay
@@ -225,6 +227,20 @@ class SettingsRepositoryImpl(
                     }.toSet()
             } ?: DEFAULT_NOTIFICATION_ACTIONS
         }
+
+    override val categoryBehaviours: Flow<Map<Category, CategoryBehaviour>> =
+        dataStore.data.map { prefs -> CategoryBehaviours.decode(prefs[KEY_CATEGORY_BEHAVIOURS]) }
+
+    override suspend fun setCategoryBehaviour(
+        category: Category,
+        behaviour: CategoryBehaviour,
+    ) {
+        dataStore.edit { prefs ->
+            val all = CategoryBehaviours.decode(prefs[KEY_CATEGORY_BEHAVIOURS]) + (category to behaviour)
+            val encoded = CategoryBehaviours.encode(all)
+            if (encoded.isEmpty()) prefs.remove(KEY_CATEGORY_BEHAVIOURS) else prefs[KEY_CATEGORY_BEHAVIOURS] = encoded
+        }
+    }
 
     override suspend fun setNotificationActions(value: Set<NotificationAction>) {
         dataStore.edit { prefs ->
@@ -717,6 +733,7 @@ class SettingsRepositoryImpl(
         /** Legacy boolean, read for migration only; see [codeArrivalMode]. */
         val KEY_OTP_AUTO_COPY = booleanPreferencesKey("otp_auto_copy")
         val KEY_CODE_ARRIVAL_MODE = stringPreferencesKey("code_arrival_mode")
+        val KEY_CATEGORY_BEHAVIOURS = stringPreferencesKey("category_behaviours")
         val KEY_NEVER_CODES_FROM_CONTACTS = booleanPreferencesKey("never_codes_from_contacts")
         val KEY_MARK_CODE_MESSAGES_READ = booleanPreferencesKey("mark_code_messages_read")
         val KEY_OTP_AUTO_DELETE = stringPreferencesKey("otp_auto_delete_policy")

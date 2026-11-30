@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_quiet">Quiet messages</string>
+    <string name="channel_quiet_desc">Messages of categories you set to silent: they wait in the notification shade without sound or pop-up.</string>
+    <string name="settings_category_behaviour">Categories: notification and read state</string>
+    <string name="settings_category_behaviour_summary">What happens to new messages of each category</string>
+    <string name="settings_category_behaviour_hint">Tap the notification setting to switch between on, silent and off. Verification codes follow the code settings instead.</string>
+    <string name="settings_category_mark_read">Mark as read</string>
+    <string name="settings_category_notify_on">Notification: on</string>
+    <string name="settings_category_notify_silent">Notification: silent</string>
+    <string name="settings_category_notify_off">Notification: off</string>
+    <string name="settings_category_spam">Spam</string>
+    <string name="settings_category_promotional">Promotions</string>
+    <string name="settings_category_unknown">Unknown senders</string>
+    <string name="settings_category_important">Important</string>
+    <string name="settings_category_personal">Personal</string>
+    <string name="conversation_never_spam">Never spam this conversation</string>
+    <string name="conversation_always_spam">This chat is spam, all of it</string>
+    <string name="conversation_never_code">Never retrieve code from this conversation</string>
+    <string name="conversation_uses_company">I use this company</string>
+</resources>
