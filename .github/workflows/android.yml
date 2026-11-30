@@ -170,6 +170,13 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # A8: an unsigned release must never be produced silently. Forks (no secrets by design) may still build unsigned.
+      - name: Require the release signing secrets
+        if: env.HAS_SIGNING_SECRETS != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: |
+          echo "::error::a release signing secret is missing; refusing to build an unsigned release"
+          exit 1
+
       - name: Decode release keystore
         if: env.HAS_SIGNING_SECRETS == 'true'
         env:
@@ -227,3 +234,32 @@ jobs:
           files: app/build/outputs/apk/release/Jubudu.apk
           body_path: release-notes.md
           generate_release_notes: true
+
+  release-smoke:
+    name: Release APK smoke (emulator)
+    needs: release
+    # Unsigned fork builds cannot be installed meaningfully; same-repo runs and main always run.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: jubudu-release
+          path: release-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and launch the release APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          script: bash scripts/ci/emulator_release_smoke.sh release-apk/Jubudu.apk
