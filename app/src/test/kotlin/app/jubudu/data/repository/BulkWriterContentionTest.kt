@@ -154,7 +154,7 @@ class BulkWriterContentionTest {
             seed(130)
             // The re-sort skips rows whose classification is unchanged, so every row is first moved off its verdict
             // (the re-sort moves it back - one UPDATE per row).
-            db.openHelper.writableDatabase.execSQL("UPDATE messages SET subCategory = 'stale'")
+            db.openHelper.writableDatabase.execSQL("UPDATE messages SET matchedRuleId = 'stale-rule'")
             // Let the seed's own statements drain, then log only the re-sort.
             callbackExecutor.submit {}.get()
             statements.clear()
