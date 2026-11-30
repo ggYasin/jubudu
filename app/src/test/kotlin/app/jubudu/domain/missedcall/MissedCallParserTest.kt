@@ -19,10 +19,10 @@ class MissedCallParserTest {
 
     @Test
     fun singleSentence() {
-        val body = sentence("10/08/1405", "18:57", 1, "+989121230001") + "  " + ad
+        val body = sentence("10/08/1405", "18:57", 1, "+989000000001") + "  " + ad
         val notice = MissedCallParser.parse(body)!!
         assertEquals(1, notice.calls.size)
-        assertEquals("+989121230001", notice.calls[0].callerNumber)
+        assertEquals("+989000000001", notice.calls[0].callerNumber)
         assertEquals(1, notice.calls[0].count)
         val t = Instant.ofEpochMilli(notice.calls[0].callTimeMillis).atZone(IrDate.ZONE)
         assertEquals(2026, t.year)
@@ -36,7 +36,7 @@ class MissedCallParserTest {
     @Test
     fun twoSentencesOutOfOrderWithArabicLetters() {
         val body =
-            (sentence("10/08/1405", "18:58", 2, "+982188880002") + " " + sentence("10/08/1405", "18:57", 1, "+989121230003") + "  " + ad)
+            (sentence("10/08/1405", "18:58", 2, "+982188880002") + " " + sentence("10/08/1405", "18:57", 1, "+989000000003") + "  " + ad)
                 .replace('ی', 'ي')
         val notice = MissedCallParser.parse(body)!!
         assertEquals(listOf(2, 1), notice.calls.map { it.count })
@@ -47,16 +47,16 @@ class MissedCallParserTest {
     @Test
     fun notANoticeOrInvalid() {
         assertNull(MissedCallParser.parse("سلام، فردا میایی؟"))
-        assertNull(MissedCallParser.parse(ad + " " + sentence("10/08/1405", "18:57", 1, "+989121230001")))
-        assertNull(MissedCallParser.parse(sentence("10/13/1405", "18:57", 1, "+989121230001")))
-        assertNull(MissedCallParser.parse(sentence("10/08/1405", "25:57", 1, "+989121230001")))
+        assertNull(MissedCallParser.parse(ad + " " + sentence("10/08/1405", "18:57", 1, "+989000000001")))
+        assertNull(MissedCallParser.parse(sentence("10/13/1405", "18:57", 1, "+989000000001")))
+        assertNull(MissedCallParser.parse(sentence("10/08/1405", "25:57", 1, "+989000000001")))
     }
 
     @Test
     fun displaySplitAndPreview() {
-        val body = sentence("10/08/1405", "18:57", 1, "+989121230001") + "  " + ad
+        val body = sentence("10/08/1405", "18:57", 1, "+989000000001") + "  " + ad
         val split = MissedCallDisplay.split(body)!!
-        assertEquals(sentence("10/08/1405", "18:57", 1, "+989121230001"), split.useful)
+        assertEquals(sentence("10/08/1405", "18:57", 1, "+989000000001"), split.useful)
         assertEquals(ad, split.muted)
         assertEquals(split.useful, MissedCallDisplay.previewText(body))
         assertEquals("hello", MissedCallDisplay.previewText("hello"))

@@ -6,7 +6,7 @@ import app.jubudu.domain.irfinance.IrDate
 import app.jubudu.domain.text.PersianText
 import java.time.LocalTime
 
-/** One call sentence of a notice. [callerNumber] is as printed (for example `+989121230001`). */
+/** One call sentence of a notice. [callerNumber] is as printed (for example `+989000000001`). */
 data class MissedCallRecord(
     val callerNumber: String,
     val callTimeMillis: Long,
