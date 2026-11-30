@@ -187,6 +187,13 @@ internal object SettingsBackupCatalog {
             // text size exactly like the theme.
             SettingsBackupEntry.StringEntry("message_text_size"),
             SettingsBackupEntry.StringEntry("time_format"),
+            // Appearance (F21): list and conversation view options.
+            SettingsBackupEntry.StringEntry("view_density"),
+            SettingsBackupEntry.StringEntry("view_preview_lines"),
+            SettingsBackupEntry.BooleanEntry("view_show_avatars"),
+            SettingsBackupEntry.BooleanEntry("view_show_category_tag"),
+            SettingsBackupEntry.BooleanEntry("view_highlight"),
+            SettingsBackupEntry.StringEntry("view_time_style"),
             // Appearance (F13): calendar choice and its Shamsi display options.
             SettingsBackupEntry.StringEntry("calendar_system"),
             SettingsBackupEntry.BooleanEntry("date_tap_switches_calendar"),

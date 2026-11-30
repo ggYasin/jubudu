@@ -21,6 +21,7 @@ import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.IranUnit
+import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -29,11 +30,13 @@ import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.PillAppearance
 import app.jubudu.domain.model.PillIcon
+import app.jubudu.domain.model.RowTimeStyle
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.conversation.MessageSelectionAction
 import kotlinx.coroutines.flow.Flow
@@ -406,6 +409,43 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_MESSAGE_TEXT_SIZE] = value.name }
     }
 
+    override val viewOptions: Flow<ViewOptions> =
+        dataStore.data.map {
+            val d = ViewOptions()
+            ViewOptions(
+                density = it[KEY_VIEW_DENSITY].toEnum(d.density),
+                previewLines = (it[KEY_VIEW_PREVIEW_LINES]?.toIntOrNull() ?: d.previewLines).coerceIn(1, 2),
+                showAvatars = it[KEY_VIEW_AVATARS] ?: d.showAvatars,
+                showCategoryTag = it[KEY_VIEW_CATEGORY_TAG] ?: d.showCategoryTag,
+                highlight = it[KEY_VIEW_HIGHLIGHT] ?: d.highlight,
+                timeStyle = it[KEY_VIEW_TIME_STYLE].toEnum(d.timeStyle),
+            )
+        }
+
+    override suspend fun setListDensity(value: ListDensity) {
+        dataStore.edit { it[KEY_VIEW_DENSITY] = value.name }
+    }
+
+    override suspend fun setPreviewLines(value: Int) {
+        dataStore.edit { it[KEY_VIEW_PREVIEW_LINES] = value.coerceIn(1, 2).toString() }
+    }
+
+    override suspend fun setShowAvatars(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_AVATARS] = value }
+    }
+
+    override suspend fun setShowCategoryTag(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_CATEGORY_TAG] = value }
+    }
+
+    override suspend fun setHighlightAmounts(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_HIGHLIGHT] = value }
+    }
+
+    override suspend fun setRowTimeStyle(value: RowTimeStyle) {
+        dataStore.edit { it[KEY_VIEW_TIME_STYLE] = value.name }
+    }
+
     override val timeFormat: Flow<TimeFormat> =
         dataStore.data.map { it[KEY_TIME_FORMAT].toEnum(TimeFormat.SYSTEM) }
 
@@ -761,6 +801,12 @@ class SettingsRepositoryImpl(
         // region Appearance
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
+        val KEY_VIEW_DENSITY = stringPreferencesKey("view_density")
+        val KEY_VIEW_PREVIEW_LINES = stringPreferencesKey("view_preview_lines")
+        val KEY_VIEW_AVATARS = booleanPreferencesKey("view_show_avatars")
+        val KEY_VIEW_CATEGORY_TAG = booleanPreferencesKey("view_show_category_tag")
+        val KEY_VIEW_HIGHLIGHT = booleanPreferencesKey("view_highlight")
+        val KEY_VIEW_TIME_STYLE = stringPreferencesKey("view_time_style")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")
         val KEY_CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
         val KEY_DATE_TAP_SWITCHES_CALENDAR = booleanPreferencesKey("date_tap_switches_calendar")

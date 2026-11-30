@@ -112,6 +112,7 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.model.CurrencyCatalog
+import app.jubudu.domain.model.HighlightSpans
 import app.jubudu.mms.DataSimHint
 import app.jubudu.mms.SendFailureReason
 import app.jubudu.notification.OtpClipboard
@@ -135,6 +136,7 @@ import app.jubudu.ui.components.BodyLink
 import app.jubudu.ui.components.DialableNumber
 import app.jubudu.ui.components.LinkifiedBodyText
 import app.jubudu.ui.components.LocalMessageTextScale
+import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.MessageComposerBar
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.MutedIndicator
@@ -1560,6 +1562,14 @@ private fun MessageBubble(
                                         onLinkClick = onLinkClick,
                                         style = bodyStyle,
                                         color = textColor,
+                                        highlights =
+                                            if (LocalViewOptions.current.highlight) {
+                                                remember(item.body, item.message?.extractedOtp) {
+                                                    HighlightSpans.find(item.body, item.message?.extractedOtp)
+                                                }
+                                            } else {
+                                                emptyList()
+                                            },
                                     )
                                 }
                             }

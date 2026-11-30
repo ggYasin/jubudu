@@ -50,13 +50,33 @@ fun LinkifiedBodyText(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
+    /** Ranges of [body] shown bold (F21: amounts and codes); empty for none. */
+    highlights: List<IntRange> = emptyList(),
 ) {
     val links = remember(body) { BodyLinkFinder.find(body) }
     if (links.isEmpty()) {
-        Text(text = body, style = style, color = color, modifier = modifier)
+        val plain =
+            remember(body, highlights) {
+                buildAnnotatedString {
+                    append(body)
+                    for (r in highlights) addStyle(SpanStyle(fontWeight = FontWeight.Bold), r.first, r.last + 1)
+                }
+            }
+        Text(text = plain, style = style, color = color, modifier = modifier)
         return
     }
-    val annotated = remember(body, links) { LinkifiedBody.annotate(body, links, onLinkClick) }
+    val annotated =
+        remember(body, links, highlights) {
+            val base = LinkifiedBody.annotate(body, links, onLinkClick)
+            if (highlights.isEmpty()) {
+                base
+            } else {
+                buildAnnotatedString {
+                    append(base)
+                    for (r in highlights) addStyle(SpanStyle(fontWeight = FontWeight.Bold), r.first, r.last + 1)
+                }
+            }
+        }
     val inherited = LocalViewConfiguration.current
     val exactHits = remember(inherited) { ExactLinkHitTesting(inherited) }
     CompositionLocalProvider(LocalViewConfiguration provides exactHits) {

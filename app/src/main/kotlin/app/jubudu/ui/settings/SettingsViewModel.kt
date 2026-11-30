@@ -39,6 +39,7 @@ import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.common.BackupFrequency
 import app.jubudu.ui.common.LastBackupStatus
@@ -113,6 +114,7 @@ data class SettingsUiState(
     // region Appearance
     val logoBackground: LogoBackground = LogoBackground.NONE,
     val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
+    val viewOptions: ViewOptions = ViewOptions(),
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
     val calendarStyle: CalendarStyle = CalendarStyle(),
     val dateTapSwitchesCalendar: Boolean = true,
@@ -391,6 +393,7 @@ class SettingsViewModel
             val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
             /** Filled by the fifth combine stage (GitHub #157). */
             val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
+            val viewOptions: ViewOptions = ViewOptions(),
             /** Filled by the sixth combine stage (GitHub #158). */
             val timeFormat: TimeFormat = TimeFormat.SYSTEM,
             /** Filled by the seventh and eighth combine stages (F13). */
@@ -454,6 +457,8 @@ class SettingsViewModel
                 appearance.copy(messageSortOrder = sortOrder)
             }.combine(settings.messageTextSize) { appearance, textSize ->
                 appearance.copy(messageTextSize = textSize)
+            }.combine(settings.viewOptions) { appearance, options ->
+                appearance.copy(viewOptions = options)
             }.combine(settings.timeFormat) { appearance, timeFormat ->
                 appearance.copy(timeFormat = timeFormat)
             }.combine(settings.calendarStyle) { appearance, style ->
@@ -593,6 +598,7 @@ class SettingsViewModel
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
+                    viewOptions = appearanceState.viewOptions,
                     timeFormat = appearanceState.timeFormat,
                     calendarStyle = appearanceState.calendarStyle,
                     dateTapSwitchesCalendar = appearanceState.dateTapSwitchesCalendar,
@@ -740,6 +746,16 @@ class SettingsViewModel
 
         // region Appearance
         fun setLogoBackground(value: LogoBackground) = launchIo { settings.setLogoBackground(value) }
+
+        fun setViewOptions(value: ViewOptions) =
+            launchIo {
+                settings.setListDensity(value.density)
+                settings.setPreviewLines(value.previewLines)
+                settings.setShowAvatars(value.showAvatars)
+                settings.setShowCategoryTag(value.showCategoryTag)
+                settings.setHighlightAmounts(value.highlight)
+                settings.setRowTimeStyle(value.timeStyle)
+            }
 
         fun setMessageTextSize(value: MessageTextSize) = launchIo { settings.setMessageTextSize(value) }
 
