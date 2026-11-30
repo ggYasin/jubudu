@@ -6,8 +6,8 @@ import org.junit.Test
 
 class RulesScreenModelTest {
     private val base = IranPackMerge.base(IranPackTestSupport.asset) { SenderNormalizer.normalize(it, null) }
-    private val marketing = base.families.first { it.name == "marketing" }
-    private val first = marketing.phrases[0]
+    private val marketing: PackFamily = base.families.first { it.name == "marketing" }
+    private val first: PackPhrase = marketing.phrases[0]
 
     private fun merged(overlay: IranOverlay) = IranPackMerge.merge(base, overlay)
 
