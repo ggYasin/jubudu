@@ -105,7 +105,7 @@ object MonthSummary {
     ): Boolean {
         if (tx.category == MerchantCategory.TRANSFER) return true
         // Iranian rows: a paired own-account transfer and a row the user excluded (finance-port-spec 4.5, 4.4).
-        if (tx.flags and (TransactionFlags.OWN_TRANSFER or TransactionFlags.USER_EXCLUDED) != 0) return true
+        if (tx.flags and TransactionFlags.OUT_OF_TOTALS != 0) return true
         val onCard =
             tx.accountId?.let { it in cards.ids }
                 ?: (tx.accountNumber.isNotBlank() && (tx.accountNumber to tx.bankName) in cards.numberBankPairs)

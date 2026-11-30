@@ -82,8 +82,7 @@ class IrFinancePack(
             ?: key
 
     /** The `MerchantCategory` name of the first merchant phrase that matches [merchant] (spec 5.5), or null. */
-    fun merchantCategory(merchant: String): String? =
-        merchantPatterns.firstOrNull { it.first.matcher(merchant).find() }?.second
+    fun merchantCategory(merchant: String): String? = merchantPatterns.firstOrNull { it.first.matcher(merchant).find() }?.second
 
     fun bankByKey(key: String): IrCompiledBank? = banks.firstOrNull { it.key == key }
 

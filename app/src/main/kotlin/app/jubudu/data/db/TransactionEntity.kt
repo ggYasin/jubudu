@@ -74,4 +74,7 @@ object TransactionFlags {
     const val OWN_TRANSFER = 1 shl 3
     const val GENERIC_PARSE = 1 shl 4
     const val USER_EXCLUDED = 1 shl 5
+
+    /** Rows with any of these bits leave the month totals (own-account pairs, user exclusions). */
+    const val OUT_OF_TOTALS = OWN_TRANSFER or USER_EXCLUDED
 }

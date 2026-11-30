@@ -29,6 +29,7 @@ import app.jubudu.data.iranrules.IranPackLoader
 import app.jubudu.data.prefs.DeviceCurrency
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.prefs.SettingsRepositoryImpl
+import app.jubudu.data.repository.FinanceCorrections
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.data.repository.FinanceRepositoryImpl
 import app.jubudu.data.repository.MessageRepository
@@ -408,7 +409,9 @@ object DataModule {
         transactionDao: TransactionDao,
         accountDao: AccountDao,
         reminderDao: ReminderDao,
-    ): FinanceRepository = FinanceRepositoryImpl(transactionDao, accountDao, reminderDao)
+        database: JubuduDatabase,
+        json: Json,
+    ): FinanceRepository = FinanceRepositoryImpl(transactionDao, accountDao, reminderDao, FinanceCorrections(database, json))
 
     @Provides
     @Singleton

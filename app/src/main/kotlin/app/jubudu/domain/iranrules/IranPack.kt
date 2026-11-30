@@ -264,8 +264,12 @@ class IranPack(
 
     /** The Iranian finance extractor (finance-port-spec 4.3), built on first use; null when the pack carries no asset. */
     val financeExtractor: IrFinanceExtractor? by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        codeAsset?.takeIf { it.finance.banks.isNotEmpty() || it.finance.generic.debit.isNotEmpty() }
-            ?.let { IrFinanceExtractor(IrFinancePack.from(it), codeExtractor) }
+        val asset = codeAsset
+        if (asset == null || (asset.finance.banks.isEmpty() && asset.finance.generic.debit.isEmpty())) {
+            null
+        } else {
+            IrFinanceExtractor(IrFinancePack.from(asset), codeExtractor)
+        }
     }
 
     private val byName: Map<String, PackFamily> = families.associateBy { it.name }

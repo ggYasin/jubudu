@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.repository.FinanceCorrection
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.ui.common.RelativeTime
@@ -250,6 +251,7 @@ fun FinanceScreen(
                         onToggleExpanded = { expandedTxId = TransactionExpansion.toggle(expandedTxId, it) },
                         loadSms = viewModel::smsBodyFor,
                         onOpenTransaction = openTransaction,
+                        onCorrect = viewModel::correct,
                         onLoadMore = viewModel::loadMore,
                     )
                 }
@@ -261,6 +263,7 @@ fun FinanceScreen(
                         onToggleExpanded = { expandedTxId = TransactionExpansion.toggle(expandedTxId, it) },
                         loadSms = viewModel::smsBodyFor,
                         onOpenTransaction = openTransaction,
+                        onCorrect = viewModel::correct,
                     )
                 }
             }
@@ -408,7 +411,7 @@ private fun BankAccountCard(
                 Text(
                     text =
                         listOfNotNull(
-                            maskedAccountLabel(account.accountNumber),
+                            maskedAccountLabel(account.accountNumber, account.nickname),
                             stringResource(
                                 R.string.finance_updated,
                                 RelativeTime.format(account.lastUpdated, rememberRelativeTimeStrings()),
@@ -550,6 +553,7 @@ private fun LazyListScope.transactionsSection(
     onToggleExpanded: (Long) -> Unit,
     loadSms: suspend (rawSmsId: Long) -> String?,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (Long, FinanceCorrection) -> Unit,
     onLoadMore: () -> Unit,
 ) {
     if (state.latestTransactions.isEmpty()) {
@@ -566,6 +570,7 @@ private fun LazyListScope.transactionsSection(
             balanceGated = state.balanceGated,
             balancesRevealed = state.balancesRevealed,
             onOpenTransaction = onOpenTransaction,
+            onCorrect = { onCorrect(tx.id, it) },
         )
     }
     item(key = "tx_load_more") {
@@ -584,6 +589,7 @@ private fun LazyListScope.rechargesSection(
     onToggleExpanded: (Long) -> Unit,
     loadSms: suspend (rawSmsId: Long) -> String?,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (Long, FinanceCorrection) -> Unit,
 ) {
     if (state.rechargeTransactions.isEmpty()) {
         emptySectionItem()
@@ -599,6 +605,7 @@ private fun LazyListScope.rechargesSection(
             balanceGated = state.balanceGated,
             balancesRevealed = state.balancesRevealed,
             onOpenTransaction = onOpenTransaction,
+            onCorrect = { onCorrect(tx.id, it) },
         )
     }
 }
@@ -620,6 +627,7 @@ private fun TransactionRow(
     balanceGated: Boolean,
     balancesRevealed: Boolean,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (FinanceCorrection) -> Unit,
 ) {
     Column {
         ListItem(
@@ -643,16 +651,12 @@ private fun TransactionRow(
                 )
             },
             headlineContent = {
-                Text(
-                    text = tx.merchantName ?: tx.bankName.ifBlank { stringResource(R.string.finance_transaction) },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                TransactionTitleText(tx)
             },
             supportingContent = {
                 Text(
                     text =
-                        listOfNotNull(tx.bankName.takeIf { it.isNotBlank() }, tx.accountNumber.takeIf { it.isNotBlank() })
+                        listOfNotNull(tx.bankName.takeIf { it.isNotBlank() }, rowAccountText(tx))
                             .joinToString(" · ") + "  " + RelativeTime.format(tx.timestamp, rememberRelativeTimeStrings()),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -667,6 +671,7 @@ private fun TransactionRow(
                     balanceGated = balanceGated,
                     balancesRevealed = balancesRevealed,
                     onOpenMessage = { onOpenTransaction(tx) },
+                    onCorrect = onCorrect,
                 )
             }
         }
@@ -981,7 +986,7 @@ private fun CreditCardCard(
                         maxLines = FinanceRowLayout.MAX_NAME_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    maskedAccountLabel(card.account.accountNumber)?.let { label ->
+                    maskedAccountLabel(card.account.accountNumber, card.account.nickname)?.let { label ->
                         Text(
                             text = label,
                             style = MaterialTheme.typography.bodyMedium,

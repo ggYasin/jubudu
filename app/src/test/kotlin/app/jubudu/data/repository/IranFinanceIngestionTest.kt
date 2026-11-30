@@ -22,6 +22,7 @@ import app.jubudu.domain.iranrules.IranPackMerge
 import app.jubudu.domain.iranrules.IranPackTestSupport
 import app.jubudu.domain.irfinance.IrFinanceTestSupport
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.MerchantCategory
 import app.jubudu.domain.model.SubCategory
 import app.jubudu.domain.model.TransactionType
 import app.jubudu.ui.finance.MonthSummary
@@ -45,7 +46,10 @@ class IranFinanceIngestionTest {
     private lateinit var db: JubuduDatabase
     private lateinit var repository: MessageRepositoryImpl
 
-    private fun body(id: String) = IrFinanceTestSupport.fixtures("shahr").first { it.id == id }.body
+    private fun body(id: String): String {
+        val fixture = IrFinanceTestSupport.fixtures("shahr").first { it.id == id }
+        return fixture.body
+    }
 
     private val t0 = IrFinanceTestSupport.at(1400, 10, 1, 10, 10, 0)
     private val t30 = IrFinanceTestSupport.at(1400, 10, 1, 10, 10, 30)
@@ -66,10 +70,16 @@ class IranFinanceIngestionTest {
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, JubuduDatabase::class.java).allowMainThreadQueries().build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
         val json = Json { ignoreUnknownKeys = true }
-        val asset = IranPackAsset.parse(IranPackTestSupport.repoFile("app/src/main/assets/rules/iran/pack.json").readText())
-        val pack: IranPack = IranPackMerge.merge(IranPackMerge.base(asset) { SenderNormalizer.normalize(it, null) }, IranOverlay.EMPTY)
+        val packFile = IranPackTestSupport.repoFile("app/src/main/assets/rules/iran/pack.json")
+        val asset = IranPackAsset.parse(packFile.readText())
+        val base = IranPackMerge.base(asset) { SenderNormalizer.normalize(it, null) }
+        val pack: IranPack = IranPackMerge.merge(base, IranOverlay.EMPTY)
         repository =
             MessageRepositoryImpl(
                 database = db,
@@ -162,6 +172,27 @@ class IranFinanceIngestionTest {
             db.financeOverrideDao().upsert(FinanceOverrideEntity(m.id, notFinance = true, updatedAt = 2L))
             repository.recategorizeAll()
             assertThat(db.transactionDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `live corrections apply at once and the not-a-transaction action removes the row`() =
+        runBlocking {
+            repository.insertIncoming("Bank Shahr", debit, t30)
+            val corrections = FinanceCorrections(db, Json { ignoreUnknownKeys = true })
+            val id = db.transactionDao().getAll().single().id
+            corrections.apply(id, FinanceCorrection.Title("Rent"))
+            corrections.apply(id, FinanceCorrection.Category(MerchantCategory.UTILITY_BILL))
+            corrections.apply(id, FinanceCorrection.Excluded(true))
+            val tx = db.transactionDao().findById(id)!!
+            assertThat(tx.merchantName).isEqualTo("Rent")
+            assertThat(tx.category).isEqualTo(MerchantCategory.UTILITY_BILL)
+            assertThat(tx.flags and TransactionFlags.USER_EXCLUDED).isNotEqualTo(0)
+            corrections.apply(id, FinanceCorrection.NotTransaction)
+            assertThat(db.transactionDao().getAll()).isEmpty()
+            assertThat(db.financeOverrideDao().getAll().single().notFinance).isTrue()
+            val account = db.accountDao().getAll().single()
+            corrections.setNickname(account.id, " Salary ")
+            assertThat(db.accountDao().findById(account.id)!!.nickname).isEqualTo("Salary")
         }
 
     private object NoopDataStore : DataStore<Preferences> {

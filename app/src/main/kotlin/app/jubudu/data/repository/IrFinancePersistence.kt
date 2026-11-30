@@ -134,14 +134,12 @@ internal class IrFinancePersistence(
         row = row.copy(id = transactionDao.insert(row))
         if (type == TransactionType.DEBIT) {
             val found = joinForDebit(row, receivedAt, extractor)
-            row =
-                when {
-                    found != null -> applyJoin(row, found, extractor)
-                    previous?.merchantSourceSmsId != null && messageDao.getById(previous.merchantSourceSmsId) == null ->
-                        keepPreviousMerchant(row, previous)
-
-                    else -> row
-                }
+            val sourceId = previous?.merchantSourceSmsId
+            if (found != null) {
+                row = applyJoin(row, found, extractor)
+            } else if (previous != null && sourceId != null && messageDao.getById(sourceId) == null) {
+                row = keepPreviousMerchant(row, previous)
+            }
         }
         pairAround(row)
         applyOverrides(row.id)
@@ -177,9 +175,11 @@ internal class IrFinancePersistence(
     private fun bankKeyOf(
         row: TransactionEntity,
         extractor: IrFinanceExtractor,
-    ): String? =
-        row.ruleId?.removePrefix("fin:")?.substringBefore(':')?.takeIf { it != "generic" }
-            ?: extractor.pack.banks.firstOrNull { it.data.name == row.bankName }?.key
+    ): String? {
+        val fromRule = row.ruleId?.removePrefix("fin:")?.substringBefore(':')
+        if (fromRule != null && fromRule != "generic") return fromRule
+        return extractor.pack.banks.firstOrNull { it.data.name == row.bankName }?.key
+    }
 
     private fun joinDebit(
         row: TransactionEntity,
@@ -235,7 +235,7 @@ internal class IrFinancePersistence(
         val category =
             r.merchantName
                 ?.let { extractor.pack.merchantCategory(it) }
-                ?.let { runCatching { MerchantCategory.valueOf(it) }.getOrNull() }
+                ?.let { categoryOf(it) }
                 ?: row.category
         val uncertain = TransactionFlags.MERCHANT_UNCERTAIN
         val flags = if (r.uncertain) row.flags or uncertain else row.flags and uncertain.inv()
@@ -302,6 +302,8 @@ internal class IrFinancePersistence(
         private const val CANDIDATES_BEFORE_MS = 20L * 60 * 1000
         private const val CANDIDATES_AFTER_MS = 5L * 60 * 1000
 
+        private fun categoryOf(name: String?): MerchantCategory? = MerchantCategory.entries.firstOrNull { it.name == name }
+
         /** The row with [o] applied: title, category, exclusion and own-transfer choice. Pure. */
         fun withOverride(
             row: TransactionEntity,
@@ -309,21 +311,19 @@ internal class IrFinancePersistence(
         ): TransactionEntity {
             var r = row
             o.title?.let { r = r.copy(merchantName = it) }
-            o.category?.let { c -> runCatching { MerchantCategory.valueOf(c) }.getOrNull()?.let { r = r.copy(category = it) } }
-            when (o.excluded) {
-                true -> r = r.copy(flags = r.flags or TransactionFlags.USER_EXCLUDED)
-                false -> r = r.copy(flags = r.flags and TransactionFlags.USER_EXCLUDED.inv())
-                null -> Unit
+            categoryOf(o.category)?.let { r = r.copy(category = it) }
+            o.excluded?.let { excluded ->
+                val bit = TransactionFlags.USER_EXCLUDED
+                r = r.copy(flags = if (excluded) r.flags or bit else r.flags and bit.inv())
             }
-            when (o.ownTransfer) {
-                true -> r = r.copy(kind = OWN_TRANSFER_KIND, flags = r.flags or TransactionFlags.OWN_TRANSFER)
-                false ->
-                    r =
-                        r.copy(
-                            kind = if (r.kind == OWN_TRANSFER_KIND) "other" else r.kind,
-                            flags = r.flags and TransactionFlags.OWN_TRANSFER.inv(),
-                        )
-                null -> Unit
+            o.ownTransfer?.let { own ->
+                val bit = TransactionFlags.OWN_TRANSFER
+                r =
+                    if (own) {
+                        r.copy(kind = OWN_TRANSFER_KIND, flags = r.flags or bit)
+                    } else {
+                        r.copy(kind = if (r.kind == OWN_TRANSFER_KIND) "other" else r.kind, flags = r.flags and bit.inv())
+                    }
             }
             return r
         }

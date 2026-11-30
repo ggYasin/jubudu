@@ -1,6 +1,7 @@
 package app.jubudu.ui.finance
 
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.db.TransactionFlags
 import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.TransactionType
@@ -62,7 +63,9 @@ object MonthlyAggregation {
         val byMonth = transactions.groupBy { monthOf(it, zone, calendar) }
         return (months - 1 downTo 0).map { back ->
             val month = endMonth.minusMonths(back.toLong())
-            val (txs, other) = byMonth[month].orEmpty().partition { it.currency == currency }
+            // Paired own-account transfers and user-excluded rows are not spending or income (finance-port-spec 4.5).
+            val counted = byMonth[month].orEmpty().filter { it.flags and TransactionFlags.OUT_OF_TOTALS == 0 }
+            val (txs, other) = counted.partition { it.currency == currency }
             MonthlyTotals(
                 month = month,
                 debits = txs.filter { it.type == TransactionType.DEBIT }.sumOf { it.amount },

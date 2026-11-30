@@ -15,8 +15,14 @@ import app.jubudu.R
  * the issuer name already identifies the card.
  */
 @Composable
-fun maskedAccountLabel(accountNumber: String): String? =
-    if (accountNumber.any { it.isDigit() }) {
+fun maskedAccountLabel(
+    accountNumber: String,
+    nickname: String? = null,
+): String? =
+    if (!nickname.isNullOrBlank() || accountNumber.count { it.isDigit() } > 4) {
+        // Iranian account keys are long: show the nickname and the last four digits (finance-port-spec 6).
+        IranFinanceDisplay.accountLabel(accountNumber, nickname)
+    } else if (accountNumber.any { it.isDigit() }) {
         stringResource(R.string.finance_masked_account, accountNumber)
     } else {
         null

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.data.repository.FinanceCorrection
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.calendar.CalendarStyle
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -289,6 +291,22 @@ class FinanceViewModel
                 val latest = financeRepository.latestTransactionForAccount(account.accountNumber, account.bankName)
                 SourceMessageResolver.resolve(latest?.let { messageLookup.byId(it.rawSmsId) })
             }
+
+        /** Applies a user correction to an Iranian finance row (spec 4.4). */
+        fun correct(
+            transactionId: Long,
+            correction: FinanceCorrection,
+        ) {
+            viewModelScope.launch(ioDispatcher) { financeRepository.correctTransaction(transactionId, correction) }
+        }
+
+        /** Names an account; blank clears the name. */
+        fun setNickname(
+            accountId: Long,
+            nickname: String?,
+        ) {
+            viewModelScope.launch(ioDispatcher) { financeRepository.setAccountNickname(accountId, nickname) }
+        }
 
         fun setTab(tab: FinanceTab) {
             tabOverride.value = tab

@@ -37,7 +37,7 @@ object IrFinanceCategory {
                 out["type"] = if (finance.direction == IrDirection.DEBIT) "debit" else "credit"
                 finance.balanceRial?.let { out["balance"] = it.toString() }
                 out["currency"] = IRR
-                finance.account.tail.takeIf { it.isNotEmpty() }?.let { out["account_last4"] = it }
+                if (finance.account.tail.isNotEmpty()) out["account_last4"] = finance.account.tail
                 out["bank"] = name(finance.bank)
                 out["kind"] = finance.kind
             }
@@ -45,7 +45,7 @@ object IrFinanceCategory {
             is IrFinanceResult.BalanceOnly -> {
                 out["balance"] = finance.balanceRial.toString()
                 out["currency"] = IRR
-                finance.account.tail.takeIf { it.isNotEmpty() }?.let { out["account_last4"] = it }
+                if (finance.account.tail.isNotEmpty()) out["account_last4"] = finance.account.tail
                 out["bank"] = name(finance.bank)
             }
 
