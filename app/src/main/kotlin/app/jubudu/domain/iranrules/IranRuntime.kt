@@ -14,7 +14,7 @@ object IranRegion {
 
     fun isPersian(body: String?): Boolean {
         if (body.isNullOrEmpty()) return false
-        for (c in body) if (c in '؀'..'ۿ' || c in 'ﭐ'..'﷿' || c in 'ﹰ'..'﻿') return true
+        for (c in body) if (c.code in 0x0600..0x06FF || c.code in 0xFB50..0xFDFF || c.code in 0xFE70..0xFEFE) return true
         return false
     }
 }
