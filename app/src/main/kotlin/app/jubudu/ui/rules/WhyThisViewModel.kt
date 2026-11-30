@@ -57,10 +57,13 @@ class WhyThisViewModel
 
         private suspend fun build(messageId: Long): WhyUi? {
             val m = messageDao.getById(messageId) ?: return null
-            val renamed = packs.getOrNull()?.overlayReport?.renamedFamilies.orEmpty()
+            val packNow = packs.getOrNull()
+            val report = packNow?.overlayReport
+            val renamed = report?.renamedFamilies ?: emptyMap()
             val reason = RuleExplanation.of(m.matchedRuleId, m.userCategory != null, renamed)
             val userRuleId = (reason as? WhyReason.UserRule)?.ruleId
-            val ruleName = userRuleId?.let { id -> rules.observeRules().first().firstOrNull { it.id == id }?.name }
+            val allRules = if (userRuleId == null) emptyList() else rules.observeRules().first()
+            val ruleName = allRules.firstOrNull { it.id == userRuleId }?.name
             val marks = highlights(m.body, m.sender, m.normalizedSender, reason)
             return WhyUi(
                 messageId = m.id,
