@@ -15,7 +15,6 @@ import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
-import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
@@ -25,6 +24,7 @@ import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.ui.alerts.AlertFilter
 import app.jubudu.ui.conversation.MessageSelectionAction
 import kotlinx.coroutines.flow.MutableStateFlow
