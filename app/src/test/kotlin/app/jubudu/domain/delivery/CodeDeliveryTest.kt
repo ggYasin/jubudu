@@ -23,7 +23,18 @@ class CodeDeliveryTest {
         canPost: Boolean = true,
         popupAvailable: Boolean = false,
     ) = CodeDeliveryInput(
-        kind, contact, mode, neverFromContacts, markRead, muted, neverRetrieve, showing, locked, ageMs, canPost, popupAvailable,
+        kind,
+        contact,
+        mode,
+        neverFromContacts,
+        markRead,
+        muted,
+        neverRetrieve,
+        showing,
+        locked,
+        ageMs,
+        canPost,
+        popupAvailable,
     )
 
     @Test
