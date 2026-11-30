@@ -124,7 +124,6 @@ import app.jubudu.ui.components.MutedIndicatorIcon
 import app.jubudu.ui.components.OtpBanner
 import app.jubudu.ui.components.PagedRowPlaceholder
 import app.jubudu.ui.components.PillIconDialog
-import app.jubudu.ui.components.PillRenameDialog
 import app.jubudu.ui.components.SelectionState
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
@@ -139,6 +138,7 @@ import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions
 import app.jubudu.ui.rules.SenderRuleDialog
 import app.jubudu.ui.rules.senderRuleSavedMessage
+import app.jubudu.ui.settings.PillRenameDialog
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -160,6 +160,14 @@ fun InboxScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
+    // F22: with row swipe actions OFF, the list swipes between categories.
+    val listModifier =
+        Modifier
+            .fillMaxSize()
+            .categorySwipe(
+                enabled = state.swipeBetweenCategories && !state.swipeActionsEnabled && !selection.active,
+                onSwipe = viewModel::swipeCategory,
+            )
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val allSelectedPinned by viewModel.allSelectedPinned.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -496,18 +504,7 @@ fun InboxScreen(
                     subtitle = stringResource(R.string.inbox_empty_subtitle),
                 )
             } else if (!awaitingFirstPage) {
-                LazyColumn(
-                    state = listState,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            // F22: with row swipe actions OFF, the list swipes between categories.
-                            .categorySwipe(
-                                enabled = state.swipeBetweenCategories && !state.swipeActionsEnabled && !selection.active,
-                                onSwipe = viewModel::swipeCategory,
-                            ),
-                    contentPadding = listClearance,
-                ) {
+                LazyColumn(state = listState, modifier = listModifier, contentPadding = listClearance) {
                     // Top banners in the PINNED precedence order (OTP >
                     // default-SMS > contacts > sorting) - the enum order IS
                     // the on-screen order; see InboxBannerSlot.
@@ -1112,7 +1109,7 @@ private fun FilterChipRow(
                                 true
                             }
                         },
-                    label = { Text(pill.displayLabel(pills.labels)) },
+                    label = { Text(pill.displayLabel(pills.names)) },
                     leadingIcon = pills.icons[pill]?.vector()?.let { vector -> { Icon(vector, contentDescription = null) } },
                     trailingIcon =
                         if (count > 0) {
@@ -1209,7 +1206,7 @@ private fun FilterChipRow(
             }
             if (renaming) {
                 PillRenameDialog(
-                    current = pills.labels[pill].orEmpty(),
+                    current = pills.names[pill].orEmpty(),
                     onConfirm = {
                         onRename(pill, it)
                         renaming = false

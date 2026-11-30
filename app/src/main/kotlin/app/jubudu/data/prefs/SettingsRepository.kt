@@ -449,9 +449,9 @@ interface SettingsRepository {
     suspend fun setInboxHiddenPills(value: Set<InboxPill>)
 
     /** User display names of the Inbox pills (F27); display only, empty = built-in names. */
-    val inboxPillLabels: Flow<Map<InboxPill, String>>
+    val inboxPillNames: Flow<Map<InboxPill, String>>
 
-    suspend fun setInboxPillLabels(value: Map<InboxPill, String>)
+    suspend fun setInboxPillNames(value: Map<InboxPill, String>)
 
     /** User-chosen icons of the Inbox pills (F27); empty = no icons. */
     val inboxPillIcons: Flow<Map<InboxPill, PillIcon>>

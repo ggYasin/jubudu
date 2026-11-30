@@ -196,7 +196,7 @@ internal object SettingsBackupCatalog {
             // region Inbox
             SettingsBackupEntry.StringEntry("inbox_pill_order"),
             SettingsBackupEntry.StringSetEntry("inbox_hidden_pills"),
-            SettingsBackupEntry.StringEntry("inbox_pill_labels"),
+            SettingsBackupEntry.StringEntry("inbox_pill_names"),
             SettingsBackupEntry.StringEntry("inbox_pill_icons"),
             SettingsBackupEntry.BooleanEntry("swipe_between_categories"),
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),

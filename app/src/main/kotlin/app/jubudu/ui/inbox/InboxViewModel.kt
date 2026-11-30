@@ -355,7 +355,7 @@ class InboxViewModel
             combine(
                 settings.inboxPillOrder,
                 settings.inboxHiddenPills,
-                settings.inboxPillLabels,
+                settings.inboxPillNames,
                 settings.inboxPillIcons,
                 ::InboxPillConfig,
             )
@@ -544,8 +544,8 @@ class InboxViewModel
         ) {
             viewModelScope.launch {
                 val cleaned = PillAppearance.cleanLabel(name)
-                val labels = settings.inboxPillLabels.first()
-                settings.setInboxPillLabels(if (cleaned.isEmpty()) labels - pill else labels + (pill to cleaned))
+                val labels = settings.inboxPillNames.first()
+                settings.setInboxPillNames(if (cleaned.isEmpty()) labels - pill else labels + (pill to cleaned))
             }
         }
 

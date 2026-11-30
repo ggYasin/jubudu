@@ -487,11 +487,11 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_INBOX_HIDDEN_PILLS] = value.toStoredNames() }
     }
 
-    override val inboxPillLabels: Flow<Map<InboxPill, String>> =
-        dataStore.data.map { PillAppearance.decodeLabels(it[KEY_INBOX_PILL_LABELS]) }
+    override val inboxPillNames: Flow<Map<InboxPill, String>> =
+        dataStore.data.map { PillAppearance.decodeLabels(it[KEY_INBOX_PILL_NAMES]) }
 
-    override suspend fun setInboxPillLabels(value: Map<InboxPill, String>) {
-        dataStore.edit { it[KEY_INBOX_PILL_LABELS] = PillAppearance.encodeLabels(value) }
+    override suspend fun setInboxPillNames(value: Map<InboxPill, String>) {
+        dataStore.edit { it[KEY_INBOX_PILL_NAMES] = PillAppearance.encodeLabels(value) }
     }
 
     override val inboxPillIcons: Flow<Map<InboxPill, PillIcon>> =
@@ -769,7 +769,7 @@ class SettingsRepositoryImpl(
         // region Inbox
         val KEY_INBOX_PILL_ORDER = stringPreferencesKey("inbox_pill_order")
         val KEY_INBOX_HIDDEN_PILLS = stringSetPreferencesKey("inbox_hidden_pills")
-        val KEY_INBOX_PILL_LABELS = stringPreferencesKey("inbox_pill_labels")
+        val KEY_INBOX_PILL_NAMES = stringPreferencesKey("inbox_pill_names")
         val KEY_INBOX_PILL_ICONS = stringPreferencesKey("inbox_pill_icons")
         val KEY_SWIPE_BETWEEN_CATEGORIES = booleanPreferencesKey("swipe_between_categories")
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")

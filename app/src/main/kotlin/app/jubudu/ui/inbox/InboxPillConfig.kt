@@ -28,7 +28,7 @@ data class InboxPillConfig(
     val order: List<InboxPill> = emptyList(),
     val hidden: Set<InboxPill> = emptySet(),
     /** User display names (F27); a pill without one shows its built-in name. */
-    val labels: Map<InboxPill, String> = emptyMap(),
+    val names: Map<InboxPill, String> = emptyMap(),
     /** User-chosen icons (F27); a pill without one shows none. */
     val icons: Map<InboxPill, PillIcon> = emptyMap(),
 ) {

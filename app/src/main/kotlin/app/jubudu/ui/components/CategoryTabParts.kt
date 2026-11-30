@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -23,14 +22,9 @@ import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -44,12 +38,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
 import app.jubudu.domain.model.InboxPill
-import app.jubudu.domain.model.PillAppearance
 import app.jubudu.domain.model.PillIcon
 import app.jubudu.ui.inbox.CategoryTabs
 
@@ -88,32 +80,7 @@ private fun PillIcon.nameRes(): Int =
 
 /** The name shown for [this]: the user's rename, else the built-in label. */
 @Composable
-fun InboxPill.displayLabel(labels: Map<InboxPill, String>): String = CategoryTabs.displayName(labels, this) ?: defaultLabel()
-
-/** Rename dialog; an empty field restores the built-in name. */
-@Composable
-fun PillRenameDialog(
-    current: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var text by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.category_rename_title)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(PillAppearance.MAX_LABEL) },
-                singleLine = true,
-                supportingText = { Text(stringResource(R.string.category_rename_hint)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_done)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
+fun InboxPill.displayLabel(names: Map<InboxPill, String>): String = CategoryTabs.displayName(names, this) ?: defaultLabel()
 
 /** Icon picker over the small built-in [PillIcon] set. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

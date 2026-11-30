@@ -308,10 +308,10 @@ open class FakeSettingsRepository : SettingsRepository {
         inboxHiddenPills.value = value
     }
 
-    override val inboxPillLabels = MutableStateFlow(emptyMap<InboxPill, String>())
+    override val inboxPillNames = MutableStateFlow(emptyMap<InboxPill, String>())
 
-    override suspend fun setInboxPillLabels(value: Map<InboxPill, String>) {
-        inboxPillLabels.value = value
+    override suspend fun setInboxPillNames(value: Map<InboxPill, String>) {
+        inboxPillNames.value = value
     }
 
     override val inboxPillIcons = MutableStateFlow(emptyMap<InboxPill, PillIcon>())

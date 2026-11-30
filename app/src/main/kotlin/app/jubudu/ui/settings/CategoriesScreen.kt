@@ -12,16 +12,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -45,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -82,7 +86,7 @@ class CategoriesViewModel
             combine(
                 settings.inboxPillOrder,
                 settings.inboxHiddenPills,
-                settings.inboxPillLabels,
+                settings.inboxPillNames,
                 settings.inboxPillIcons,
                 ::InboxPillConfig,
             ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InboxPillConfig())
@@ -99,8 +103,8 @@ class CategoriesViewModel
             name: String,
         ) = viewModelScope.launch {
             val cleaned = PillAppearance.cleanLabel(name)
-            val labels = settings.inboxPillLabels.first()
-            settings.setInboxPillLabels(if (cleaned.isEmpty()) labels - pill else labels + (pill to cleaned))
+            val labels = settings.inboxPillNames.first()
+            settings.setInboxPillNames(if (cleaned.isEmpty()) labels - pill else labels + (pill to cleaned))
         }
 
         fun setIcon(
@@ -115,7 +119,7 @@ class CategoriesViewModel
             viewModelScope.launch {
                 settings.setInboxPillOrder(InboxPill.entries.toList())
                 settings.setInboxHiddenPills(emptySet())
-                settings.setInboxPillLabels(emptyMap())
+                settings.setInboxPillNames(emptyMap())
                 settings.setInboxPillIcons(emptyMap())
             }
     }
@@ -168,7 +172,7 @@ fun CategoriesScreen(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             drag.order.forEachIndexed { index, pill ->
-                val name = pill.displayLabel(config.labels)
+                val name = pill.displayLabel(config.names)
                 val dragging = drag.active == index
                 val handle = stringResource(R.string.pill_order_drag_handle, name)
                 val moveUp = stringResource(R.string.pill_order_move_up, name)
@@ -261,7 +265,7 @@ fun CategoriesScreen(
     }
     renaming?.let { pill ->
         PillRenameDialog(
-            current = config.labels[pill].orEmpty(),
+            current = config.names[pill].orEmpty(),
             onConfirm = {
                 viewModel.rename(pill, it)
                 renaming = null
@@ -279,4 +283,29 @@ fun CategoriesScreen(
             onDismiss = { choosingIcon = null },
         )
     }
+}
+
+/** Rename dialog; an empty field restores the built-in name. */
+@Composable
+fun PillRenameDialog(
+    current: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.category_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(PillAppearance.MAX_LABEL) },
+                singleLine = true,
+                supportingText = { Text(stringResource(R.string.category_rename_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_done)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
