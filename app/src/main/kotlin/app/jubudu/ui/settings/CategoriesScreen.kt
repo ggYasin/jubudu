@@ -154,7 +154,13 @@ fun CategoriesScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
             Text(
                 text = stringResource(R.string.categories_hint),
                 style = MaterialTheme.typography.bodySmall,
