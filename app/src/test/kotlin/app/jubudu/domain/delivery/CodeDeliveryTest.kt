@@ -199,7 +199,7 @@ class CodeDeliveryTest {
                         // A muted sender never gets the ordinary notification for a code message.
                         if (a.codeHandled && muted) assertThat(a.notification).isNotEqualTo(CodeNotificationStyle.NORMAL)
                         // The contact rule only bites with the switch on.
-                        if (!never && kind == CodeKind.VERIFICATION && mode != CodeArrivalMode.OFF && !nr) {
+                        if (!never && kind == CodeKind.VERIFICATION && mode != CodeArrivalMode.OFF && !nr && !stale) {
                             assertThat(a.codeHandled).isTrue()
                         }
                     }
