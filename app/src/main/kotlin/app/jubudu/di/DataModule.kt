@@ -35,6 +35,7 @@ import app.jubudu.data.repository.MessageRepository
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.RuleRepository
 import app.jubudu.data.repository.RuleRepositoryImpl
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.BundledRuleScope
@@ -510,7 +511,7 @@ object DataModule {
     @Singleton
     fun provideNeverRetrieveSource(database: JubuduDatabase): NeverRetrieveSource =
         NeverRetrieveSource { sender ->
-            val key = app.jubudu.data.repository.SenderNormalizer.normalize(sender)
+            val key = SenderNormalizer.normalize(sender)
             database
                 .conversationSettingsDao()
                 .get(key)
