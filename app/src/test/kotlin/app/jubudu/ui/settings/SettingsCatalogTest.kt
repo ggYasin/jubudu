@@ -241,8 +241,7 @@ class SettingsCatalogTest {
                 "Default Finance filter",
                 "Currency",
                 "Iranian amounts shown in",
-            )
-            .inOrder()
+            ).inOrder()
         assertThat(bySection["Alerts"]).containsExactly("Show Alerts tab", "Pill order", "Visible pills").inOrder()
         assertThat(bySection["Startup"]).containsExactly("Default screen")
         assertThat(bySection["Backup & restore"])
