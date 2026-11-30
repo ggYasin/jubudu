@@ -198,6 +198,6 @@ class MutedIndicatorContractTest {
         assertThat(gate.indexOf("R.string.action_change_category")).isGreaterThan(gate.indexOf("DropdownMenu(expanded = menuOpen"))
         // The label string itself is unchanged user-visible text.
         val strings = DefaultStrings.ui
-        assertThat(strings).contains("<string name=\"action_change_category\">Change category</string>")
+        assertThat(strings).contains("<string name=\"action_change_category\">Move to another category</string>")
     }
 }

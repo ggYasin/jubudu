@@ -57,7 +57,7 @@ class CodeArrivalMigrationTest {
             val repo = SettingsRepositoryImpl(store("fresh"))
             assertThat(repo.codeArrivalMode.first()).isEqualTo(CodeArrivalMode.COPY_AND_NOTIFY)
             assertThat(repo.neverCodesFromContacts.first()).isTrue()
-            assertThat(repo.markCodeMessagesRead.first()).isFalse()
+            assertThat(repo.markCodeMessagesRead.first()).isTrue()
         }
 
     @Test

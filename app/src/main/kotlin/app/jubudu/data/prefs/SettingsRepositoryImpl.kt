@@ -89,7 +89,7 @@ class SettingsRepositoryImpl(
     }
 
     override val markCodeMessagesRead: Flow<Boolean> =
-        dataStore.data.map { it[KEY_MARK_CODE_MESSAGES_READ] ?: false }
+        dataStore.data.map { it[KEY_MARK_CODE_MESSAGES_READ] ?: true }
 
     override suspend fun setMarkCodeMessagesRead(value: Boolean) {
         dataStore.edit { it[KEY_MARK_CODE_MESSAGES_READ] = value }
@@ -204,7 +204,10 @@ class SettingsRepositoryImpl(
         dataStore.data.map { it[KEY_ONBOARDING_COMPLETE] ?: false }
 
     override suspend fun setOnboardingComplete(value: Boolean) {
-        dataStore.edit { it[KEY_ONBOARDING_COMPLETE] = value }
+        dataStore.edit {
+            if (value && it[KEY_ALERTS_SECTION_ENABLED] == null && it[KEY_ONBOARDING_COMPLETE] != true) it[KEY_ALERTS_SECTION_ENABLED] = false
+            it[KEY_ONBOARDING_COMPLETE] = value
+        }
     }
 
     // region Appearance
@@ -298,7 +301,8 @@ class SettingsRepositoryImpl(
             EnabledSections.from(
                 inbox = it[KEY_INBOX_SECTION_ENABLED] ?: true,
                 finance = it[KEY_FINANCE_SECTION_ENABLED] ?: true,
-                alerts = it[KEY_ALERTS_SECTION_ENABLED] ?: true,
+                // New installs start without the Alerts tab (written at onboarding); installs that already finished onboarding keep it.
+                alerts = it[KEY_ALERTS_SECTION_ENABLED] ?: (it[KEY_ONBOARDING_COMPLETE] == true),
             )
         }
 

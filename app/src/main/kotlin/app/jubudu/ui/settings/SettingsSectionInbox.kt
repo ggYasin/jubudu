@@ -40,19 +40,6 @@ internal fun SettingsContext.inboxRow(
             )
         }
 
-        SettingsItem.INBOX_PILL_ORDER -> {
-            row(section, title, stringResource(R.string.settings_pill_order_summary)) {
-                openDialog(SettingsDialog.INBOX_PILL_ORDER)
-            }
-        }
-
-        SettingsItem.INBOX_VISIBLE_PILLS -> {
-            val pills by viewModel.inboxPills.collectAsStateWithLifecycle()
-            row(section, title, visiblePillsSummary(pills.pills)) {
-                openDialog(SettingsDialog.INBOX_VISIBLE_PILLS)
-            }
-        }
-
         SettingsItem.INBOX_CATEGORIES -> {
             row(section, title, stringResource(R.string.settings_edit_categories_summary), onEditCategories)
         }
@@ -139,37 +126,6 @@ internal fun SettingsContext.inboxRow(
 @Composable
 internal fun SettingsContext.inboxDialogs(which: SettingsDialog) {
     when (which) {
-        SettingsDialog.INBOX_PILL_ORDER -> {
-            // Hidden pills are reordered too, under their built-in names: the
-            // order is one preference, visibility another (InboxPillConfig).
-            val pills by viewModel.inboxPills.collectAsStateWithLifecycle()
-            PillOrderDialog(
-                title = stringResource(R.string.settings_pill_order),
-                order = pills.ordered,
-                label = { it.defaultLabel() },
-                onOrderChange = viewModel::setInboxPillOrder,
-                onReset = {
-                    viewModel.resetInboxPillOrder()
-                    dialog = null
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        SettingsDialog.INBOX_VISIBLE_PILLS -> {
-            val pills by viewModel.inboxPills.collectAsStateWithLifecycle()
-            VisiblePillsDialog(
-                pills = pills.pills,
-                hint = stringResource(R.string.settings_inbox_visible_pills_hint),
-                label = { it.defaultLabel() },
-                onConfirm = {
-                    viewModel.setInboxHiddenPills(it)
-                    dialog = null
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
         SettingsDialog.SWIPE_START -> {
             RadioDialog(
                 title = stringResource(R.string.settings_swipe_right),

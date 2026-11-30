@@ -59,6 +59,7 @@ class SettingsRepositoryImplTest {
         runBlocking {
             val repo = repository()
             assertThat(repo.showRichAvatars.first()).isTrue()
+            assertThat(repo.markCodeMessagesRead.first()).isTrue()
             // Extracted-details card is OFF until the user turns it on.
             assertThat(repo.showTransactionDetails.first()).isFalse()
             assertThat(repo.notificationActions.first())
@@ -252,10 +253,21 @@ class SettingsRepositoryImplTest {
         }
 
     @Test
-    fun `enabledSections defaults to all on and round trips per section`() =
+    fun `new installs get no Alerts tab, installs that finished onboarding earlier keep it`() =
+        runBlocking {
+            val fresh = repository()
+            fresh.setOnboardingComplete(true)
+            assertThat(fresh.enabledSections.first()).isEqualTo(EnabledSections(inbox = true, finance = true, alerts = false))
+            dataStore.edit { it.clear() }
+            dataStore.edit { it[booleanPreferencesKey("onboarding_complete")] = true }
+            assertThat(fresh.enabledSections.first()).isEqualTo(EnabledSections())
+        }
+
+    @Test
+    fun `enabledSections round trips per section`() =
         runBlocking {
             val repo = repository()
-            assertThat(repo.enabledSections.first()).isEqualTo(EnabledSections())
+            repo.setAlertsSectionEnabled(true)
             repo.setFinanceSectionEnabled(false)
             assertThat(repo.enabledSections.first())
                 .isEqualTo(EnabledSections(inbox = true, finance = false, alerts = true))

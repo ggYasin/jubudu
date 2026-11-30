@@ -209,11 +209,9 @@ enum class SettingsItem(
 
     // region Inbox
     SHOW_INBOX_TAB(SettingsSection.INBOX, R.string.settings_show_inbox_tab),
-    INBOX_PILL_ORDER(SettingsSection.INBOX, R.string.settings_pill_order),
 
     // Pill customisation (issue #49), grouped right under the order they
     // refine: which pills show, and the Unread switch.
-    INBOX_VISIBLE_PILLS(SettingsSection.INBOX, R.string.settings_inbox_visible_pills),
     INBOX_CATEGORIES(SettingsSection.INBOX, R.string.settings_edit_categories),
     INBOX_UNREAD_TOGGLE(SettingsSection.INBOX, R.string.settings_inbox_unread_toggle),
     DEFAULT_INBOX_FILTER(SettingsSection.INBOX, R.string.settings_default_inbox_filter),

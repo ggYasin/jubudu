@@ -696,7 +696,11 @@ fun ConversationScreen(
                                     menuOpen = false
                                     viewModel.changeConversationSettings { s -> s.withNeverSpam(!s.neverSpam) }
                                 }
-                                SwitchMenuItem(R.string.conversation_always_spam, switches.alwaysSpam) {
+                                SwitchMenuItem(
+                                    R.string.conversation_always_spam,
+                                    switches.alwaysSpam,
+                                    help = R.string.conversation_always_spam_help,
+                                ) {
                                     menuOpen = false
                                     viewModel.changeConversationSettings { s -> s.withAlwaysSpam(!s.alwaysSpam) }
                                 }
@@ -2025,10 +2029,22 @@ private fun ParsedDetailCard(details: Map<String, String>) {
 private fun SwitchMenuItem(
     label: Int,
     checked: Boolean,
+    help: Int? = null,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = { Text(stringResource(label)) },
+        text = {
+            Column {
+                Text(stringResource(label))
+                if (help != null) {
+                    Text(
+                        stringResource(help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         leadingIcon = if (checked) ({ Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) }) else null,
         onClick = onClick,
     )
