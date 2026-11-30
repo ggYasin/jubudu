@@ -67,4 +67,34 @@ class IrFinanceGenericTest {
         val r = extractor.extract("TejaratBank", body, received)
         assertThat(r).isEqualTo(IrFinanceResult.NotFinance("tejarat", "fin:generic", "no-amount"))
     }
+
+    @Test
+    fun `another sender id of a listed bank reaches the generic path as unverified`() {
+        val body = "بانک تجارت\nواریز به حساب: 1000000000000\nمبلغ: 2,000,000 ریال\nمانده: 3,000,000 ریال\n1402/05/06 12:30"
+        val r = extractor.extract("Tejarat-SMS", body, received) as IrFinanceResult.Ledger
+        assertThat(r.unverifiedSender).isTrue()
+        assertThat(r.confidence).isEqualTo(IrConfidence.GENERIC)
+        assertThat(r.account.key).isEqualTo("tejarat:1000000000000")
+        val shortCode = extractor.extract("100020", "پیام\n$body", received) as IrFinanceResult.Ledger
+        assertThat(shortCode.unverifiedSender).isTrue()
+        assertThat(extractor.extract("+989000000001", body, received))
+            .isEqualTo(IrFinanceResult.NotFinance(null, null, "sender"))
+    }
+
+    @Test
+    fun `a bank that prints only the tail of the account keeps one key per printed digits`() {
+        val body = "بانک ملی\nمبلغ: 1,500,000-\nمانده: 20,000,000\nحساب: ***12345\n1402/05/06 12:30"
+        val r = extractor.extract("Bank Melli", body, received) as IrFinanceResult.Ledger
+        assertThat(r.account.key).isEqualTo("melli:12345")
+    }
+
+    @Test
+    fun `a split message joins two rows of the same sender within 120 seconds`() {
+        val first = "بانک تجارت\nواریز به حساب: 1000000000000\nمبلغ: 2,000,000 ریال"
+        val second = "\nمانده: 3,000,000 ریال\n1402/05/06 12:30"
+        val r = extractor.extractSplit("TejaratBank", first, received, second, received + 30_000) as IrFinanceResult.Ledger
+        assertThat(r.amountRial).isEqualTo(2_000_000L)
+        assertThat(extractor.extractSplit("TejaratBank", first, received, second, received + 121_000)).isNull()
+        assertThat(extractor.extractSplit("TejaratBank", first, received, second.trimStart(), received + 30_000)).isNull()
+    }
 }

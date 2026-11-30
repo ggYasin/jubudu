@@ -203,4 +203,19 @@ class IranFinanceIngestionTest {
 
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = emptyPreferences()
     }
+
+    @Test
+    fun `a split message is recovered from the second row and a missing direction from the last balance`() =
+        runBlocking {
+            val lines = debit.split("\n")
+            repository.insertIncoming("Bank Shahr", lines.dropLast(2).joinToString("\n"), t30)
+            repository.insertIncoming("Bank Shahr", "\n" + lines.takeLast(2).joinToString("\n"), t30 + 20_000)
+            assertThat(txs().single().amount).isEqualTo(1_234_000.0)
+            val first = "بانک تجارت\nواریز به حساب: 1000000000000\nمبلغ: 1,000,000 ریال\nمانده: 4,000,000 ریال\n1402/05/06 12:30"
+            val second = "بانک تجارت\nمبلغ: 500,000 ریال\nمانده: 3,500,000 ریال\nحساب: 1000000000000\n1402/05/06 12:40"
+            repository.insertIncoming("TejaratBank", first, t90)
+            repository.insertIncoming("TejaratBank", second, t90 + 60_000)
+            val tejarat = txs().filter { it.ruleId == "fin:generic" }
+            assertThat(tejarat.map { it.type }).containsExactly(TransactionType.CREDIT, TransactionType.DEBIT)
+        }
 }

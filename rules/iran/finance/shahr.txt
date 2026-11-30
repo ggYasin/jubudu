@@ -39,7 +39,7 @@
 رمز: {otp}
 زمان اعتبار رمز: {any}
 تاریخ: {date} {time}
-#! template id=ticket_transfer class=otp-ticket
+#! template id=ticket_transfer class=otp-other
 *بانک شهر*
 بلیت امنیتی انتقال وجه {kind:instant-transfer=آنی|paya=عادی|satna=ساتنا}
 از {account}

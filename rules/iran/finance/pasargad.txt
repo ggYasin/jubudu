@@ -54,6 +54,28 @@
 مبلغ: {amount}
 رمز: {otp}
 {time}
+#! template id=otp_purchase_2020 class=otp-purchase
+بانک پاسارگاد
+{kind:purchase=خرید|bill=پرداخت}
+{merchant}
+مبلغ: {amount}
+رمز: {otp}
+{card}
+{date}-{time}
+code: {otp}
+#! template id=otp_transfer_2020 class=otp-transfer
+بانک پاسارگاد
+انتقال به
+{card}
+مبلغ: {amount}
+رمز: {otp}
+{date}-{time}
+code: {otp}
+#! template id=paya_request_code class=otp-transfer kind=paya
+بانک پاسارگاد
+درخواست پایا به {merchant}
+مبلغ: {amount}
+کد: {otp}
 #! template id=paya_code class=otp-transfer kind=paya
 پایا به {merchant}
 مبلغ: {amount}

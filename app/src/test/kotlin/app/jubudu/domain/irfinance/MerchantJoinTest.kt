@@ -112,4 +112,27 @@ class MerchantJoinTest {
         assertThat(s.purchaseDebitKinds).contains("purchase")
         assertThat(s.transferDebitKinds).contains("card-transfer")
     }
+
+    @Test
+    fun `two debits and two codes with equal amounts pair oldest first with exclusivity`() {
+        val a1 = auth(1, merchant = "الف", at = t0 - 3 * min)
+        val a2 = auth(2, merchant = "ب", at = t0 - 1 * min)
+        val d1 = JoinDebit(11, "shahr", 1_234_000L, t0, "purchase")
+        val d2 = JoinDebit(12, "shahr", 1_234_000L, t0 + min, "purchase")
+        val peers = listOf(d1, d2)
+        val first = MerchantJoin.join(d1, listOf(a1, a2), emptySet(), settings, peers)!!
+        assertThat(first.authorisationId).isEqualTo(1)
+        val second = MerchantJoin.join(d2, listOf(a1, a2), setOf(1L), settings, peers)!!
+        assertThat(second.authorisationId).isEqualTo(2)
+        // The same two debits in the other arrival order still pair oldest debit with the earliest code.
+        val late = MerchantJoin.lateFixUp(a2, peers, { listOf(a1, a2) }, setOf(1L), settings)!!
+        assertThat(late.first).isEqualTo(12L)
+    }
+
+    @Test
+    fun `a lone debit with two codes keeps taking the latest`() {
+        val codes = listOf(auth(1, at = t0 - 5 * min), auth(2, at = t0 - 1 * min))
+        val r = MerchantJoin.join(debit(), codes, emptySet(), settings, listOf(debit()))!!
+        assertThat(r.authorisationId).isEqualTo(2)
+    }
 }

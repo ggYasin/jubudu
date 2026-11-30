@@ -23,3 +23,6 @@
 {"id": "fin-pasargad-short-year", "sender": "B.Pasargad", "body": "000.0000.00000000.0\n+3,030,303 \n99/12/29_23:50\nمانده: 6,060,606\n-", "expect": {"ruleId": "fin:pasargad:txn_short_year"}, "note": "short form with a 2-digit year and the extra dash line"}
 {"id": "fin-pasargad-short-wrong-sender", "sender": "Bank Other", "body": "000.0000.00000000.0\n-1,234,000 \n08/09_14:15\nمانده: 5,678,000", "expect": {}, "note": "short form needs a Pasargad sender id"}
 {"id": "fin-pasargad-long-fee", "sender": "B.Pasargad", "body": "*بانك پاسارگاد*\nکارمزد پيامک\nبرداشت از: 000.0000.00000000.0\nمبلغ: 1,000 ريال\n01/02/03_04:05\nموجودي: 5,000 ريال", "expect": {"ruleId": "fin:pasargad:txn_long"}, "note": "fee line"}
+{"id": "bank-pasargad-otp-09", "sender": "50009000", "body": "بانک پاسارگاد\nخرید\nفروشگاه نمونه\nمبلغ: 1,234,000\nرمز: 11223\n000000******0000\n00/01/02-13:14\ncode: 11223", "expect": {"ruleId": "fin:pasargad:otp_purchase_2020"}}
+{"id": "bank-pasargad-otp-10", "sender": "50009000", "body": "بانک پاسارگاد\nانتقال به\n000000******0000\nمبلغ: 2,000,000\nرمز: 33445\n00/01/02-13:14\ncode: 33445", "expect": {"ruleId": "fin:pasargad:otp_transfer_2020"}}
+{"id": "bank-pasargad-otp-11", "sender": "50009000", "body": "بانک پاسارگاد\nدرخواست پایا به نمونه ..\nمبلغ: 9,090,909\nکد: 77889", "expect": {"ruleId": "fin:pasargad:paya_request_code"}}
