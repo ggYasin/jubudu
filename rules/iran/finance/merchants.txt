@@ -1,0 +1,23 @@
+#! kind=finance-merchants version=1 purpose="Merchant text to spending category (national brands and services only)"
+# Jubudu Persian (Iran) finance data: merchant phrases (phrase syntax of the spam pack). Public national brands only,
+# never a local shop. The first section that matches the merchant text decides the category; none matches: OTHER.
+#! section category=FOOD
+اسنپ فود
+تپسی فود
+اسنپ مارکت
+#! section category=TRANSPORTATION
+اسنپ
+تپسی
+#! section category=SHOPPING
+دیجی کالا
+دیجیکالا
+دیجی استایل
+ترب
+#! section category=RECHARGE
+ایرانسل
+همراه اول
+رایتل
+شارژ
+#! section category=UTILITY_BILL
+مخابرات
+قبض

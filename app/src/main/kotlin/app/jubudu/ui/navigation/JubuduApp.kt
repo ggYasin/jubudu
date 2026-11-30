@@ -74,9 +74,11 @@ import app.jubudu.ui.inbox.BinScreen
 import app.jubudu.ui.inbox.InboxScreen
 import app.jubudu.ui.onboarding.OnboardingScreen
 import app.jubudu.ui.restore.RestoreScreen
+import app.jubudu.ui.rules.IranRulesScreen
 import app.jubudu.ui.rules.RuleWizardScreen
 import app.jubudu.ui.rules.RulesScreen
 import app.jubudu.ui.search.SearchScreen
+import app.jubudu.ui.settings.CategoriesScreen
 import app.jubudu.ui.settings.LicensesScreen
 import app.jubudu.ui.settings.PermissionsInfoScreen
 import app.jubudu.ui.settings.PrivacyPolicyScreen
@@ -470,6 +472,7 @@ private fun MainScaffold(
                         onSettings = { navController.navigate(Routes.SETTINGS) },
                         onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
                         onOpenSpamChoices = { navController.navigate(Routes.SPAM_CHOICES) },
+                        onEditCategories = { navController.navigate(Routes.CATEGORIES) },
                     )
                 }
             }
@@ -525,6 +528,7 @@ private fun MainScaffold(
                     ),
             ) {
                 ConversationScreen(
+                    onEditIranRule = { family -> navController.navigate(Routes.iranRules(family)) },
                     onBack = { navController.popBackStack() },
                     onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
                     // Forward: the compose screen with the text prefilled,
@@ -622,6 +626,7 @@ private fun MainScaffold(
             }
             composable(Routes.RESTORE) { RestoreScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.DIAGNOSTICS) { DiagnosticsScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.CATEGORIES) { CategoriesScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.PRIVACY_POLICY) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.LICENSES) { LicensesScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.PERMISSIONS_INFO) { PermissionsInfoScreen(onBack = { navController.popBackStack() }) }
@@ -632,6 +637,16 @@ private fun MainScaffold(
                     onEditRule = { ruleId -> navController.navigate(Routes.ruleWizardEdit(ruleId)) },
                     onDuplicateRule = { ruleId -> navController.navigate(Routes.ruleWizardDuplicate(ruleId)) },
                     onOpenSpamChoices = { navController.navigate(Routes.SPAM_CHOICES) },
+                    onOpenPersianRules = { navController.navigate(Routes.iranRules()) },
+                )
+            }
+            composable(
+                route = Routes.IRAN_RULES,
+                arguments = listOf(navArgument("family") { defaultValue = "" }),
+            ) { entry ->
+                IranRulesScreen(
+                    onBack = { navController.popBackStack() },
+                    initialFamily = entry.arguments?.getString("family")?.ifEmpty { null },
                 )
             }
             composable(Routes.SPAM_CHOICES) { VerdictInventoryScreen(onBack = { navController.popBackStack() }) }
@@ -678,6 +693,7 @@ private fun settingsNavigation(navController: NavHostController) =
         onLicenses = { navController.navigate(Routes.LICENSES) },
         onShareLogs = { navController.navigate(Routes.DIAGNOSTICS) },
         onRestore = { navController.navigate(Routes.RESTORE) },
+        onEditCategories = { navController.navigate(Routes.CATEGORIES) },
     )
 
 /** The nav route rendering a top-level tab. */

@@ -24,12 +24,14 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -177,6 +179,7 @@ class SettingsBackupManagerTest {
         repo.setDefaultInboxFilter(null)
         repo.setDefaultFinanceFilter(FinanceTab.CREDIT_CARDS)
         repo.setFinanceCurrency("CLP")
+        repo.setFinanceDisplayUnit(IranUnit.RIAL)
         repo.setTransactionNotifications(false)
         repo.setConversationShortcuts(false)
         repo.setLogoBackground(LogoBackground.WHITE)
@@ -189,6 +192,9 @@ class SettingsBackupManagerTest {
         repo.setInboxPillOrder(InboxPill.entries.reversed())
         repo.setInboxHiddenPills(setOf(InboxPill.UNKNOWN, InboxPill.SPAM))
         repo.setInboxUnreadToggle(false)
+        repo.setInboxPillNames(mapOf(InboxPill.OTP to "Codes"))
+        repo.setInboxPillIcons(mapOf(InboxPill.IMPORTANT to PillIcon.STAR))
+        repo.setSwipeBetweenCategories(false)
         repo.setFinancePillOrder(FinanceTab.entries.reversed())
         repo.setFinanceHiddenPills(setOf(FinanceTab.RECHARGES))
         repo.setAlertsPillOrder(AlertFilter.entries.reversed())
@@ -219,6 +225,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.showRichAvatars.first()).isFalse()
         assertThat(repo.conversationShortcuts.first()).isFalse()
         assertThat(repo.financeCurrency.first()).isEqualTo("CLP")
+        assertThat(repo.financeDisplayUnit.first()).isEqualTo(IranUnit.RIAL)
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionsEnabled.first()).isFalse()

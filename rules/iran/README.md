@@ -82,3 +82,43 @@ any of these is rejected, even when the phrase would improve the results.
 - Raw patterns (`re:`) exist only in `codes/cleanup.txt`. There, and in every pattern the build generates: explicit
   character classes such as `[0-9]`, `[ \t\n]`, `[A-Za-z]`; never `\d`, `\w`, `\b` or `\s`; no inline flags such as
   `(?i)` (an ASCII letter becomes `[xX]`); no unbounded lookbehind (no `*`, `+` or `{n,}` inside a lookbehind).
+
+## Finance files (`rules/iran/finance/`)
+Data of the Iranian finance extractor (specification: `analysis/persian/docs/finance-port-spec.md`, sections 5 and 2). They
+are NOT part of the spam and code pack folder, but `scripts/build_iran_rules.py` compiles them into the same asset
+(top-level key `finance`) and checks them in the same run. Adding a bank is one new file plus its fixtures; adding a
+template variant is a few lines in the bank's file; no Kotlin changes.
+
+| file | content |
+|---|---|
+| `shahr.txt`, `pasargad.txt` | one file per bank: `#! bank` (name, unit, feecap, sender ids, header line), `#! ops` (operation text = kind), `#! join`, then `#! template` blocks |
+| `generic.txt` | cue words of the generic procedure, in sections `role=guard`, `debit`, `credit`, `balance`, `balance-not`, `account` |
+| `merchants.txt` | merchant phrases (spam-pack phrase syntax) in sections `category=<MerchantCategory>`; national brands only |
+
+Texts are written in finance text: Persian yeh and keheh, ASCII digits, no ZWNJ, no direction marks, single spaces, trimmed lines.
+A template is one line per message line; the whole message must match, tried in file order, first match wins:
+
+| token | meaning |
+|---|---|
+| literal text | itself; a space is one or more spaces, but optional next to `:`, `،`, a placeholder or a line end; `:` and `،` also accept a space on either side |
+| `{amount}` `{balance}` `{amount:signed}` | grouped amount (`{balance}` may carry a minus, `{amount:signed}` needs a sign before or after) |
+| `{account}` `{card}` `{otp}` | account or IBAN, masked card, 4 to 8 digits |
+| `{date}` `{date:md}` `{date:mmdd}` `{time}` | Shamsi date (4- or 2-digit year), `MM/DD`, `MMDD`, `H:MM[:SS]` |
+| `{op}` `{merchant}` | one line of free text, captured |
+| `{any}` | any text inside the line, not captured |
+| `{name:key=text\|key=text}` | choice captured as its key; `name` is `dir`, `kind`, `event` or `flag` |
+| `{text\|text\|}` | uncaptured choice; an empty alternative makes it optional |
+| `{opt}` at the start of a line | the whole line may be absent |
+| `{lines}` alone on a line | zero or more whole lines |
+| `{rest}` | the rest of the message |
+
+Template headers: `#! template id=<id> class=<class> [dir=debit\|credit] [kind=<kind>] [requires=sender]`. Classes: `txn`,
+`balance`, `otp-purchase`, `otp-transfer`, `otp-ticket`, `otp-other`, `login`, `card-notice`, `hold`, `fee-notice`,
+`marketing`. `requires=sender` means the sender id must be in the bank's `ids`. Kinds are listed in the specification (5.3).
+
+The build compiles each template to ONE anchored regular expression (the app only compiles the emitted strings) and fails on:
+an unknown placeholder, class or kind, a duplicate template id or sender id, a template without a line, a header longer than
+40 characters, an id with spaces at the ends, a regex outside the policy, a bank without fixtures, a template that no
+fixture reaches, or a fixture that reaches a template other than the one it names (or a `txn` template when it is not a
+ledger fixture). Fixtures live in `testdata/persian/finance/<bank>.jsonl`: `id`, `sender`, `body`, and
+`expect.ruleId` = `fin:<bank>:<template id>` (omit it for a message no template may match). Every value is invented.

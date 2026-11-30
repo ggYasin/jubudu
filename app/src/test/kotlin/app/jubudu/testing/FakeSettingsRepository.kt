@@ -12,12 +12,14 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -223,6 +225,12 @@ open class FakeSettingsRepository : SettingsRepository {
         financeCurrency.value = value
     }
 
+    override val financeDisplayUnit = MutableStateFlow(IranUnit.TOMAN)
+
+    override suspend fun setFinanceDisplayUnit(value: IranUnit) {
+        financeDisplayUnit.value = value
+    }
+
     // endregion
 
     // region Notifications
@@ -305,6 +313,24 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setInboxHiddenPills(value: Set<InboxPill>) {
         inboxHiddenPills.value = value
+    }
+
+    override val inboxPillNames = MutableStateFlow(emptyMap<InboxPill, String>())
+
+    override suspend fun setInboxPillNames(value: Map<InboxPill, String>) {
+        inboxPillNames.value = value
+    }
+
+    override val inboxPillIcons = MutableStateFlow(emptyMap<InboxPill, PillIcon>())
+
+    override suspend fun setInboxPillIcons(value: Map<InboxPill, PillIcon>) {
+        inboxPillIcons.value = value
+    }
+
+    override val swipeBetweenCategories = MutableStateFlow(true)
+
+    override suspend fun setSwipeBetweenCategories(value: Boolean) {
+        swipeBetweenCategories.value = value
     }
 
     override val inboxUnreadToggle = MutableStateFlow(true)

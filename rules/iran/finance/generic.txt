@@ -1,0 +1,52 @@
+#! kind=finance-generic version=1 purpose="Cue words of the generic finance procedure (banks without a data file)"
+# Jubudu Persian (Iran) finance data: generic cue words, one per line, in finance text form (Persian yeh and keheh,
+# ASCII digits, no ZWNJ). A section names its role: guard, debit, credit, balance, balance-not, account.
+# The generic procedure itself (order of the steps, line shapes) is code; only the words are data.
+#! section role=guard
+رمز
+بلیت
+پویا
+کد
+code
+ورود
+اشتباه وارد
+منقضی
+سررسید
+قسط
+مسدود
+کسر می گردد
+کسر خواهد
+خواهد شد
+لغو
+http
+www.
+جایزه
+تومان
+هزار ریال
+میلیون ریال
+تمدید
+#! section role=debit
+برداشت
+خرید
+پرداخت
+کسر
+انتقال از
+#! section role=credit
+واریز
+دریافت
+افزایش
+#! section role=balance
+مانده
+موجودی
+#! section role=balance-not
+مانده معوق
+مانده جریمه
+مانده بدهی
+مانده قسط
+مانده تسهیلات
+#! section role=account
+حساب
+سپرده
+کارت
+از
+به

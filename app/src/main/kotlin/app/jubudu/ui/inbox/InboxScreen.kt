@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Archive
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MarkEmailRead
@@ -46,6 +49,7 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -83,6 +87,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,6 +96,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -101,6 +107,7 @@ import androidx.paging.compose.itemKey
 import app.jubudu.R
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
@@ -116,18 +123,22 @@ import app.jubudu.ui.components.MutedIndicator
 import app.jubudu.ui.components.MutedIndicatorIcon
 import app.jubudu.ui.components.OtpBanner
 import app.jubudu.ui.components.PagedRowPlaceholder
+import app.jubudu.ui.components.PillIconDialog
 import app.jubudu.ui.components.SelectionState
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.SwipeableMessageItem
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.awaitingFirstPage
-import app.jubudu.ui.components.defaultLabel
+import app.jubudu.ui.components.categorySwipe
+import app.jubudu.ui.components.displayLabel
 import app.jubudu.ui.components.labelRes
+import app.jubudu.ui.components.vector
 import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions
 import app.jubudu.ui.rules.SenderRuleDialog
 import app.jubudu.ui.rules.senderRuleSavedMessage
+import app.jubudu.ui.settings.PillRenameDialog
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -144,11 +155,20 @@ fun InboxScreen(
     onSettings: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
     onOpenSpamChoices: () -> Unit = {},
+    onEditCategories: () -> Unit = {},
     viewModel: InboxViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    // F22: with row swipe actions OFF, the list swipes between categories.
+    val listModifier =
+        Modifier
+            .fillMaxSize()
+            .categorySwipe(
+                enabled = state.swipeBetweenCategories && !state.swipeActionsEnabled && !selection.active,
+                onSwipe = viewModel::swipeCategory,
+            )
     val allSelectedPinned by viewModel.allSelectedPinned.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -484,7 +504,7 @@ fun InboxScreen(
                     subtitle = stringResource(R.string.inbox_empty_subtitle),
                 )
             } else if (!awaitingFirstPage) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = listClearance) {
+                LazyColumn(state = listState, modifier = listModifier, contentPadding = listClearance) {
                     // Top banners in the PINNED precedence order (OTP >
                     // default-SMS > contacts > sorting) - the enum order IS
                     // the on-screen order; see InboxBannerSlot.
@@ -550,6 +570,12 @@ fun InboxScreen(
                     if (state.pills.showsRow) {
                         item(key = "filters") {
                             FilterChipRow(
+                                swipeEnabled = state.swipeBetweenCategories && state.swipeActionsEnabled,
+                                onSwipe = viewModel::swipeCategory,
+                                onRename = viewModel::renamePill,
+                                onSetIcon = viewModel::setPillIcon,
+                                onMove = viewModel::movePill,
+                                onEditCategories = onEditCategories,
                                 filter = state.filter,
                                 unreadCounts = state.unreadCounts,
                                 pills = state.pills,
@@ -1030,6 +1056,12 @@ private fun UnreadSwitch(
  */
 @Composable
 private fun FilterChipRow(
+    swipeEnabled: Boolean,
+    onSwipe: (Boolean) -> Unit,
+    onRename: (InboxPill, String) -> Unit,
+    onSetIcon: (InboxPill, PillIcon) -> Unit,
+    onMove: (InboxPill, Int) -> Unit,
+    onEditCategories: () -> Unit,
     filter: InboxFilterState,
     unreadCounts: Map<Category, Int>,
     pills: InboxPillConfig,
@@ -1039,7 +1071,10 @@ private fun FilterChipRow(
     onHidePill: (InboxPill) -> Unit,
     onOpenSpamChoices: () -> Unit,
 ) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // F22: with row swipe actions ON, swiping between categories works on the chip bar only.
     LazyRow(
+        modifier = Modifier.categorySwipe(swipeEnabled, onSwipe),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1058,6 +1093,8 @@ private fun FilterChipRow(
             // own: the chip's rounded ripple shows). For accessibility the
             // overlay is invisible and unfocusable; the chip itself is the
             // one node and carries the long-click as a labelled action.
+            var renaming by remember { mutableStateOf(false) }
+            var choosingIcon by remember { mutableStateOf(false) }
             val interaction = remember { MutableInteractionSource() }
             val optionsLabel = stringResource(R.string.category_menu_actions_label)
             Box {
@@ -1072,7 +1109,8 @@ private fun FilterChipRow(
                                 true
                             }
                         },
-                    label = { Text(pill.defaultLabel()) },
+                    label = { Text(pill.displayLabel(pills.names)) },
+                    leadingIcon = pills.icons[pill]?.vector()?.let { vector -> { Icon(vector, contentDescription = null) } },
                     trailingIcon =
                         if (count > 0) {
                             { Badge { Text(count.toString()) } }
@@ -1113,6 +1151,50 @@ private fun FilterChipRow(
                         )
                     }
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_rename)) },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            renaming = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_change_icon)) },
+                        leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            choosingIcon = true
+                        },
+                    )
+                    // "Left"/"right" are screen directions: in RTL the earlier tab is on the right.
+                    val leftDelta = if (rtl) 1 else -1
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_move_left)) },
+                        enabled = CategoryTabs.canMove(pills.ordered, pills.hidden, pill, leftDelta),
+                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onMove(pill, leftDelta)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_move_right)) },
+                        enabled = CategoryTabs.canMove(pills.ordered, pills.hidden, pill, -leftDelta),
+                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onMove(pill, -leftDelta)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.category_menu_edit)) },
+                        leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onEditCategories()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.category_menu_hide)) },
                         leadingIcon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
                         onClick = {
@@ -1121,6 +1203,26 @@ private fun FilterChipRow(
                         },
                     )
                 }
+            }
+            if (renaming) {
+                PillRenameDialog(
+                    current = pills.names[pill].orEmpty(),
+                    onConfirm = {
+                        onRename(pill, it)
+                        renaming = false
+                    },
+                    onDismiss = { renaming = false },
+                )
+            }
+            if (choosingIcon) {
+                PillIconDialog(
+                    current = pills.icons[pill] ?: PillIcon.DEFAULT,
+                    onPick = {
+                        onSetIcon(pill, it)
+                        choosingIcon = false
+                    },
+                    onDismiss = { choosingIcon = false },
+                )
             }
         }
     }

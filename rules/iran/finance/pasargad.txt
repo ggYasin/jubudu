@@ -1,0 +1,93 @@
+#! kind=finance-bank bank=pasargad version=1 purpose="Bank Pasargad: account notices (long and short form), dynamic passwords, security notices"
+# Jubudu Persian (Iran) finance data: Bank Pasargad. Template wording only (public bank wording); no real values.
+# Written in finance text form: Persian yeh and keheh, ASCII digits, direction marks removed, lines trimmed.
+# The short ledger form has no bank word at all: its template requires a sender id from the list below.
+#! bank name="بانک پاسارگاد" unit=rial feecap=100,000 ids="b.pasargad,500019000,50009000,+9810009000,9830009000,50009001" header="*بانک پاسارگاد*"
+#! ops
+کارت = card
+بانکداری مدرن = modern-banking
+اتاق پایاپای الکترونیک = paya
+پایاپای الکترونیکی طرح چکاوک = cheque
+کارمزد* = fee
+آبونمان* = fee
+*سهام عدالت* = dividend
+* = branch
+#! join purchase=purchase,bill,other,branch,card,modern-banking,instant-transfer transfer=card-transfer,instant-transfer,paya,card,modern-banking
+#! template id=txn_long class=txn
+*بانک پاسارگاد*
+{op}
+{opt}{flag:reversal=سند برگشت عملیات}
+{dir:debit=برداشت از|credit=واریز به}: {account}
+مبلغ: {amount} ریال
+{date}_{time}
+موجودی: {balance} ریال
+#! template id=txn_long_cheque class=txn dir=credit kind=cheque
+*بانک پاسارگاد*
+{op}
+واریز چک {date} به: {account}
+مبلغ: {amount} ریال
+{date}_{time}
+موجودی: {balance} ریال
+#! template id=txn_short class=txn requires=sender
+{account}
+{amount:signed}
+{date:md}_{time}
+مانده: {balance}
+{opt}-
+#! template id=txn_short_year class=txn requires=sender
+{account}
+{amount:signed}
+{date}_{time}
+مانده: {balance}
+{opt}-
+#! template id=otp_purchase class=otp-purchase
+{بانک |}پاسارگاد
+{kind:purchase=خرید|bill=پرداخت}
+{merchant}
+مبلغ: {amount}
+رمز: {otp}
+{time}
+#! template id=otp_transfer class=otp-transfer
+{بانک |}پاسارگاد
+انتقال به
+{card}
+مبلغ: {amount}
+رمز: {otp}
+{time}
+#! template id=paya_code class=otp-transfer kind=paya
+پایا به {merchant}
+مبلغ: {amount}
+درگاه: {any}
+رمز: {otp}
+#! template id=otp_dynamic_a class=otp-other
+بانک پاسارگاد
+رمز پویا: {otp}
+{time}کارت{card}
+code: {otp}
+#! template id=otp_dynamic_b class=otp-other
+بانک پاسارگاد
+رمز: {otp}
+{card}
+{date}-{time}
+code: {otp}
+#! template id=otp_onetime class=otp-other
+بانک پاسارگاد
+رمزیکبار مصرف: {otp}
+ساعت {time} کارت{card}
+#! template id=code_ident class=otp-other
+کد شناسایی{any}: {otp}
+{opt}درگاه: {any}
+#! template id=login_notice class=login
+ورود به {any}در تاریخ {date}{any}بانک پاسارگاد
+#! template id=card_pin_wrong class=card-notice
+مشتری گرامی، رمز {اول|دوم} کارت شما به شماره {card} در تاریخ {date} ساعت {time} اشتباه وارد شده است.
+{lines}
+بانک پاسارگاد
+#! template id=card_event class=card-notice
+پاسارگاد
+وضعیت کارت{card}
+{lines}
+#! template id=card_expiry class=card-notice
+مشتری گرامی،
+کارت شما به شماره {card} در تاریخ {date} منقضی می شود.{any}
+بانک پاسارگاد

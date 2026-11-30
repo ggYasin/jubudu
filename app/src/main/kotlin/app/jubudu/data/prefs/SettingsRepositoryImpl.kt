@@ -22,12 +22,15 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillAppearance
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -368,6 +371,13 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_FINANCE_CURRENCY] = value?.uppercase() ?: AUTO_CURRENCY }
     }
 
+    override val financeDisplayUnit: Flow<IranUnit> =
+        dataStore.data.map { it[KEY_FINANCE_DISPLAY_UNIT].toEnum(IranUnit.TOMAN) }
+
+    override suspend fun setFinanceDisplayUnit(value: IranUnit) {
+        dataStore.edit { it[KEY_FINANCE_DISPLAY_UNIT] = value.name }
+    }
+
     // endregion
 
     // region Notifications
@@ -499,6 +509,27 @@ class SettingsRepositoryImpl(
 
     override suspend fun setInboxHiddenPills(value: Set<InboxPill>) {
         dataStore.edit { it[KEY_INBOX_HIDDEN_PILLS] = value.toStoredNames() }
+    }
+
+    override val inboxPillNames: Flow<Map<InboxPill, String>> =
+        dataStore.data.map { PillAppearance.decodeLabels(it[KEY_INBOX_PILL_NAMES]) }
+
+    override suspend fun setInboxPillNames(value: Map<InboxPill, String>) {
+        dataStore.edit { it[KEY_INBOX_PILL_NAMES] = PillAppearance.encodeLabels(value) }
+    }
+
+    override val inboxPillIcons: Flow<Map<InboxPill, PillIcon>> =
+        dataStore.data.map { PillAppearance.decodeIcons(it[KEY_INBOX_PILL_ICONS]) }
+
+    override suspend fun setInboxPillIcons(value: Map<InboxPill, PillIcon>) {
+        dataStore.edit { it[KEY_INBOX_PILL_ICONS] = PillAppearance.encodeIcons(value) }
+    }
+
+    override val swipeBetweenCategories: Flow<Boolean> =
+        dataStore.data.map { it[KEY_SWIPE_BETWEEN_CATEGORIES] ?: true }
+
+    override suspend fun setSwipeBetweenCategories(value: Boolean) {
+        dataStore.edit { it[KEY_SWIPE_BETWEEN_CATEGORIES] = value }
     }
 
     override val inboxUnreadToggle: Flow<Boolean> =
@@ -728,6 +759,7 @@ class SettingsRepositoryImpl(
         // region Finance
         val KEY_DEFAULT_FINANCE_FILTER = stringPreferencesKey("default_finance_filter")
         val KEY_FINANCE_CURRENCY = stringPreferencesKey("finance_currency")
+        val KEY_FINANCE_DISPLAY_UNIT = stringPreferencesKey("finance_display_unit")
 
         // endregion
 
@@ -763,6 +795,9 @@ class SettingsRepositoryImpl(
         // region Inbox
         val KEY_INBOX_PILL_ORDER = stringPreferencesKey("inbox_pill_order")
         val KEY_INBOX_HIDDEN_PILLS = stringSetPreferencesKey("inbox_hidden_pills")
+        val KEY_INBOX_PILL_NAMES = stringPreferencesKey("inbox_pill_names")
+        val KEY_INBOX_PILL_ICONS = stringPreferencesKey("inbox_pill_icons")
+        val KEY_SWIPE_BETWEEN_CATEGORIES = booleanPreferencesKey("swipe_between_categories")
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")
         // endregion
 

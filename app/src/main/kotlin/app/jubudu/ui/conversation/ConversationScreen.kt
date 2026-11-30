@@ -155,6 +155,7 @@ import app.jubudu.ui.components.rememberComposerInsertions
 import app.jubudu.ui.components.rememberContactInsertLauncher
 import app.jubudu.ui.components.scaledBy
 import app.jubudu.ui.rules.SenderRuleDialog
+import app.jubudu.ui.rules.WhyThisSheet
 import app.jubudu.ui.rules.senderRuleSavedMessage
 import app.jubudu.ui.settings.DirectCall
 import app.jubudu.ui.settings.ExternalLinks
@@ -168,6 +169,7 @@ fun ConversationScreen(
     onBack: () -> Unit,
     onCreateRule: (sender: String, body: String) -> Unit,
     onForward: (text: String) -> Unit,
+    onEditIranRule: (family: String) -> Unit = {},
     viewModel: ConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -197,6 +199,7 @@ fun ConversationScreen(
     // snapshot of the entity (not just an id): the row keeps rendering even
     // if the message is binned underneath the open dialog.
     var detailsMessage by remember { mutableStateOf<MessageEntity?>(null) }
+    var whyMessageId by remember { mutableStateOf<Long?>(null) }
     var detailsDataSimHint by remember { mutableStateOf<DataSimHint?>(null) }
 
     // The thread's MMS attachments keyed by message id, and the image
@@ -511,6 +514,13 @@ fun ConversationScreen(
                             it.id in selection.selected && it.message?.userCategory != null
                         },
                     onCopyOtp = copyOtp,
+                    onWhy =
+                        singleSelected?.message?.takeIf { !it.isOutgoing }?.let { m ->
+                            {
+                                viewModel.exitSelection()
+                                whyMessageId = m.id
+                            }
+                        },
                     onShowDetails = {
                         detailsMessage = singleSelected?.message
                         detailsDataSimHint = singleSelected?.dataSimHint
@@ -853,6 +863,17 @@ fun ConversationScreen(
         }
     }
 
+    whyMessageId?.let { id ->
+        WhyThisSheet(
+            messageId = id,
+            onDismiss = { whyMessageId = null },
+            onEditRule = { family ->
+                whyMessageId = null
+                onEditIranRule(family)
+            },
+        )
+    }
+
     // "More details" for the single selected message. Rows come from the
     // pure MessageDetails mapping; the name is the SAME contact →
     // sender-directory → raw-address resolution the top bar already shows
@@ -1119,6 +1140,7 @@ private fun ConversationSelectionBar(
     onClearChoice: () -> Unit,
     hasChoice: Boolean,
     onCopyOtp: (String) -> Unit,
+    onWhy: (() -> Unit)?,
     onShowDetails: () -> Unit,
     onCreateRule: (body: String) -> Unit,
     onSaveAttachments: (List<AttachmentEntity>) -> Unit,
@@ -1261,6 +1283,16 @@ private fun ConversationSelectionBar(
                         onClick = {
                             menuOpen = false
                             spec.onClick()
+                        },
+                    )
+                }
+                if (onWhy != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.why_action)) },
+                        leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onWhy()
                         },
                     )
                 }

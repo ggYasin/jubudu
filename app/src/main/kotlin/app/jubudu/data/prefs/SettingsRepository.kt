@@ -12,12 +12,14 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -301,6 +303,11 @@ interface SettingsRepository {
 
     suspend fun setFinanceCurrency(value: String?)
 
+    /** Unit Iranian Rial amounts are shown in (stored amounts are always Rial). Default Toman. */
+    val financeDisplayUnit: Flow<IranUnit>
+
+    suspend fun setFinanceDisplayUnit(value: IranUnit)
+
     // endregion
 
     // region Notifications
@@ -455,6 +462,21 @@ interface SettingsRepository {
     val inboxHiddenPills: Flow<Set<InboxPill>>
 
     suspend fun setInboxHiddenPills(value: Set<InboxPill>)
+
+    /** User display names of the Inbox pills (F27); display only, empty = built-in names. */
+    val inboxPillNames: Flow<Map<InboxPill, String>>
+
+    suspend fun setInboxPillNames(value: Map<InboxPill, String>)
+
+    /** User-chosen icons of the Inbox pills (F27); empty = no icons. */
+    val inboxPillIcons: Flow<Map<InboxPill, PillIcon>>
+
+    suspend fun setInboxPillIcons(value: Map<InboxPill, PillIcon>)
+
+    /** F22: horizontal swipes move between categories (default on). */
+    val swipeBetweenCategories: Flow<Boolean>
+
+    suspend fun setSwipeBetweenCategories(value: Boolean)
 
     /**
      * Whether the "Unread" switch above the Inbox pills is shown (issue

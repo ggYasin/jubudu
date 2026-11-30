@@ -43,9 +43,9 @@ class PillOrderDialogContractTest {
         // The only composable that declares a reorder handle or its gesture.
         val ui = File("src/main/kotlin/app/jubudu/ui").walk().filter { it.extension == "kt" }.toList()
         val handles = ui.filter { "Icons.Default.DragIndicator" in it.readText() }.map { it.name }
-        assertThat(handles).containsExactly("PillOrderDialog.kt")
+        assertThat(handles).containsExactly("PillOrderDialog.kt", "CategoriesScreen.kt")
         val gestures = ui.filter { "detectDragGestures(" in it.readText() }.map { it.name }
-        assertThat(gestures).containsExactly("PillOrderDialog.kt")
+        assertThat(gestures).containsExactly("PillOrderDialog.kt", "CategoriesScreen.kt")
     }
 
     @Test
@@ -142,9 +142,8 @@ class PillOrderDialogContractTest {
                 }.map { it.path }
         assertThat(offenders).isEmpty()
         assertThat(File("src/main/kotlin/app/jubudu/domain/model/InboxPillLabels.kt").exists()).isFalse()
-        // The pill row and both pill dialogs render the built-in names directly.
-        assertThat(source("ui/inbox/InboxScreen.kt")).contains("label = { Text(pill.defaultLabel()) },")
+        // ui-01 (F27): the pill row now shows the user's display names, kept in a NEW key.
+        assertThat(source("ui/inbox/InboxScreen.kt")).contains("label = { Text(pill.displayLabel(pills.names)) },")
         assertThat(settings.split("label = { it.defaultLabel() },").size - 1).isEqualTo(2)
-        assertThat(source("ui/inbox/InboxPillConfig.kt")).doesNotContain("labels")
     }
 }

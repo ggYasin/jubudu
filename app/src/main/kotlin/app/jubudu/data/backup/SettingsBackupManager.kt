@@ -196,10 +196,14 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.BooleanEntry("date_tap_switches_calendar"),
             SettingsBackupEntry.StringEntry("shamsi_month_names"),
             SettingsBackupEntry.StringEntry("shamsi_digits"),
+            SettingsBackupEntry.StringEntry("finance_display_unit"),
             // endregion
             // region Inbox
             SettingsBackupEntry.StringEntry("inbox_pill_order"),
             SettingsBackupEntry.StringSetEntry("inbox_hidden_pills"),
+            SettingsBackupEntry.StringEntry("inbox_pill_names"),
+            SettingsBackupEntry.StringEntry("inbox_pill_icons"),
+            SettingsBackupEntry.BooleanEntry("swipe_between_categories"),
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),
             // endregion
             // region Finance

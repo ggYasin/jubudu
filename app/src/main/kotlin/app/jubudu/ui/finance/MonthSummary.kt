@@ -115,12 +115,15 @@ object MonthSummary {
 
     /**
      * The currency the month is summarised in: the one most of the counted
-     * rows are in, the most recent row's currency on a tie, INR for an
-     * empty month (the app's historic default - and what every pre-v23 row
-     * is marked).
+     * rows are in, the most recent row's currency on a tie, [emptyMonthCurrency]
+     * for an empty month (INR, the app's historic default - and what every
+     * pre-v23 row is marked; IRR when the Iranian pack is active).
      */
-    fun dominantCurrency(transactions: List<TransactionEntity>): String {
-        if (transactions.isEmpty()) return CurrencyCatalog.INR_CODE
+    fun dominantCurrency(
+        transactions: List<TransactionEntity>,
+        emptyMonthCurrency: String = CurrencyCatalog.INR_CODE,
+    ): String {
+        if (transactions.isEmpty()) return emptyMonthCurrency
         val newestByCurrency = transactions.groupBy { it.currency }.mapValues { (_, rows) -> rows.maxOf { it.timestamp } }
         return transactions
             .groupingBy { it.currency }

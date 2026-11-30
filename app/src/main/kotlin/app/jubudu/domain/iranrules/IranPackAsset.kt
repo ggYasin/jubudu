@@ -1,5 +1,6 @@
 package app.jubudu.domain.iranrules
 
+import app.jubudu.domain.irfinance.IrFinanceAsset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -20,6 +21,8 @@ data class IranPackAsset(
     val relationship: IranRelationship,
     /** `renamed.<old>=<new>` of the PACK file: families renamed since earlier packs (spec 5.3). Absent when none. */
     val renamed: Map<String, String> = emptyMap(),
+    /** Iranian finance templates, cue words and merchant phrases (finance-port-spec 5.4). Empty in an old asset. */
+    val finance: IrFinanceAsset = IrFinanceAsset(),
 ) {
     companion object {
         /** Asset path under the app's assets. */

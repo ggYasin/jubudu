@@ -50,12 +50,17 @@ object Routes {
         }
 
     const val PRIVACY_POLICY = "settings/privacy"
+    const val CATEGORIES = "settings/categories"
     const val LICENSES = "settings/licenses"
     const val PERMISSIONS_INFO = "settings/permissions"
     const val DIAGNOSTICS = "settings/diagnostics"
     const val RESTORE = "settings/restore"
     const val RULES = "rules"
     const val SPAM_CHOICES = "rules/spam-choices"
+    const val IRAN_RULES = "rules/persian?family={family}"
+
+    /** The Persian rules screen, optionally opened on one family's phrase list. */
+    fun iranRules(family: String = "") = "rules/persian?family=" + android.net.Uri.encode(family)
 
     const val CONVERSATION = "conversation/{threadId}?messageId={messageId}"
 
