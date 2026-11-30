@@ -198,7 +198,8 @@ class MessageScheduler
          * Re-registers every pending schedule (after boot, a time-set or a
          * timezone change, and at every app start). A PLANNED schedule whose
          * moment passed while the device was off fires immediately; future
-         * ones get fresh alarms.
+         * ones get fresh alarms. A user-scheduled (not delayed) send at most [SCHEDULED_GRACE_MS] late is sent; later it becomes
+         * FAILED ("phone was off at the scheduled time") with Retry and a notification (A7).
          *
          * A DELAYED send (marked, see [PendingSend]) is only a few seconds of
          * undo window, so it must never go out hours late:
@@ -218,7 +219,8 @@ class MessageScheduler
                     val at = message.scheduledAt ?: continue
                     val delayed = PendingSend.isPending(message)
                     when {
-                        delayed && at <= nowMs - PendingSend.GRACE_MS -> {
+                        // A7: a user-scheduled send more than an hour late is not sent behind the user's back.
+                        (delayed && at <= nowMs - PendingSend.GRACE_MS) || (!delayed && at <= nowMs - SCHEDULED_GRACE_MS) -> {
                             if (messageDao.markFailedFromSchedule(message.id, SendFailureReason.APP_STOPPED.name) > 0) {
                                 alarms.cancel(message.id)
                                 tooLate += message
@@ -244,4 +246,9 @@ class MessageScheduler
 
         /** Whether the next schedule will fire exactly (drives the picker hint). */
         fun exactAlarmsAllowed(): Boolean = alarms.exactAlarmsAllowed()
+
+        private companion object {
+            /** A user-scheduled send later than this after its time is not sent (A7). */
+            const val SCHEDULED_GRACE_MS = 60 * 60 * 1000L
+        }
     }

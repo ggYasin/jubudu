@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.jubudu.di.ApplicationScope
+import app.jubudu.diagnostics.Diag
 import app.jubudu.work.ReminderAlarmScheduler
 import app.jubudu.work.ScheduledSendRecovery
 import app.jubudu.work.WorkScheduler
@@ -42,12 +43,15 @@ class BootReceiver : BroadcastReceiver() {
     ) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED -> {
-                WorkScheduler.scheduleAll(context)
+                runCatching { WorkScheduler.scheduleAll(context) }
                 val pendingResult = goAsync()
                 applicationScope.launch {
                     try {
-                        reminderAlarmScheduler.rescheduleAll()
-                        scheduledSendRecovery.recover()
+                        // One failing step must not skip the others.
+                        runCatching { reminderAlarmScheduler.rescheduleAll() }
+                            .onFailure { Diag.e("BootReceiver", "reminder re-arm failed", it) }
+                        runCatching { scheduledSendRecovery.recover() }
+                            .onFailure { Diag.e("BootReceiver", "scheduled send recovery failed", it) }
                     } finally {
                         pendingResult.finish()
                     }
@@ -58,7 +62,8 @@ class BootReceiver : BroadcastReceiver() {
                 val pendingResult = goAsync()
                 applicationScope.launch {
                     try {
-                        scheduledSendRecovery.recover()
+                        runCatching { scheduledSendRecovery.recover() }
+                            .onFailure { Diag.e("BootReceiver", "scheduled send recovery failed", it) }
                     } finally {
                         pendingResult.finish()
                     }

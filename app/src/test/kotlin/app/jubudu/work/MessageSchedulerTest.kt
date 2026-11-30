@@ -8,10 +8,12 @@ import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
+import app.jubudu.mms.SendFailureReason
 import app.jubudu.sms.SmsSender
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeSmsGateway
 import app.jubudu.ui.common.UiPrefs
+import app.jubudu.mms.SendFailureReason
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -128,6 +130,20 @@ class MessageSchedulerTest {
             assertThat(row.deliveryStatus).isEqualTo(DeliveryStatus.SCHEDULED)
             val alarm = requireNotNull(shadowAlarms.peekNextScheduledAlarm())
             assertThat(alarm.triggerAtMs).isEqualTo(newTime)
+        }
+
+    @Test
+    fun `rearmAll does not send a scheduled message more than an hour late`() =
+        runBlocking<Unit> {
+            val now = System.currentTimeMillis()
+            val lateId = scheduler.schedule("+15551234567", "late", subscriptionId = null, scheduledAtMs = now + 30_000L)
+
+            val tooLate = scheduler.rearmAll(nowMs = now + 30_000L + 2 * 60 * 60 * 1000L)
+
+            assertThat(tooLate.map { it.id }).containsExactly(lateId)
+            val row = requireNotNull(dao.getById(lateId))
+            assertThat(row.deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
+            assertThat(row.sendFailureReason).isEqualTo(SendFailureReason.APP_STOPPED.name)
         }
 
     @Test
