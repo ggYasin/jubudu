@@ -13,7 +13,6 @@ import app.jubudu.sms.SmsSender
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeSmsGateway
 import app.jubudu.ui.common.UiPrefs
-import app.jubudu.mms.SendFailureReason
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

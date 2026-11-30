@@ -38,7 +38,8 @@ class FullChainMigrationTest {
                 assertThat(db.accountDao().getAll()).isEmpty()
                 assertThat(db.transactionDao().getAll()).isEmpty()
                 for (table in listOf("call_records", "conversation_settings", "finance_overrides")) {
-                    db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM $table").use { assertThat(it.moveToFirst()).isTrue() }
+                    val cursor = db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM $table")
+                    cursor.use { assertThat(it.moveToFirst()).isTrue() }
                 }
             } finally {
                 db.close()
