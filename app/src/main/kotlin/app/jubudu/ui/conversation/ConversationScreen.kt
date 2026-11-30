@@ -73,6 +73,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -111,6 +112,7 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
 import app.jubudu.domain.calendar.CalendarSystem
+import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.HighlightSpans
 import app.jubudu.mms.DataSimHint
@@ -172,8 +174,14 @@ fun ConversationScreen(
     onCreateRule: (sender: String, body: String) -> Unit,
     onForward: (text: String) -> Unit,
     onEditIranRule: (family: String) -> Unit = {},
+    /** "Message" on a call row of an operator notice, when the caller already has a conversation. */
+    onOpenCallerConversation: (threadId: Long) -> Unit = {},
+    /** "Message" on a call row when the caller has no conversation yet: a new message to the number. */
+    onComposeTo: (number: String) -> Unit = {},
     viewModel: ConversationViewModel = hiltViewModel(),
 ) {
+    val composerFocus = remember { FocusRequester() }
+    var focusPending by remember { mutableStateOf(viewModel.focusComposerOnOpen) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val simState by viewModel.simState.collectAsStateWithLifecycle()
     val mmsAvailable by viewModel.mmsAvailableState.collectAsStateWithLifecycle()
@@ -696,7 +704,11 @@ fun ConversationScreen(
                                     menuOpen = false
                                     viewModel.changeConversationSettings { s -> s.withNeverSpam(!s.neverSpam) }
                                 }
-                                SwitchMenuItem(R.string.conversation_always_spam, switches.alwaysSpam) {
+                                SwitchMenuItem(
+                                    R.string.conversation_always_spam,
+                                    switches.alwaysSpam,
+                                    help = R.string.conversation_always_spam_help,
+                                ) {
                                     menuOpen = false
                                     viewModel.changeConversationSettings { s -> s.withAlwaysSpam(!s.alwaysSpam) }
                                 }
@@ -722,7 +734,14 @@ fun ConversationScreen(
                 }
 
                 state.repliable -> {
+                    LaunchedEffect(focusPending) {
+                        if (focusPending) {
+                            focusPending = false
+                            runCatching { composerFocus.requestFocus() }
+                        }
+                    }
                     MessageComposerBar(
+                        focusRequester = composerFocus,
                         draft = draft,
                         onDraftChange = viewModel::setDraft,
                         onSend = {
@@ -800,13 +819,31 @@ fun ConversationScreen(
                                         }
                                     }
                                 },
-                            onMessage = { linkScope.launch { listState.animateScrollToItem(0) } },
+                            onMessage = {
+                                linkScope.launch { listState.animateScrollToItem(0) }
+                                runCatching { composerFocus.requestFocus() }
+                            },
                         )
                         return@Column
                     }
                     val selectableText =
                         ConversationSelectionMode.hasSelectableText(item.body, item.message?.mmsStatus)
+                    val isNotice = remember(item.body) { MissedCallDisplay.split(item.body) != null }
+                    val operatorCalls by produceState(emptyList<OperatorCall>(), item.id, isNotice) {
+                        if (isNotice) value = viewModel.operatorCalls(item.id)
+                    }
                     MessageBubble(
+                        operatorCalls = operatorCalls,
+                        onCallCaller = { raw ->
+                            val number = DialableNumber.of(raw)
+                            if (number == null || !DirectCall.place(context, number, state.directCall)) {
+                                linkScope.launch { snackbarHostState.showSnackbar(noLinkHandler) }
+                            }
+                        },
+                        onMessageCaller = { call ->
+                            val thread = call.threadId
+                            if (thread != null) onOpenCallerConversation(thread) else onComposeTo(call.number)
+                        },
                         item = item,
                         highlighted = item.id == highlightedItemId,
                         selected = selection.isSelected(item.id),
@@ -1399,6 +1436,9 @@ private fun MessageBubble(
     pendingTotalMs: Long = 0L,
     onPendingSendNow: () -> Unit = {},
     onPendingCancel: () -> Unit = {},
+    operatorCalls: List<OperatorCall> = emptyList(),
+    onCallCaller: (String) -> Unit = {},
+    onMessageCaller: (OperatorCall) -> Unit = {},
 ) {
     // The time label and metadata line flip the calendar on tap (F13); never in selection mode, where taps select.
     val dateTap = dateTapEnabled && !selectionActive
@@ -1596,6 +1636,12 @@ private fun MessageBubble(
                                         onLinkClick = onLinkClick,
                                         style = bodyStyle,
                                         color = textColor,
+                                        missedCallRows =
+                                            if (operatorCalls.isEmpty()) {
+                                                null
+                                            } else {
+                                                { OperatorCallRows(operatorCalls, onCallCaller, onMessageCaller) }
+                                            },
                                         highlights =
                                             if (LocalViewOptions.current.highlight) {
                                                 remember(item.body, item.message?.extractedOtp) {
@@ -2025,10 +2071,22 @@ private fun ParsedDetailCard(details: Map<String, String>) {
 private fun SwitchMenuItem(
     label: Int,
     checked: Boolean,
+    help: Int? = null,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = { Text(stringResource(label)) },
+        text = {
+            Column {
+                Text(stringResource(label))
+                if (help != null) {
+                    Text(
+                        stringResource(help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         leadingIcon = if (checked) ({ Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null) }) else null,
         onClick = onClick,
     )

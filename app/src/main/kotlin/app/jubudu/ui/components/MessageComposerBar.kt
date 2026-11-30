@@ -70,6 +70,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -169,6 +171,8 @@ fun MessageComposerBar(
     attachmentError: AttachmentError? = null,
     attachmentBudgetBytes: Long = 0L,
     insertions: ComposerInsertions? = null,
+    /** Lets the screen put the caret in the field (F12: "Message" on a missed call). */
+    focusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     // Expand-to-full-screen: state lives HERE, in the one shared bar, so
@@ -352,6 +356,7 @@ fun MessageComposerBar(
                         state = textState,
                         modifier =
                             Modifier
+                                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                                 .fillMaxWidth()
                                 .then(if (barState.fieldFillsHeight) Modifier.fillMaxHeight() else Modifier)
                                 // What OutlinedTextField applies around its own

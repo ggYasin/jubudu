@@ -16,6 +16,7 @@
     <string name="settings_category_personal">Personal</string>
     <string name="conversation_never_spam">Never spam this conversation</string>
     <string name="conversation_always_spam">This chat is spam, all of it</string>
+    <string name="conversation_always_spam_help">Every message from here goes to Spam, now and later. To mark single messages, select them and use Mark as spam.</string>
     <string name="conversation_never_code">Never retrieve code from this conversation</string>
     <string name="conversation_uses_company">I use this company</string>
 </resources>

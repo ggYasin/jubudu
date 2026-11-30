@@ -144,7 +144,7 @@ data class SettingsUiState(
     // region Otp
     val codeArrivalMode: CodeArrivalMode = CodeArrivalMode.DEFAULT,
     val neverCodesFromContacts: Boolean = true,
-    val markCodeMessagesRead: Boolean = false,
+    val markCodeMessagesRead: Boolean = true,
     val otpAutoDeletePolicy: OtpAutoDeletePolicy = OtpAutoDeletePolicy.NEVER,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
     // endregion

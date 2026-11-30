@@ -50,6 +50,9 @@ class CodePopupOverlay(
     private val handler = Handler(Looper.getMainLooper())
     private val state = CodePopupState()
     private var view: View? = null
+
+    /** Called when no card is showing any more (dismissed, expired, or replaced by nothing). */
+    var onClosed: (() -> Unit)? = null
     private val tick = Runnable { if (state.expireIfDue(System.currentTimeMillis())) removeView() }
 
     override fun canShow(): Boolean = canDrawOverlays(appContext)
@@ -60,7 +63,7 @@ class CodePopupOverlay(
 
     private fun showOnMain(card: CodePopupCard) {
         val wm = appContext.getSystemService(WindowManager::class.java) ?: return
-        removeView()
+        removeView(notify = false)
         state.show(card, System.currentTimeMillis())
         val newView = buildView(card)
         val params =
@@ -80,6 +83,7 @@ class CodePopupOverlay(
         } catch (_: RuntimeException) {
             // Permission revoked meanwhile or no window available: the heads-up notification already stands in.
             state.dismiss()
+            onClosed?.invoke()
             return
         }
         view = newView
@@ -87,12 +91,13 @@ class CodePopupOverlay(
         handler.postDelayed(tick, CodePopupState.AUTO_DISMISS_MS)
     }
 
-    private fun removeView() {
+    private fun removeView(notify: Boolean = true) {
         handler.removeCallbacks(tick)
         val v = view ?: return
         view = null
         state.dismiss()
         runCatching { appContext.getSystemService(WindowManager::class.java)?.removeView(v) }
+        if (notify) onClosed?.invoke()
     }
 
     private fun dp(value: Int): Int = (value * appContext.resources.displayMetrics.density).toInt()

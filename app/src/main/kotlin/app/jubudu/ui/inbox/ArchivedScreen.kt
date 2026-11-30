@@ -56,9 +56,11 @@ import app.jubudu.ui.components.AvatarDefaults
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
 import app.jubudu.ui.components.EmptyState
+import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
+import app.jubudu.ui.components.rowTimeText
 
 /**
  * Archived conversations, with per-row and multi-select unarchive / delete.
@@ -228,6 +230,7 @@ private fun ArchivedRow(
     onDelete: () -> Unit,
 ) {
     val message = item.message
+    val rowStyle = LocalViewOptions.current.rowStyle()
     ListItem(
         modifier =
             Modifier.combinedClickable(
@@ -259,7 +262,7 @@ private fun ArchivedRow(
                         )
                     }
                 }
-            } else {
+            } else if (rowStyle.showAvatar) {
                 SenderAvatar(
                     name = item.display.name,
                     richAvatars = richAvatars,
@@ -283,19 +286,21 @@ private fun ArchivedRow(
                     text = message.body,
                     // The snippet reads in its own direction (GitHub #139).
                     style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
-                    maxLines = 2,
+                    maxLines = rowStyle.previewMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(4.dp))
-                CategoryBadge(category = message.category)
+                if (rowStyle.showCategoryTag) {
+                    Spacer(Modifier.height(4.dp))
+                    CategoryBadge(category = message.category)
+                }
             }
         },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = item.timeLabel,
+                        text = rowTimeText(item.message.timestamp, item.timeLabel),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

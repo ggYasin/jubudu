@@ -45,8 +45,6 @@ import kotlinx.coroutines.launch
 
 internal enum class SettingsDialog {
     THEME,
-    INBOX_PILL_ORDER,
-    INBOX_VISIBLE_PILLS,
     FINANCE_PILL_ORDER,
     FINANCE_VISIBLE_PILLS,
     ALERTS_PILL_ORDER,

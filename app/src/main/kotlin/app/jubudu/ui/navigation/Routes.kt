@@ -62,12 +62,13 @@ object Routes {
     /** The Persian rules screen, optionally opened on one family's phrase list. */
     fun iranRules(family: String = "") = "rules/persian?family=" + android.net.Uri.encode(family)
 
-    const val CONVERSATION = "conversation/{threadId}?messageId={messageId}"
+    const val CONVERSATION = "conversation/{threadId}?messageId={messageId}&focusComposer={focusComposer}"
 
     fun conversation(
         threadId: Long,
         messageId: Long = -1L,
-    ) = "conversation/$threadId?messageId=$messageId"
+        focusComposer: Boolean = false,
+    ) = "conversation/$threadId?messageId=$messageId" + if (focusComposer) "&focusComposer=true" else ""
 
     const val COMPOSE = "compose?recipient={recipient}&body={body}&imageUri={imageUri}&threadId={threadId}"
 

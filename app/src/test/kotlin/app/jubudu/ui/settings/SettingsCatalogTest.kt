@@ -212,10 +212,7 @@ class SettingsCatalogTest {
                 // The section master switch leads: everything below it is
                 // meaningless while the tab is hidden.
                 "Show Inbox tab",
-                "Pill order",
-                // Pill customisation (issue #49), directly under the order
-                // it refines: visibility and the Unread switch.
-                "Visible pills",
+                // The old Pill order / Visible pills rows are gone: Edit categories owns order and visibility.
                 "Edit categories",
                 "Unread switch",
                 "Default inbox filter",
@@ -314,7 +311,6 @@ class SettingsCatalogTest {
                 "Transaction notifications",
                 "Pill order",
                 "Pill order",
-                "Pill order",
                 "Swipe right action",
                 "Swipe left action",
                 "Default screen",
@@ -371,10 +367,7 @@ class SettingsCatalogTest {
                 // Notifications: action row that opens Android's own
                 // notification settings for the app (per-channel control).
                 "Customise notifications",
-                // Inbox (GitHub #49): which pills show and whether the
-                // Unread switch is rendered. (Renaming pills was tried on a
-                // branch and dropped before release.)
-                "Visible pills",
+                // Inbox: whether the Unread switch is rendered.
                 "Unread switch",
                 // Messages (GitHub #45): sort by sent vs received time.
                 "Sort messages by",

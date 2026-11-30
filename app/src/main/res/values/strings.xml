@@ -24,7 +24,7 @@
     <string name="action_unmute_sender">Unmute notifications</string>
     <string name="mute_applied">Muted. Messages still arrive here, but nothing will notify. Verification codes are still copied and shown, and scam warnings still show.</string>
     <string name="mute_removed">Unmuted. Notifications are back on for this sender.</string>
-    <string name="action_change_category">Change category</string>
+    <string name="action_change_category">Move to another category</string>
     <!-- Inbox selection overflow entry for the one-step sender rule; reads like the dialog it opens (sender_rule_title). -->
     <string name="action_always_sort_as">Always sort as…</string>
     <string name="action_copy_message">Copy message</string>

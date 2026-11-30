@@ -16,6 +16,7 @@
     <string name="code_popup_copy">Copy</string>
     <string name="code_popup_open">Open</string>
     <string name="code_popup_dismiss">Dismiss</string>
+    <string name="code_popup_service_title">Showing a code</string>
     <string name="settings_code_popup_permission">Show the popup over other apps</string>
     <string name="settings_code_popup_permission_off">Needed for the popup card. Tap to open the system screen and allow it.</string>
     <string name="settings_code_popup_permission_on">Allowed</string>

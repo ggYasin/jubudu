@@ -527,9 +527,15 @@ private fun MainScaffold(
                             type = NavType.LongType
                             defaultValue = -1L
                         },
+                        navArgument("focusComposer") {
+                            type = NavType.BoolType
+                            defaultValue = false
+                        },
                     ),
             ) {
                 ConversationScreen(
+                    onOpenCallerConversation = { threadId -> navController.navigate(Routes.conversation(threadId, focusComposer = true)) },
+                    onComposeTo = { number -> navController.navigate(Routes.compose(recipient = number)) },
                     onEditIranRule = { family -> navController.navigate(Routes.iranRules(family)) },
                     onBack = { navController.popBackStack() },
                     onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },

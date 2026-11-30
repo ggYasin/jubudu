@@ -81,11 +81,11 @@ class PillVisibilityContractTest {
         assertThat(impl).contains("stringSetPreferencesKey(\"alerts_hidden_pills\")")
 
         val settings = SettingsScreenSources.text()
-        for (screen in listOf("INBOX", "FINANCE", "ALERTS")) {
+        for (screen in listOf("FINANCE", "ALERTS")) {
             assertThat(settings).contains("SettingsItem.${screen}_VISIBLE_PILLS -> {")
             assertThat(settings).contains("SettingsDialog.${screen}_VISIBLE_PILLS -> {")
         }
-        assertThat(settings.split("VisiblePillsDialog(").size - 1).isEqualTo(3)
+        assertThat(settings.split("VisiblePillsDialog(").size - 1).isEqualTo(2)
         assertThat(settings).contains("internal fun <T> visiblePillsSummary(pills: PillConfig<T>): String")
         // No minimum on any screen: the shared dialog never disables a checkbox.
         val dialog = source("ui/settings/InboxPillDialogs.kt")

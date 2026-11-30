@@ -81,11 +81,9 @@ class InboxPillContractTest {
     @Test
     fun `settings expose visibility and unread-switch rows, and no rename row`() {
         val settings = SettingsScreenSources.text()
-        assertThat(settings).contains("SettingsItem.INBOX_VISIBLE_PILLS ->")
+        assertThat(settings).doesNotContain("SettingsItem.INBOX_VISIBLE_PILLS ->")
         assertThat(settings).contains("SettingsItem.INBOX_UNREAD_TOGGLE ->")
         assertThat(settings).contains("onToggle = viewModel::setInboxUnreadToggle,")
-        // Both Inbox pill dialogs show the built-in names.
-        assertThat(settings).contains("label = { it.defaultLabel() },")
         val dialogs = source("ui/settings/InboxPillDialogs.kt")
         // No minimum: the visibility dialog never disables a checkbox.
         assertThat(dialogs).doesNotContain("enabled = ")

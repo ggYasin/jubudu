@@ -152,6 +152,18 @@ internal fun callItemBetween(
     )
 }
 
+/** One call of an operator's missed-call notice, shown as a compact row in that notice's bubble (F12). */
+data class OperatorCall(
+    /** The caller's sender key; dialable when it is a number. */
+    val number: String,
+    /** The saved contact's name, or null (the row then shows [number]). */
+    val name: String?,
+    val count: Int,
+    val timeLabel: String,
+    /** The caller's existing conversation, or null when there is none. */
+    val threadId: Long?,
+)
+
 /** One missed-call row shown between messages. */
 data class CallRow(
     val count: Int,
@@ -600,6 +612,25 @@ class ConversationViewModel
          * used to race it and silently miss the target on most opens.
          */
         val highlightTarget: Long? = highlightTargetOf(savedStateHandle.get<Long>("messageId"))
+
+        /** Opened by "Message" on a missed call elsewhere: the composer takes focus once it exists. */
+        val focusComposerOnOpen: Boolean = savedStateHandle.get<Boolean>("focusComposer") == true
+
+        /** The parsed calls of an operator notice [messageId], with the caller's contact name and conversation (F12). */
+        suspend fun operatorCalls(messageId: Long): List<OperatorCall> =
+            withContext(ioDispatcher) {
+                val dao = callRecordDao ?: return@withContext emptyList()
+                val strings = timeStrings()
+                dao.forSource(messageId).map { r ->
+                    OperatorCall(
+                        number = r.callerKey,
+                        name = runCatching { contactsSource.lookup(r.callerKey)?.name }.getOrNull(),
+                        count = r.count,
+                        timeLabel = RelativeTime.format(r.callTime, strings),
+                        threadId = dao.existingThreadFor(r.callerKey, threadId),
+                    )
+                }
+            }
 
         /** One-shot send outcomes for the screen's snackbar. */
         private val sendEvents = Channel<SendEvent>(Channel.BUFFERED)

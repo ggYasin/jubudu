@@ -21,7 +21,21 @@ class CodeDeliveryTest {
         locked: Boolean = false,
         ageMs: Long = 0L,
         canPost: Boolean = true,
-    ) = CodeDeliveryInput(kind, contact, mode, neverFromContacts, markRead, muted, neverRetrieve, showing, locked, ageMs, canPost)
+        popupAvailable: Boolean = false,
+    ) = CodeDeliveryInput(
+        kind,
+        contact,
+        mode,
+        neverFromContacts,
+        markRead,
+        muted,
+        neverRetrieve,
+        showing,
+        locked,
+        ageMs,
+        canPost,
+        popupAvailable,
+    )
 
     @Test
     fun `copy and notify copies then notifies with the code notification`() {
@@ -48,6 +62,21 @@ class CodeDeliveryTest {
         assertThat(a.notification).isEqualTo(CodeNotificationStyle.HEADS_UP)
         assertThat(a.popup).isTrue()
         assertThat(a.order).containsExactly(NOTIFY, POPUP).inOrder()
+    }
+
+    @Test
+    fun `popup mode with the overlay available posts no notification and marks read`() {
+        val a = CodeDelivery.decide(input(mode = CodeArrivalMode.POPUP, popupAvailable = true, markRead = true, canPost = false))
+        assertThat(a.notification).isEqualTo(CodeNotificationStyle.NONE)
+        assertThat(a.popup).isTrue()
+        assertThat(a.order).containsExactly(MARK_READ, POPUP).inOrder()
+    }
+
+    @Test
+    fun `popup mode on a locked device keeps the heads-up fallback`() {
+        val a = CodeDelivery.decide(input(mode = CodeArrivalMode.POPUP, popupAvailable = true, locked = true))
+        assertThat(a.notification).isEqualTo(CodeNotificationStyle.HEADS_UP)
+        assertThat(a.popup).isFalse()
     }
 
     @Test

@@ -72,6 +72,14 @@ class RelativeTimeTest {
     }
 
     @Test
+    fun `clock style shows the clock today and a date for older messages`() {
+        assertThat(RelativeTime.clockOrDate(ms(2026, 7, 27, 9, 5), english, now, zone)).isEqualTo("09:05")
+        assertThat(RelativeTime.clockOrDate(ms(2026, 7, 26, 9, 5), english, now, zone)).isNotEqualTo("09:05")
+        assertThat(RelativeTime.clockOrDate(ms(2026, 7, 26, 9, 5), english, now, zone)).contains("Jul")
+        assertThat(RelativeTime.clockOrDate(ms(2025, 3, 2, 9, 5), english, now, zone)).contains("2025")
+    }
+
+    @Test
     fun `previous day shows yesterday`() {
         assertThat(RelativeTime.format(ms(2026, 7, 26), english, now, zone)).isEqualTo("Yesterday")
     }
