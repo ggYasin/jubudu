@@ -61,7 +61,6 @@ import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.PillAppearance
 import app.jubudu.domain.model.PillIcon
 import app.jubudu.ui.components.PillIconDialog
-import app.jubudu.ui.components.PillRenameDialog
 import app.jubudu.ui.components.displayLabel
 import app.jubudu.ui.components.vector
 import app.jubudu.ui.inbox.CategoryTabs

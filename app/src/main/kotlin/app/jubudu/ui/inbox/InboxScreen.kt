@@ -160,6 +160,7 @@ fun InboxScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
     // F22: with row swipe actions OFF, the list swipes between categories.
     val listModifier =
         Modifier
@@ -168,7 +169,6 @@ fun InboxScreen(
                 enabled = state.swipeBetweenCategories && !state.swipeActionsEnabled && !selection.active,
                 onSwipe = viewModel::swipeCategory,
             )
-    val selection by viewModel.selection.collectAsStateWithLifecycle()
     val allSelectedPinned by viewModel.allSelectedPinned.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
