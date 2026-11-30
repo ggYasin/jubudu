@@ -11,6 +11,7 @@ import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.SenderMuter
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
@@ -514,6 +515,18 @@ class ConversationViewModelDelayedSendTest {
     // --- Textra-style composer Undo / Send now over the waiting batch -------
 
     private suspend fun twoPending(vm: ConversationViewModel) {
+        // The thread exists in Room, so the pending rows land in THIS conversation (as on the phone).
+        dao.insert(
+            MessageEntity(
+                threadId = THREAD_ID,
+                sender = "+15550001234",
+                normalizedSender = SenderNormalizer.normalize("+15550001234"),
+                body = "hi",
+                timestamp = 1L,
+                isRead = true,
+                category = Category.PERSONAL,
+            ),
+        )
         settings.delayedSendEnabled.value = true
         settings.delayedSendDelay.value = DelayedSendDelay.SECONDS_30
         awaitLoaded(vm)
