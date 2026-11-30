@@ -62,8 +62,10 @@ class InitialSyncWorker
         override suspend fun doWork(): Result {
             // A restore is running: it must not meet the import half way. Try again later (the import resumes from its checkpoint).
             if (!DataOperationLock.tryAcquireShared(DataOperationLock.Kind.IMPORT)) {
+                // Not a retry: that would spend the import's attempt budget. The restore starts the import when it ends.
                 Diag.i(TAG, "import waits for a restore")
-                return Result.retry()
+                DataOperationLock.importWaiting = true
+                return Result.success()
             }
             Channels.ensureCreated(applicationContext)
             val manager = NotificationManagerCompat.from(applicationContext)

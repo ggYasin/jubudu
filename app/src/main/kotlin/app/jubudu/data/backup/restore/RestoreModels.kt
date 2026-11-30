@@ -106,6 +106,18 @@ fun interface RestoreScheduleSink {
     ): Long
 }
 
+/**
+ * After a successful "Schedule again": removes the draft the restore put into the chat, but only while it still holds
+ * exactly the restored text. Returns true when it was removed or there was none, false when the user changed it
+ * (the draft is then left and the user is told).
+ */
+fun interface RestoredDraftCleaner {
+    suspend fun removeIfUnchanged(
+        recipient: String,
+        body: String,
+    ): Boolean
+}
+
 internal fun InputStream.closeQuietly() {
     try {
         close()

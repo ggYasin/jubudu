@@ -245,6 +245,24 @@ class SystemSmsImporterTest {
         }
 
     @Test
+    fun `catch-up does not report as fresh a row a crashed restore wrote into the phone store`() =
+        runBlocking {
+            addMixedRows(1L..8L)
+            val env = Env("marks")
+            env.importer.importAll()
+            addInbox(9, "AX-BOOKMY", otpBody(9))
+            addInbox(10, "VM-HDFCBK", txnBody(10))
+            app.jubudu.data.backup.restore.RestoredProviderMarks
+                .record(context, 9L)
+
+            val result = env.importer.importAll()
+
+            assertThat(result.inserted).isEqualTo(2)
+            assertThat(result.freshCount).isEqualTo(1)
+            assertThat(result.freshMessages.map { it.systemSmsId }).containsExactly(10L)
+        }
+
+    @Test
     fun `catch-up excludes muted senders from the fresh count that drives the summary`() =
         runBlocking<Unit> {
             addMixedRows(1L..8L)

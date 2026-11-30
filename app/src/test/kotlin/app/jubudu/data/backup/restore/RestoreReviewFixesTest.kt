@@ -658,7 +658,11 @@ class RestoreReviewFixesTest {
 
             env.restorer.restore(source(xml(smsXml(date, "+989000000001", "was blocked once")), extras), now)
 
-            val row = env.db.messageDao().getAll().single()
+            val row =
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .single()
             assertThat(row.isBlockedSender).isFalse()
             assertThat(env.repository.legacyBlockedSenderFlags()).isEmpty()
         }
@@ -673,7 +677,15 @@ class RestoreReviewFixesTest {
                     messages =
                         listOf(
                             MessageBackup(
-                                1, 1, "+989000000001", "n1", "old blocked", 1_700_000_001_000L, true, false, "PERSONAL",
+                                1,
+                                1,
+                                "+989000000001",
+                                "n1",
+                                "old blocked",
+                                1_700_000_001_000L,
+                                true,
+                                false,
+                                "PERSONAL",
                                 isBlockedSender = true,
                             ),
                         ),
@@ -681,7 +693,13 @@ class RestoreReviewFixesTest {
 
             env.restorer.restore(RestoreSource("old", null, openOldJson = { oldJson(doc).byteInputStream() }), now)
 
-            assertThat(env.db.messageDao().getAll().single().isBlockedSender).isFalse()
+            assertThat(
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .single()
+                    .isBlockedSender,
+            ).isFalse()
             assertThat(env.repository.legacyBlockedSenderFlags()).isEmpty()
         }
 
@@ -701,7 +719,11 @@ class RestoreReviewFixesTest {
                 now,
             )
 
-            val row = env.db.messageDao().getAll().single()
+            val row =
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .single()
             assertThat(row.systemSmsId).isEqualTo(70L)
             assertThat(row.isOutgoing).isTrue()
             assertThat(StoreSmsProvider.inserted).isEqualTo(0)
@@ -725,12 +747,56 @@ class RestoreReviewFixesTest {
 
             assertThat(StoreSmsProvider.inserted).isEqualTo(0)
             assertThat(StoreSmsProvider.rows).isEmpty()
-            val row = env.db.messageDao().getAll().single()
+            val row =
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .single()
             assertThat(row.systemSmsId).isLessThan(0L)
             assertThat(row.isOutgoing).isFalse()
             assertThat(report.directionUnknown).isEqualTo(1)
             assertThat(report.withProblems).isEqualTo(1)
             assertThat(report.problems.joinToString()).contains("scheduled")
+        }
+
+    // endregion
+
+    // region second review medium: marks of the restore's provider inserts, import waiting
+
+    @Test
+    fun `provider rows the restore wrote are marked while it runs and the marks are cleared when it completes`() =
+        timed {
+            StoreSmsProvider.install(context)
+            val env = Env("marks")
+            var marksDuringRun: Set<Long> = emptySet()
+            StoreSmsProvider.afterInsert = { marksDuringRun = RestoredProviderMarks.read(context) }
+
+            env.restorer.restore(source(smallFile(3)), now)
+
+            assertThat(StoreSmsProvider.inserted).isEqualTo(3)
+            // At the last insert the marks of the inserts before it (and it, recorded right after) were on disk.
+            assertThat(marksDuringRun).hasSize(2)
+            assertThat(RestoredProviderMarks.read(context)).isEmpty()
+        }
+
+    @Test
+    fun `the marks are bounded`() {
+        repeat(RestoredProviderMarks.MAX + 50) { RestoredProviderMarks.record(context, it.toLong() + 1) }
+        val read = RestoredProviderMarks.read(context)
+        assertThat(read).hasSize(RestoredProviderMarks.MAX)
+        assertThat(read).contains((RestoredProviderMarks.MAX + 50).toLong())
+        RestoredProviderMarks.clear(context)
+    }
+
+    @Test
+    fun `an import that waited for the restore is started again when the restore ends`() =
+        timed {
+            val env = Env("waiting")
+            DataOperationLock.importWaiting = true
+
+            env.restorer.restore(source(smallFile(2)), now)
+
+            assertThat(DataOperationLock.takeImportWaiting()).isFalse()
         }
 
     // endregion

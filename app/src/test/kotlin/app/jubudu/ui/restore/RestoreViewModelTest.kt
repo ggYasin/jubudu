@@ -1,6 +1,7 @@
 package app.jubudu.ui.restore
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.backup.restore.BackupFileKind
 import app.jubudu.data.backup.restore.DataOperationLock
@@ -23,6 +24,7 @@ import app.jubudu.work.RestoreSourceFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -70,8 +72,14 @@ class RestoreViewModelTest {
             }
         }
 
+    private lateinit var lastStore: RestoredScheduleStore
+    private var scheduleHook: (suspend () -> Unit)? = null
+    private var cleanerCalls = 0
+    private var cleanerResult = true
+
     private fun vm(): RestoreViewModel {
         File(context.filesDir, "restored-scheduled.json").delete()
+        lastStore = RestoredScheduleStore(context)
         val prefs = UiPrefs(InMemoryPreferencesDataStore())
         kotlinx.coroutines.runBlocking { prefs.setBackupDirectoryUri("content://tree/backup") }
         val factory =
@@ -86,10 +94,15 @@ class RestoreViewModelTest {
             prefs,
             factory,
             RestoreSourceFactory(context, factory),
-            RestoredScheduleStore(context),
+            lastStore,
             { dest, body, _, at ->
+                scheduleHook?.invoke()
                 scheduledCalls += Triple(dest, body, at)
                 1L
+            },
+            { _, _ ->
+                cleanerCalls++
+                cleanerResult
             },
         )
     }
@@ -233,7 +246,7 @@ class RestoreViewModelTest {
         runTest(dispatcher) {
             val vm = vm()
             val future = System.currentTimeMillis() + 3_600_000L
-            val store = RestoredScheduleStore(context)
+            val store = lastStore
             store.addAll(listOf(RestoredScheduledItem("k1", "+989000000001", "hello later", future)))
             advanceUntilIdle()
             assertThat(scheduledCalls).isEmpty()
@@ -252,5 +265,77 @@ class RestoreViewModelTest {
             vm.scheduleAgain(RestoredScheduledItem("k2", "+989000000001", "old", 1_000L))
             advanceUntilIdle()
             assertThat(scheduledCalls).isEmpty()
+        }
+
+    private fun future() = System.currentTimeMillis() + 3_600_000L
+
+    @Test
+    fun `a double tap schedules once and the item leaves the list at once`() =
+        runTest(dispatcher) {
+            val vm = vm()
+            val item = RestoredScheduledItem("d1", "+989000000001", "twice?", future())
+            lastStore.addAll(listOf(item))
+
+            vm.scheduleAgain(item)
+            vm.scheduleAgain(item)
+            advanceUntilIdle()
+
+            assertThat(scheduledCalls).hasSize(1)
+            assertThat(lastStore.current()).isEmpty()
+            assertThat(cleanerCalls).isEqualTo(1)
+        }
+
+    @Test
+    fun `leaving the screen in the middle still finishes once and never schedules twice`() =
+        runTest(dispatcher) {
+            val vm = vm()
+            val item = RestoredScheduledItem("l1", "+989000000001", "leave", future())
+            lastStore.addAll(listOf(item))
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            scheduleHook = { gate.await() }
+
+            vm.scheduleAgain(item)
+            advanceUntilIdle()
+            // The item is gone from the persisted list while the schedule call is still waiting.
+            assertThat(RestoredScheduleStore(context).current()).isEmpty()
+            vm.viewModelScope.cancel()
+            gate.complete(Unit)
+            advanceUntilIdle()
+            vm.scheduleAgain(item)
+            advanceUntilIdle()
+
+            assertThat(scheduledCalls).hasSize(1)
+            assertThat(cleanerCalls).isEqualTo(1)
+        }
+
+    @Test
+    fun `a failed schedule puts the item back and the draft is untouched`() =
+        runTest(dispatcher) {
+            val vm = vm()
+            val item = RestoredScheduledItem("f1", "+989000000001", "fails", future())
+            lastStore.addAll(listOf(item))
+            scheduleHook = { error("no alarm permission") }
+
+            vm.scheduleAgain(item)
+            advanceUntilIdle()
+
+            assertThat(lastStore.current()).containsExactly(item)
+            assertThat(scheduledCalls).isEmpty()
+            assertThat(cleanerCalls).isEqualTo(0)
+        }
+
+    @Test
+    fun `an edited draft is left and the user is told`() =
+        runTest(dispatcher) {
+            val vm = vm()
+            val item = RestoredScheduledItem("e1", "+989000000001", "edited", future())
+            lastStore.addAll(listOf(item))
+            cleanerResult = false
+
+            vm.scheduleAgain(item)
+            advanceUntilIdle()
+
+            assertThat(scheduledCalls).hasSize(1)
+            assertThat(vm.state.value.draftLeftNotice).isTrue()
         }
 }

@@ -63,6 +63,7 @@
     <string name="restore_scheduled_confirm_yes">Schedule</string>
     <string name="restore_done_brought_back">Messages you had deleted for ever that came back: %1$d</string>
     <string name="restore_done_not_in_store">%1$d of the added messages exist only in this app and in this app\'s backups. Other SMS apps will not show them, and uninstalling this app loses them.</string>
+    <string name="restore_draft_left">The message is scheduled. The draft in its chat was changed by you, so it was left there: delete it if you do not want to send it again.</string>
     <string name="restore_done_direction_unknown">%1$d messages of the old file were not in the phone\'s message store: direction unknown, kept in the app only (shown as received). The old format does not record which messages you sent. Prefer the XML backup when there is one.</string>
     <string name="restore_done_data_more">From the data file: %1$d of your rules, %2$d notes, dismissals or account edits copied onto restored rows.</string>
     <string name="restore_data_only_note">This file holds accounts, transactions, reminders, pinned chats and rules only. They are added where missing.</string>

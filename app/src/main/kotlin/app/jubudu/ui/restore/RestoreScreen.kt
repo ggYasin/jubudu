@@ -103,6 +103,7 @@ fun RestoreScreen(
                         onPickFound = viewModel::pickFromFolder,
                     )
                     ScheduledList(state.scheduled, viewModel::scheduleAgain, viewModel::dismissScheduled)
+                    if (state.draftLeftNotice) Text(stringResource(R.string.restore_draft_left), style = MaterialTheme.typography.bodySmall)
                 }
 
                 is RestorePhase.Analyzing -> {
@@ -155,6 +156,7 @@ fun RestoreScreen(
                 is RestorePhase.Done -> {
                     DonePart(phase.report, onAgain = viewModel::reset, onClose = onBack)
                     ScheduledList(state.scheduled, viewModel::scheduleAgain, viewModel::dismissScheduled)
+                    if (state.draftLeftNotice) Text(stringResource(R.string.restore_draft_left), style = MaterialTheme.typography.bodySmall)
                 }
 
                 is RestorePhase.Failed -> {

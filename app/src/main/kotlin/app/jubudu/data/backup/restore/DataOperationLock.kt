@@ -41,6 +41,14 @@ object DataOperationLock {
         shared[kind] = ((shared[kind] ?: 0) - 1).coerceAtLeast(0)
     }
 
+    /** An import was asked for while a restore ran: it returned without spending a retry, the restore starts it when it ends. */
+    @Volatile
+    var importWaiting: Boolean = false
+
+    /** True once (and forgets) when an import is waiting for the restore to end. */
+    @Synchronized
+    fun takeImportWaiting(): Boolean = importWaiting.also { importWaiting = false }
+
     @Synchronized
     fun restoreRunning(): Boolean = restoreActive
 
@@ -52,6 +60,7 @@ object DataOperationLock {
     @Synchronized
     fun reset() {
         restoreActive = false
+        importWaiting = false
         shared.clear()
     }
 }

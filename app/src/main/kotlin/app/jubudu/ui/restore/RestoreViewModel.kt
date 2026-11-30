@@ -20,6 +20,7 @@ import app.jubudu.data.backup.restore.RestoreReport
 import app.jubudu.data.backup.restore.RestoreRequest
 import app.jubudu.data.backup.restore.RestoreRun
 import app.jubudu.data.backup.restore.RestoreScheduleSink
+import app.jubudu.data.backup.restore.RestoredDraftCleaner
 import app.jubudu.data.backup.restore.RestoredScheduleStore
 import app.jubudu.data.backup.restore.RestoredScheduledItem
 import app.jubudu.data.backup.xml.SmsBackupXmlReader
@@ -32,6 +33,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,6 +101,8 @@ data class RestoreScreenState(
     val otherJobRunning: Boolean = false,
     /** Scheduled messages brought back as drafts that wait for the user's "Schedule again". */
     val scheduled: List<RestoredScheduledItem> = emptyList(),
+    /** A message was scheduled again but its draft in the chat was edited, so it was left in place. */
+    val draftLeftNotice: Boolean = false,
 )
 
 /**
@@ -119,6 +123,7 @@ class RestoreViewModel
         private val sources: RestoreSourceFactory,
         private val scheduleStore: RestoredScheduleStore,
         private val scheduleSink: RestoreScheduleSink,
+        private val draftCleaner: RestoredDraftCleaner,
     ) : ViewModel() {
         private val _state = MutableStateFlow(RestoreScreenState())
         val state: StateFlow<RestoreScreenState> = _state.asStateFlow()
@@ -355,14 +360,26 @@ class RestoreViewModel
         /** The user's explicit "Schedule again" on a message that came back as a draft. Only this ever arms a send. */
         fun scheduleAgain(item: RestoredScheduledItem) {
             if (item.scheduledAtMs <= System.currentTimeMillis()) return
+            // The item leaves the list FIRST (persisted): a second tap finds nothing, and so does a later visit.
+            val taken = scheduleStore.take(item.key) ?: return
             viewModelScope.launch {
-                try {
-                    scheduleSink.schedule(item.recipient, item.body, item.subscriptionId, item.scheduledAtMs)
-                    scheduleStore.remove(item.key)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Diag.e(TAG, "schedule again failed", e)
+                // Not cancellable: leaving the screen cannot stop it between "scheduled" and "done".
+                withContext(NonCancellable) {
+                    try {
+                        scheduleSink.schedule(taken.recipient, taken.body, taken.subscriptionId, taken.scheduledAtMs)
+                    } catch (e: Exception) {
+                        Diag.e(TAG, "schedule again failed", e)
+                        scheduleStore.addAll(listOf(taken))
+                        return@withContext
+                    }
+                    val removed =
+                        try {
+                            draftCleaner.removeIfUnchanged(taken.recipient, taken.body)
+                        } catch (e: Exception) {
+                            Diag.e(TAG, "draft cleanup failed", e)
+                            true
+                        }
+                    if (!removed) _state.update { it.copy(draftLeftNotice = true) }
                 }
             }
         }

@@ -53,6 +53,14 @@ class RestoredScheduleStore
             return fresh.size
         }
 
+        /** Removes and returns the item, or null when it is not there (already taken): the one guard against a double schedule. */
+        @Synchronized
+        fun take(key: String): RestoredScheduledItem? {
+            val item = current().firstOrNull { it.key == key } ?: return null
+            save(current().filter { it.key != key })
+            return item
+        }
+
         fun contains(key: String): Boolean = current().any { it.key == key }
 
         @Synchronized

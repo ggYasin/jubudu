@@ -288,6 +288,18 @@ restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
 restore_log | grep 'restore-now done' | tail -n 1
 provider_snapshot /tmp/provider_first.txt
 echo "Phone store rows after the first restore: $(wc -l < /tmp/provider_first.txt)"
+# Every message is already in the phone's store (only the app database was wiped): the FIRST restore must link, not copy.
+# If linking failed on the real provider, every message would be written a second time and these two checks catch it.
+if ! restore_log | grep 'restore-now done' | tail -n 1 | grep -q 'phoneStore=0'; then
+  echo "FAIL: the first restore wrote messages into a phone store that already held them" >&2
+  restore_log >&2
+  exit 1
+fi
+if ! cmp -s /tmp/provider_before.txt /tmp/provider_first.txt; then
+  echo "FAIL: the first restore changed the phone's SMS store (row count or content differs)" >&2
+  exit 1
+fi
+echo "OK: the first restore wrote nothing into the phone's store (rows and hash unchanged)"
 # Restore only adds to the phone's store: every row that was there is still there, unchanged.
 if [ -n "$(comm -23 /tmp/provider_before.txt /tmp/provider_first.txt)" ]; then
   echo "FAIL: a row of the phone's SMS store disappeared or changed during the restore" >&2

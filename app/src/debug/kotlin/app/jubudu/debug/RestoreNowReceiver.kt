@@ -180,9 +180,7 @@ class RestoreNowReceiver : BroadcastReceiver() {
             bootQemu: String?,
         ): Boolean =
             qemu == "1" || bootQemu == "1" ||
-                hardware in setOf("ranchu", "goldfish") ||
-                (fingerprint?.startsWith("generic") == true) ||
-                (product?.contains("sdk_gphone") == true) || (product?.contains("emulator") == true)
+                hardware in setOf("ranchu", "goldfish")
 
         /**
          * Only an emulator, and only with the confirmation. A physical device is refused whether or not the app is its

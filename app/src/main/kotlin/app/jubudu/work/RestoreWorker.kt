@@ -56,7 +56,8 @@ class RestoreWorker
             coordinator.tryBegin(request.label)
             Channels.ensureCreated(applicationContext)
             val notifications = NotificationManagerCompat.from(applicationContext)
-            var foreground = false
+            // First thing, while the user's tap still counts as foreground: a refusal is not fatal (the run goes on).
+            goForeground()
             var last: RestoreReport? = null
             return try {
                 val source = sources.create(request)
@@ -64,10 +65,6 @@ class RestoreWorker
                     restorer.restore(source) { p ->
                         last = p.report
                         coordinator.progress(p.done, p.total, p.report)
-                        if (!foreground) {
-                            foreground = true
-                            goForeground()
-                        }
                         notifyQuietly(notifications, progressNotification(p.done, p.total))
                     }
                 coordinator.finish(report)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Telephony
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.ImportedSmsRow
+import app.jubudu.data.backup.restore.RestoredProviderMarks
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.di.IoDispatcher
 import app.jubudu.diagnostics.Diag
@@ -177,7 +178,10 @@ class SystemSmsImporter
                     val insertedEntities = repository.persistImportedPage(rows)
                     inserted += insertedEntities.size
                     if (watermark != null) {
+                        // Rows a restore wrote into the phone's store (and that a crash left unlinked) are not new messages.
+                        val restoredRows = RestoredProviderMarks.read(context)
                         for (entity in insertedEntities) {
+                            if (entity.systemSmsId in restoredRows) continue
                             // deletedAt != null = keyword-binned at import:
                             // never "fresh", never notified. A muted sender is
                             // not fresh either: the summary is the one catch-up

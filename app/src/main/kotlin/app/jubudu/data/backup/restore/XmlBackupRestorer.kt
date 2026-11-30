@@ -125,6 +125,13 @@ class XmlBackupRestorer
                 return run(source, dryRun = false, nowMs = nowMs, onProgress = onProgress)
             } finally {
                 DataOperationLock.releaseRestore()
+                if (DataOperationLock.takeImportWaiting()) {
+                    try {
+                        app.jubudu.work.InitialSyncWorker.enqueue(context)
+                    } catch (e: Exception) {
+                        Diag.w(TAG, "could not start the waiting import", e)
+                    }
+                }
             }
         }
 
@@ -344,7 +351,19 @@ class XmlBackupRestorer
                         // A batch is short: it is never cut in the middle by a cancel (see Pending for the retry).
                         withContext(NonCancellable) {
                             try {
-                                nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows, blocked, runLog, oldDoc != null)
+                                nextSmsId =
+                                    persistSmsBatch(
+                                        batch,
+                                        nextSmsId,
+                                        snapshot!!,
+                                        mode,
+                                        nowMs,
+                                        tally,
+                                        providerRows,
+                                        blocked,
+                                        runLog,
+                                        oldDoc != null,
+                                    )
                             } finally {
                                 batch.clear()
                             }
@@ -365,7 +384,9 @@ class XmlBackupRestorer
                             } else if (oldDoc != null && m.date > nowMs) {
                                 // The old format has no scheduled state; a time in the future is the one sign of an unsent scheduled message.
                                 tally.withProblems++
-                                tally.problem("record $recordNo: dated in the future (maybe an unsent scheduled message, which the old format cannot tell apart): not restored")
+                                tally.problem(
+                                    "record $recordNo: dated in the future (maybe an unsent scheduled message, which the old format cannot tell apart): not restored",
+                                )
                             } else if (m.box == RestoredBox.DRAFT) {
                                 tally.drafts++
                             } else if (if (m.isMms) mmsIndex.checkAndAdd(m) else smsIndex.checkAndAdd(m.date, m.body, m.address)) {
@@ -399,12 +420,15 @@ class XmlBackupRestorer
                         // What is already read is complete work: put it in so a cancel loses nothing it could have kept.
                         if (!dryRun) {
                             withContext(NonCancellable) {
-                                runCatching { flush() }
+                                if (runCatching { flush() }.isSuccess) RestoredProviderMarks.clear(context)
                             }
                         }
                         throw e
                     }
-                    if (!dryRun) flush()
+                    if (!dryRun) {
+                        flush()
+                        RestoredProviderMarks.clear(context)
+                    }
                     xmlStream?.closeQuietly()
                     val error = reader?.error
                     if (error != null) {
@@ -627,6 +651,7 @@ class XmlBackupRestorer
                             )
                         // At once: from here on any retry finds this row and links to it.
                         if (systemId != null) {
+                            RestoredProviderMarks.record(context, systemId)
                             providerRows.add(systemId, m.date, m.body, m.address, if (p.isOutgoing()) 2 else 1)
                             tally.phone++
                         }
