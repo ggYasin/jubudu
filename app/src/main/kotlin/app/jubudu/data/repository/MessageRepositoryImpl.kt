@@ -75,6 +75,7 @@ import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.text.PersianText
+import app.jubudu.sms.PendingSend
 import app.jubudu.work.IntervalGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -1297,7 +1298,7 @@ class MessageRepositoryImpl(
             val behaviours = categoryBehaviours()
             for ((message, enriched) in classified) {
                 // A pending delayed send keeps its marker: a re-sort during the delay must not turn it into a scheduled send.
-                if (app.jubudu.sms.PendingSend.isPending(message)) continue
+                if (PendingSend.isPending(message)) continue
                 var updated = message.withClassification(enriched, json)
                 // A re-sort moving a message into a category that is marked read on arrival marks it read; never a notification.
                 val moved = updated.category != message.category
