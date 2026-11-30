@@ -441,6 +441,7 @@ object DataModule {
         iranPackLoader: dagger.Lazy<IranPackLoader>,
         messageRepository: MessageRepository,
         impl: MessageRepositoryImpl,
+        iranSettings: app.jubudu.data.iranrules.IranSettingsStore,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -455,6 +456,14 @@ object DataModule {
                     override suspend fun attach(records: List<VerdictRecord>) = messageRepository.attachVerdicts(records)
                 },
             iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
+            iranSettings =
+                object : app.jubudu.data.backup.IranSettingsBackupStore {
+                    override suspend fun export() = iranSettings.overrides.first()
+
+                    override suspend fun restore(values: Map<String, String>) {
+                        values.forEach { (key, value) -> iranSettings.set(key, value) }
+                    }
+                },
             conversationSettings =
                 object : app.jubudu.data.backup.ConversationSettingsBackupStore {
                     override suspend fun export() =

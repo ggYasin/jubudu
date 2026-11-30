@@ -126,11 +126,6 @@ internal object SettingsBackupCatalog {
             // region Otp
             SettingsBackupEntry.StringEntry("code_arrival_mode"),
             SettingsBackupEntry.StringEntry("category_behaviours"),
-            // The Persian pack settings (state broadcasts, rallies, charity, opt-out footer).
-            SettingsBackupEntry.StringEntry("iran_setting_state_broadcast"),
-            SettingsBackupEntry.StringEntry("iran_setting_political_rally_outcome"),
-            SettingsBackupEntry.StringEntry("iran_setting_charity_appeal_outcome"),
-            SettingsBackupEntry.StringEntry("iran_setting_footer_number_senders"),
             SettingsBackupEntry.BooleanEntry("never_codes_from_contacts"),
             SettingsBackupEntry.BooleanEntry("mark_code_messages_read"),
             SettingsBackupEntry.StringEntry("otp_auto_delete_policy"),
@@ -328,6 +323,8 @@ class SettingsBackupManager(
     private val iranOverlay: IranOverlayBackupStore? = null,
     /** The per-conversation switches (F24); null where not wired (tests). */
     private val conversationSettings: ConversationSettingsBackupStore? = null,
+    /** The Persian pack settings (state broadcasts, rallies, charity, footer); null where not wired (tests). */
+    private val iranSettings: IranSettingsBackupStore? = null,
 ) {
     /**
      * Serializes every set, non-excluded preference and every user rule to
@@ -373,6 +370,9 @@ class SettingsBackupManager(
                 put("rules", json.encodeToJsonElement(RuleDocument.serializer(), rulesDocument))
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
                 iranOverlay?.let { put("iranOverlay", json.encodeToJsonElement(IranOverlayBackup.serializer(), it.export())) }
+                iranSettings?.let { store ->
+                    put("iranSettings", JsonObject(store.export().mapValues { JsonPrimitive(it.value) }))
+                }
                 conversationSettings?.let { store ->
                     val rows = store.export()
                     put("conversationSettings", json.encodeToJsonElement(ListSerializer(ConversationSettingsRow.serializer()), rows))
@@ -480,6 +480,12 @@ class SettingsBackupManager(
         val overlayRestore =
             if (overlayParsed != null && iranOverlay != null) iranOverlay.restore(overlayParsed.backup) else IranOverlayRestore(0, 0)
         skipped += (overlayParsed?.skipped ?: 0) + overlayRestore.skipped + (conversationParsed?.second ?: 0)
+        // Pack settings: string values only; the store ignores unknown keys and values a row does not offer.
+        (document["iranSettings"] as? JsonObject)?.let { obj ->
+            val values = HashMap<String, String>()
+            for ((k, v) in obj) (v as? JsonPrimitive)?.takeIf { it.isString }?.let { values[k] = it.content }
+            iranSettings?.restore(values)
+        }
         val conversationsRestored =
             if (conversationParsed != null && conversationSettings != null) conversationSettings.restore(conversationParsed.first) else 0
         if (writes.isNotEmpty()) {

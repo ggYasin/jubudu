@@ -191,6 +191,7 @@ class SettingsCatalogTest {
             .containsExactly(
                 "SMS delivery reports",
                 "Notification action buttons",
+                "Categories: notification and read state",
                 "Transaction notifications",
                 // Trailing escape hatch to Android's per-channel settings.
                 "Customise notifications",
@@ -308,6 +309,7 @@ class SettingsCatalogTest {
                 "Show balance",
                 "SMS delivery reports",
                 "Notification action buttons",
+                "Categories: notification and read state",
                 "Transaction notifications",
                 "Pill order",
                 "Pill order",

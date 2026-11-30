@@ -43,3 +43,10 @@ interface ConversationSettingsBackupStore {
     /** Adds the rows (same sender key replaced) and re-sorts their conversations; returns how many were applied. */
     suspend fun restore(rows: List<ConversationSettingsRow>): Int
 }
+
+/** The slice of the Persian pack settings the settings backup reads and writes (an interface so tests can fake it). */
+interface IranSettingsBackupStore {
+    suspend fun export(): Map<String, String>
+
+    suspend fun restore(values: Map<String, String>)
+}
