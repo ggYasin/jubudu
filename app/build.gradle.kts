@@ -217,13 +217,16 @@ android {
         }
         getByName("test") {
             kotlin.srcDir("src/test/kotlin")
-            // Code shared by the JVM and the instrumented tests (the code-extractor fixtures runner).
+            // Code shared by the JVM and the instrumented tests (the code-extractor and spam-decision fixture runners).
             kotlin.srcDir("src/sharedTest/kotlin")
         }
         getByName("androidTest") {
             kotlin.srcDir("src/sharedTest/kotlin")
-            // The invented fixture files of testdata/persian/codes, read from the test APK's assets.
+            // The invented fixture files of testdata/persian/codes and testdata/persian/spam, read from the test APK's assets.
             assets.srcDir("$rootDir/testdata/persian/codes")
+            assets.srcDir("$rootDir/testdata/persian/spam")
+            // Also as classpath resources of the test APK (the spam fixture test falls back to them).
+            resources.srcDir("$rootDir/testdata/persian/spam")
         }
     }
 }

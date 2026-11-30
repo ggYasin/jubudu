@@ -45,7 +45,7 @@ class IranOverlayRepository(
         write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, phraseId, text, OverlayRow.ACTION_DISABLE, clock()))) }
     }
 
-    /** Removes every edit of one phrase (re-enables it, drops its outcome override, deletes an added phrase). Always allowed. */
+    /** Removes every edit of one phrase (re-enables it, deletes an added phrase). Always allowed. */
     suspend fun restorePhrase(
         family: String,
         phraseId: String,
@@ -53,32 +53,19 @@ class IranOverlayRepository(
 
     /**
      * Adds a phrase of the user (allowed on every family that has a phrase list, protect classes included). Returns its id.
-     * Adding the same text twice is one row.
+     * Adding the same text twice is one row. The phrase takes the outcome of its family (no phrase-level outcomes).
      * @throws IranOverlayRejected when the phrase is not usable ([Rejection.INVALID_PHRASE]) or the class takes none.
      */
     suspend fun addPhrase(
         family: PackFamily,
         text: String,
-        outcome: PackOutcome? = null,
     ): String {
         val v = OverlayPhrases.validate(text)
         val canonical = v.text ?: throw IranOverlayRejected(Rejection.INVALID_PHRASE, v.error)
         reject(OverlayPolicy.check(family, OverlayRow(family.name, "", canonical, OverlayRow.ACTION_ADD)))
-        if (outcome != null) reject(OverlayPolicy.outcomeCheck(family, outcome))
         val id = OverlayPhrases.addedId(canonical)
-        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, id, canonical, OverlayRow.ACTION_ADD, clock(), outcome?.name))) }
+        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, id, canonical, OverlayRow.ACTION_ADD, clock()))) }
         return id
-    }
-
-    /** Gives a shipped phrase of a block family an outcome of its own ([text] = shipped text, for display). */
-    suspend fun setPhraseOutcome(
-        family: PackFamily,
-        phraseId: String,
-        text: String,
-        outcome: PackOutcome,
-    ) {
-        reject(OverlayPolicy.check(family, OverlayRow(family.name, phraseId, text, OverlayRow.ACTION_OUTCOME, outcome = outcome.name)))
-        write { dao.upsertRows(listOf(RuleOverlayEntity(family.name, phraseId, text, OverlayRow.ACTION_OUTCOME, clock(), outcome.name))) }
     }
 
     /** Switches a block family off or gives it an outcome. Protect classes and code lists cannot be switched. */

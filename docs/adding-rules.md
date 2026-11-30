@@ -258,6 +258,84 @@ To add a keyword or a veto phrase:
 4. Rebuild the asset (`python3 scripts/build_iran_rules.py`), then run `IranCodeExtractorTest`. The same fixture file
    runs on a device in the emulator workflow (`IranCodeExtractorAndroidTest`).
 
+### How a decision is made (Persian pack)
+
+`IranAnalyser` reads a message once; `IranDecider` then walks fixed steps and the first step that decides wins. Settings
+change the answer INSIDE a step, never the order of the steps. The code is pure Kotlin
+(`app/src/main/kotlin/app/jubudu/domain/iranrules/`), is not yet wired into the receive path, and is tested by the
+invented messages in `testdata/persian/spam/decisions.jsonl` (the same file runs on the JVM and on a device).
+
+What the analysis finds (it never decides anything):
+
+- **Sender type** from the address: any ASCII letter is an alphanumeric id (`alpha`); a 10-digit number starting
+  90-95 or 99 (after removing a `0098`, `98` or `0` prefix) is `mobile`; a number of 6 or more digits starting `1000`,
+  `2000`, `3000`, `5000`, `9000`, `3333`, `2001`, `2100` or `5001` is `bulk`; 10 digits starting 1-8 is `landline`;
+  everything else is `short`. All except `alpha` are "plain numbers".
+- **Links** and their **domains**: `http(s)://host`, `www.host`, or a bare `host.tld` with a known ending; the domain
+  is the last two labels (three after `co ac gov org net sch id`); domains in `link-hosts-generic.txt` are dropped.
+- **Brands** recognised by sender id, by a name in the text, or by a domain in the text (a platform only by its own
+  sender id). A brand is never a relationship by itself.
+- **Protect class**: the first of `code, contact, missedcall, bank, order, public-safety, service` that applies.
+- **Families that fired**, with the phrases (ids and the offsets in the original text) and the opt-out footer signal.
+
+The steps, in order (the number is the step of the specification):
+
+| step | what | outcome | `matchedRuleId` |
+|---|---|---|---|
+| 0b | the conversation says "never spam" / "all spam" | OK / SPAM | `conv:not-spam`, `conv:spam` |
+| 1 | a rule of the user (given by the host) | its outcome | `user:<rule id>` |
+| 2 | a protect class applies | OK | `ir:protect:<class>` |
+| 3 | a strong family fired (political, charity-religious, vas, scam, gambling); a family switched to Promotions by its setting only counts as Promotions | SPAM, or PROMO when only switched families fired | `ir:family:<name>`, `ir:promo:<name>` |
+| 4 | state broadcast with a cue; with a call to act it is a campaign | SPAM for a campaign, else the setting `state_broadcast` | `ir:family:<name>:campaign`, `ir:promo:<name>`, `ir:family:<name>`, `ir:ok:<name>` |
+| 5 | operator offer | PROMO | `ir:promo:operator-offer` |
+| 6 | marketing: one medium cue, or two weak cues, or a weak cue with the footer or a bulk/landline sender; the footer alone from a plain number counts when `footer_number_senders` is `on`. Decided: relationship gives PROMO, none gives SPAM. Not decided: the footer alone gives PROMO, a weak cue with relationship gives PROMO | SPAM or PROMO | `ir:family:marketing`, `ir:promo:marketing`, `ir:promo:marketing:marker`, `ir:promo:marketing:weak` |
+| 7 | nothing decided | OK, the host's existing stages decide the category | none (null) |
+
+The id scheme: `ir:` is the pack, then `protect`, `family` (SPAM), `promo` or `ok`, then the family or class name (the
+name of the data file without `block-` or `protect-`), then an optional detail (`campaign`, `marker`, `weak`). Overrides and
+user rules use `conv:` and `user:`.
+
+The `matchedRuleId` contract (what is stored, and what readers may rely on):
+
+- Forms: `ir:family:<name>` (SPAM), `ir:family:<name>:campaign` (SPAM), `ir:promo:<name>` and
+  `ir:promo:marketing:marker` / `:weak` (PROMO), `ir:ok:<name>` (OK, state broadcast set to OK), `ir:protect:<class>` (OK),
+  `conv:spam`, `conv:not-spam`, `user:<rule id>`; null at step 7. The prefix encodes the outcome. `ir:` never collides with
+  the categorizer's `@...` ids, `user:` or the bundled rule ids (none contains a colon). Whoever counts "a rule says spam"
+  must therefore learn `ir:family:*` and `conv:spam`.
+- Ids are stable across pack updates: the name is the file name without `block-` / `protect-` and detail words do not change.
+- When a pack update renames a family (`renamed.<old>=<new>` in the PACK file), stored ids keep the old name. A reader
+  (the "Why is this here?" sheet, the inventory) maps an old id with `IranRuleIds.resolve(id, renamed)`, which follows the
+  rename table (chains included) and leaves every other id untouched. The decision also carries the family or class that decided, the strength, the phrases
+that fired and a list of reasons in the order the decider took them.
+
+Choices where the specification was ambiguous (the reading that hides less was taken):
+
+- The link pattern is not printed in the specification: a link is a scheme URL, `www.` host or a host with a known ending
+  (a built-in list plus every ending the pack itself uses); an e-mail address is not a link; an IP address is a link
+  but gives no domain.
+- "A sign and digits" as an amount: the sign must not follow a digit, so a hyphenated card number is not an amount.
+- Several strong families: the one named is the first of political, charity-religious, vas, scam, gambling.
+- "Never spam" returns OK at step 0b as the specification's decision procedure says; the protect class the analysis found
+  is still reported so the host can map the category.
+- Sender type order is the listed one (a 10-digit `90...` number is mobile, not bulk).
+- A phrase counts once however often it occurs. A block phrase is judged on its FIRST occurrence only (as the measured
+  algorithm does); a protect phrase on any of its first 64 occurrences (this hides less).
+- The `needs=not-after` window is wider than the lab's: a place word anywhere in the 25 characters before the cue rejects
+  it (the lab rejects only a place word that ends right before the cue). A deliberate difference that hides less.
+- A user's outcome for a whole family (`family_switch`) applies ONLY when that family is the one that decides the message,
+  never merely because one of its weak phrases is present. For marketing it replaces the outcome of a deciding result
+  (decided, marker only, weak with relationship); a message whose cues do not decide stays at step 7. A user outcome of OK
+  means the family never fires. A user outcome on state broadcast duplicates the `state_broadcast` setting (the
+  campaign case stays SPAM either way).
+- A single phrase has NO outcome of its own. On a shipped phrase the user can only DISABLE it; added phrases take the
+  outcome of their family. An `OUTCOME` row on a phrase (database column kept, no schema change) is ignored and reported as
+  not allowed (`Rejection.OUTCOME_NOT_ALLOWED`, a dropped overlay row); an outcome on an `ADD` row is ignored. An outcome on a
+  block family (`family_switch`) stays allowed.
+- A sender with no ASCII letter and no digit (a name in Persian letters, an empty sender) is `alpha`.
+- "Never spam" (`conv:not-spam`) returns OK but `IranDecision.decided` is false: the host's existing stages decide the
+  category, exactly as at step 7 (the protect class found, if any, is in `protectClass`).
+- An invalid or unknown setting value falls back to the default.
+
 ---
 
 ## What is *not* data

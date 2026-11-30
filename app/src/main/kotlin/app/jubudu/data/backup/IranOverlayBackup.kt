@@ -139,7 +139,7 @@ class RoomIranOverlayBackupStore(
                     skipped++
                     continue
                 }
-                rows += r.copy(text = text, phraseId = OverlayPhrases.addedId(text))
+                rows += r.copy(text = text, phraseId = OverlayPhrases.addedId(text), outcome = null)
             } else {
                 rows += r
             }
