@@ -8,9 +8,15 @@
     <string name="code_arrival_note_off">Messages with a code arrive as ordinary notifications. Nothing is copied and no code notification is shown.</string>
     <string name="code_arrival_note_copy_silent">The code is copied without a notification of its own, and the ordinary message notification has no Copy button. Some phones block copying while the app is closed; if yours does, choose Copy and notify, which gives the notification a Copy button.</string>
     <string name="code_arrival_note_copy_notify">The code is copied and a notification with a Copy button appears. If your phone blocks copying while the app is closed, tap that button.</string>
-    <string name="code_arrival_note_popup">Nothing is copied automatically. The popup window is coming in a later update; until then a code shows as a pop-up notification with a Copy button.</string>
+    <string name="code_arrival_note_popup">Nothing is copied automatically. A card with the code appears over other apps; tap Copy to copy it. Without the permission below, or on the lock screen, the code shows as a pop-up notification instead.</string>
     <string name="settings_code_never_contacts">Never use codes from my contacts</string>
     <string name="settings_code_never_contacts_summary">Messages from people in your contacts are never copied or shown as codes. Without the contacts permission the app cannot tell, so every sender counts as not a contact.</string>
     <string name="settings_code_mark_read">Mark code messages as read</string>
     <string name="settings_code_mark_read_summary">Applies after the code was copied or shown</string>
+    <string name="code_popup_copy">Copy</string>
+    <string name="code_popup_open">Open</string>
+    <string name="code_popup_dismiss">Dismiss</string>
+    <string name="settings_code_popup_permission">Show the popup over other apps</string>
+    <string name="settings_code_popup_permission_off">Needed for the popup card. Tap to open the system screen and allow it.</string>
+    <string name="settings_code_popup_permission_on">Allowed</string>
 </resources>
