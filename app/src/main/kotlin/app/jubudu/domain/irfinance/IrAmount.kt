@@ -66,7 +66,12 @@ object IrAmount {
         val trail = text.lastOrNull()?.takeIf { (it == '-' || it == '+') && text.length > 1 }
         if (lead != null && trail != null) return null
         val sign = lead ?: trail
-        val body = if (lead != null) text.drop(1) else if (trail != null) text.dropLast(1) else text
+        val body =
+            when {
+                lead != null -> text.drop(1)
+                trail != null -> text.dropLast(1)
+                else -> text
+            }
         val rial = parse(body, unit) ?: return null
         return IrSignedAmount(rial, negative = sign == '-')
     }
@@ -109,6 +114,7 @@ object IrAmount {
         separator: Char = ',',
     ): String {
         val digits = rial.toString()
-        return digits.reversed().chunked(3).joinToString(separator.toString()).reversed()
+        val groups = digits.reversed().chunked(3)
+        return groups.joinToString(separator.toString()).reversed()
     }
 }

@@ -100,7 +100,10 @@ object IrDate {
         referenceYear: Int,
     ): List<LocalDate> =
         when (format) {
-            IrDateFormat.DATE -> listOfNotNull(ShamsiText.parseNumeric(text, referenceYear)?.let { Jalali.toGregorian(it) })
+            IrDateFormat.DATE -> {
+                listOfNotNull(ShamsiText.parseNumeric(text, referenceYear)?.let { Jalali.toGregorian(it) })
+            }
+
             IrDateFormat.MONTH_DAY -> {
                 val parts = ShamsiText.toAsciiDigits(text.trim()).split('/')
                 if (parts.size == 2 && parts.all { it.length in 1..2 && it.all { c -> c in '0'..'9' } }) {
@@ -109,6 +112,7 @@ object IrDate {
                     emptyList()
                 }
             }
+
             IrDateFormat.MMDD -> {
                 val digits = ShamsiText.toAsciiDigits(text.trim())
                 if (digits.length == 4 && digits.all { it in '0'..'9' }) {

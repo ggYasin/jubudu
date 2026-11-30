@@ -98,12 +98,13 @@ class IrDateTest {
         // spring gap: a wall time inside the gap moves forward by the gap length
         val inGap = gap.dateTimeBefore.plusMinutes(10)
         val gapReceived = gap.instant.toEpochMilli()
-        val g = IrDate.resolve(
-            ShamsiText.numeric(inGap.toLocalDate()),
-            "%02d:%02d:00".format(inGap.hour, inGap.minute),
-            IrDateFormat.DATE,
-            gapReceived,
-        )
+        val g =
+            IrDate.resolve(
+                ShamsiText.numeric(inGap.toLocalDate()),
+                "%02d:%02d:00".format(inGap.hour, inGap.minute),
+                IrDateFormat.DATE,
+                gapReceived,
+            )
         assertThat(g.epochMillis).isEqualTo(inGap.atZone(IrDate.ZONE).toInstant().toEpochMilli())
 
         // autumn repeated hour: the offset nearest to the receive time wins, so the two readings differ by the overlap
