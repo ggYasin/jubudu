@@ -1133,6 +1133,10 @@ interface MessageDao {
     )
     suspend fun knownSmsIds(ids: List<Long>): List<Long>
 
+    /** An MMS row already stored for this WAP-push transaction id (a replayed push must not double the row). */
+    @Query("SELECT * FROM messages WHERE mmsTransactionId = :transactionId LIMIT 1")
+    suspend fun byMmsTransactionId(transactionId: String): MessageEntity?
+
     @Query("SELECT COUNT(*) FROM messages WHERE systemSmsId = :id")
     suspend fun countBySystemSmsId(id: Long): Int
 

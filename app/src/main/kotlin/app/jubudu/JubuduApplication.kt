@@ -49,6 +49,9 @@ class JubuduApplication :
     lateinit var senderBlocker: SenderBlocker
 
     @Inject
+    lateinit var mmsInbound: dagger.Lazy<app.jubudu.mms.MmsInbound>
+
+    @Inject
     lateinit var senderKeyRegionGuard: SenderKeyRegionGuard
 
     @Inject
@@ -86,6 +89,10 @@ class JubuduApplication :
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()
+        // A3: raw MMS push notifications that were spooled but never stored are re-ingested.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { mmsInbound.get().retryPending(this@JubuduApplication) }
+        }
         // Re-keys the threads once when the SIM region changed (or first became
         // known) since the keys were built - off the main thread, idempotent.
         senderKeyRegionGuard.onAppStart()

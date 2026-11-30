@@ -886,6 +886,8 @@ class MessageRepositoryImpl(
         // message's place in its thread.
         val normalized = SenderNormalizer.normalize(sender)
         return database.withTransaction {
+            // A replayed push (the spooled raw notification retried at startup) finds its row already stored.
+            if (transactionId.isNotEmpty()) messageDao.byMmsTransactionId(transactionId)?.let { return@withTransaction it }
             // MMS is never mirrored to the provider (see MmsSender), so no
             // provider thread exists: the sender key alone decides.
             val threadId = ThreadIdentity.resolve(messageDao, sender, normalized, providerThreadId = null)
