@@ -157,7 +157,6 @@ class SmsReceiver : BroadcastReceiver() {
             }
         }
 
-
         /**
          * Process-local sequence pairing a "deliver received" line with its
          * "ingested" / "incoming message failed" outcome. Resets with the

@@ -129,7 +129,7 @@ class IncomingSmsPipeline internal constructor(
         // A failed provider write (null) degrades to a Room-only row - the
         // message MUST stay visible in the app either way.
         val providerUri =
-            if (earlyUri != null) earlyUri else if (writeProvider) steps.writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs) else null
+            earlyUri ?: if (writeProvider) steps.writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs) else null
         val systemSmsId = providerUri?.lastPathSegment?.toLongOrNull()
         // The platform's conversation id for the row - the primary thread
         // anchor (issue #42); null degrades to the sender key.
@@ -194,6 +194,5 @@ class IncomingSmsPipeline internal constructor(
                 Diag.e(TAG, "early provider write failed", e)
                 null
             }
-
     }
 }
