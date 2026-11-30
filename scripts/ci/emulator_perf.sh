@@ -85,13 +85,17 @@ profile() {
   sleep 2
   adb shell "kill -SIGUSR1 \$(pidof $PKG)" || true # makes ART write the profile now
   sleep 4
-  adb shell cmd package dump-profiles "$PKG" || true
-  adb pull "/data/misc/profman/$PKG-primary.prof.txt" "$OUT/baseline-prof.txt" ||
-    say "PROFILE: dump not found"
+  # The profile in the text form baseline-prof.txt uses (HSPLpkg/Class;->method(sig)ret), through ART's profman.
+  apk_path=$(adb shell pm path "$PKG" | head -n 1 | cut -d: -f2 | tr -d '\r')
+  adb shell /apex/com.android.art/bin/profman --dump-classes-and-methods \
+    --profile-file="/data/misc/profiles/cur/0/$PKG/primary.prof" --apk="$apk_path" --dex-location="$apk_path" \
+    > "$OUT/baseline-prof.txt" 2> "$OUT/profman.err" || say "PROFILE: profman failed: $(head -c 300 "$OUT/profman.err")"
+  sed -i 's/\r$//' "$OUT/baseline-prof.txt"
+  head -n 3 "$OUT/baseline-prof.txt" | cut -c1-160 | tee -a "$OUT/numbers.txt"
   [ -f "$OUT/baseline-prof.txt" ] && say "PROFILE lines=$(wc -l < "$OUT/baseline-prof.txt")"
 }
 
-for n in 10000 50000; do
+for n in ${PERF_SIZES:-10000 50000}; do
   prepare "$n"
   measure "$n"
   if [ "$n" = 10000 ] && [ "${PROFILE:-false}" = true ]; then profile; fi

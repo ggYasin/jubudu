@@ -45,6 +45,7 @@ jobs:
           profile: pixel_6
           script: bash scripts/ci/emulator_perf.sh
         env:
+          PERF_SIZES: ${{ github.ref_name == 'wo/m10-01-speed' && '10000' || '10000 50000' }}
           PROFILE: ${{ inputs.profile || github.ref_name == 'wo/m10-01-speed' }}
       - name: Print the numbers
         if: always()
