@@ -6,7 +6,9 @@ import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.mms.MmsSender
 import app.jubudu.mms.StagedAttachment
 import app.jubudu.work.MessageScheduler
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -136,6 +138,33 @@ class OutgoingSendDispatcher
             val persisted = messageScheduler.cancelDelayed(messageId)
             val original = pendingOriginals.remove(messageId)
             return persisted?.let { original ?: it }
+        }
+
+        /**
+         * F20 (Textra-style undo): the delayed sends of conversation
+         * [threadId] still waiting, as one batch (null when none). Derived
+         * from the durable rows, so the composer's Undo comes back after
+         * leaving the screen or a process death, for whatever time is left.
+         */
+        fun pendingBatch(threadId: Long): Flow<PendingBatch?> =
+            messageDao.pendingDelayedSends(threadId, PendingSend.MARKER).map(PendingBatch::of)
+
+        /**
+         * Undo on the composer: cancels every row of [batch] it still can,
+         * each through the exactly-once [cancelDelayed] (a row whose fire won
+         * is NOT restored - it is being sent). Latest first: a row that
+         * fires meanwhile is an OLD one, so what goes out stays a prefix of
+         * the batch and what comes back is its tail, in order. Returns the
+         * text to put back (oldest first) and whether any row had already
+         * gone out.
+         */
+        suspend fun undoBatch(batch: PendingBatch): Pair<String?, Boolean> {
+            val restored =
+                batch.ids
+                    .reversed()
+                    .map { id -> cancelDelayed(id) }
+                    .reversed()
+            return PendingBatch.restoredText(restored.filterNotNull()) to restored.any { it == null }
         }
 
         /**

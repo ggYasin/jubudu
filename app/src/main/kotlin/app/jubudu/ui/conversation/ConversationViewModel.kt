@@ -47,6 +47,7 @@ import app.jubudu.notification.MutedSenderGate
 import app.jubudu.notification.OtpClipboard
 import app.jubudu.sms.ContactsSource
 import app.jubudu.sms.OutgoingSendDispatcher
+import app.jubudu.sms.PendingBatch
 import app.jubudu.sms.SenderRepliability
 import app.jubudu.sms.SimChoiceStore
 import app.jubudu.sms.SimInfo
@@ -100,6 +101,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /** One bubble in the conversation, mapped 1:1 from its persisted row. */
@@ -1003,6 +1005,43 @@ class ConversationViewModel
         }
 
         private val sendNowInFlight: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * F20 (Textra-style): this conversation's delayed sends still waiting,
+         * as one batch - the composer fills over it and offers Undo / Send now.
+         */
+        val pendingBatch: StateFlow<PendingBatch?> =
+            sendDispatcher
+                .pendingBatch(threadId)
+                .flowOn(ioDispatcher)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        private val batchUndoInFlight = AtomicBoolean(false)
+
+        /**
+         * Undo on the composer: the whole waiting batch is cancelled (each row
+         * exactly-once) and its texts go back into the field, oldest first.
+         * A row that had already gone out is not restored (that would
+         * duplicate it); an honest "Message sent" says so.
+         */
+        fun undoPendingBatch() {
+            val batch = pendingBatch.value ?: return
+            if (!batchUndoInFlight.compareAndSet(false, true)) return
+            viewModelScope.launch(ioDispatcher) {
+                try {
+                    val (restored, someWentOut) = sendDispatcher.undoBatch(batch)
+                    restored?.let(conversationDraft::restore)
+                    if (someWentOut) sendEvents.send(SendEvent.Sent)
+                } finally {
+                    batchUndoInFlight.set(false)
+                }
+            }
+        }
+
+        /** Send on the composer while a batch waits: the whole batch goes now, in order (Textra). */
+        fun sendPendingBatchNow() {
+            pendingBatch.value?.let { sendDelayedNow(it.lastId) }
+        }
 
         /** Cancels a pending schedule (bubble disappears; nothing was sent). */
         fun cancelSchedule(messageId: Long) {

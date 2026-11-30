@@ -173,8 +173,16 @@ fun MessageComposerBar(
     insertions: ComposerInsertions? = null,
     /** Lets the screen put the caret in the field (F12: "Message" on a missed call). */
     focusRequester: FocusRequester? = null,
+    /**
+     * F20 (Textra-style): delayed sends of this conversation still waiting.
+     * Non-null, the bar fills over the delay, shows Undo above Send, the
+     * field is read-only, attach and SIM are off, and Send sends now.
+     */
+    pendingSend: ComposerPendingSend? = null,
 ) {
     val context = LocalContext.current
+    val pendingState = pendingSend?.let { pendingSecondsAndProgress(it, rememberPendingNow(it.fireAtMs)) }
+    val pendingFillColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
     // Expand-to-full-screen: state lives HERE, in the one shared bar, so
     // both compose entry points get identical behaviour for free.
     // rememberSaveable keeps the choice across rotation.
@@ -243,21 +251,23 @@ fun MessageComposerBar(
         }
     Column(
         modifier =
-            if (expanded) {
-                modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .statusBarsPadding()
-                    .padding(bottom = expandedBottomPad)
-            } else {
-                // union (not chained padding) = max(ime, navigation bar):
-                // keyboard open, the IME inset governs; closed, the bar must
-                // still clear the system navigation bar (3-button mode drew
-                // the field's bottom underneath it).
-                modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
-            },
+            (
+                if (expanded) {
+                    modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .statusBarsPadding()
+                        .padding(bottom = expandedBottomPad)
+                } else {
+                    // union (not chained padding) = max(ime, navigation bar):
+                    // keyboard open, the IME inset governs; closed, the bar must
+                    // still clear the system navigation bar (3-button mode drew
+                    // the field's bottom underneath it).
+                    modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                }
+            ).then(if (pendingState != null) Modifier.pendingFill(pendingState.second, pendingFillColor) else Modifier),
     ) {
         if (barState.recipientHeaderVisible) {
             // Expanded, the field covers the top app bar, so the recipient
@@ -296,6 +306,9 @@ fun MessageComposerBar(
                 AttachmentErrorText(attachmentError)
             }
         }
+        if (pendingSend != null && pendingState != null) {
+            PendingUndoRow(secondsLeft = pendingState.first, onUndo = pendingSend.onUndo)
+        }
         Row(
             modifier =
                 Modifier
@@ -319,6 +332,7 @@ fun MessageComposerBar(
                     onClick = onAttachClick,
                     icon = Icons.Outlined.Add,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    enabled = pendingSend == null,
                 )
             }
             // ONE BasicTextField call for both states (only modifiers and the
@@ -354,6 +368,7 @@ fun MessageComposerBar(
                 CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
                     BasicTextField(
                         state = textState,
+                        readOnly = pendingSend != null,
                         modifier =
                             Modifier
                                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -472,6 +487,7 @@ fun MessageComposerBar(
                             Modifier
                                 .clip(RoundedCornerShape(14.dp))
                                 .combinedClickable(
+                                    enabled = pendingSend == null,
                                     onClick = {
                                         // Toast the POST-switch state the cycle returns - never
                                         // the `sim` parameter: that is the state captured when
@@ -520,8 +536,11 @@ fun MessageComposerBar(
             // operator's ask): the full-screen box is for writing, and
             // send-with-schedule stays a collapsed-only affordance.
             if (barState.sendVisible) {
-                val enabled = draft.isNotBlank() || attachments.isNotEmpty()
-                val scheduleAvailable = scheduleHintVisible(draft, attachments.size)
+                // While a delayed send waits, Send means "send now" (Textra).
+                val enabled = pendingSend != null || draft.isNotBlank() || attachments.isNotEmpty()
+                val scheduleAvailable = pendingSend == null && scheduleHintVisible(draft, attachments.size)
+                val sendLabel =
+                    stringResource(if (pendingSend != null) R.string.delayed_send_bar_now_description else R.string.action_send)
                 val scheduleSmsOnly = stringResource(R.string.compose_attachment_schedule_sms_only)
                 Box {
                     Surface(
@@ -535,20 +554,28 @@ fun MessageComposerBar(
                         modifier =
                             Modifier.combinedClickable(
                                 enabled = enabled,
-                                onClick = onSend,
-                                onClickLabel = stringResource(R.string.action_send),
+                                onClick = pendingSend?.onSendNow ?: onSend,
+                                onClickLabel = sendLabel,
                                 onLongClick =
-                                    if (scheduleAvailable) {
-                                        onScheduleSend
-                                    } else {
-                                        { Toast.makeText(context, scheduleSmsOnly, Toast.LENGTH_SHORT).show() }
+                                    when {
+                                        pendingSend != null -> {
+                                            null
+                                        }
+
+                                        scheduleAvailable -> {
+                                            onScheduleSend
+                                        }
+
+                                        else -> {
+                                            { Toast.makeText(context, scheduleSmsOnly, Toast.LENGTH_SHORT).show() }
+                                        }
                                     },
                                 onLongClickLabel = stringResource(R.string.conversation_schedule_send),
                             ),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Outlined.Send,
-                            contentDescription = stringResource(R.string.action_send),
+                            contentDescription = sendLabel,
                             tint =
                                 if (enabled) {
                                     MaterialTheme.colorScheme.onPrimary
