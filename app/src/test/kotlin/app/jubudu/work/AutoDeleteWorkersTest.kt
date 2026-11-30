@@ -37,6 +37,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 /** Worker-level tests of the two automatic delete paths (old-code clean-up, bin purge). */
@@ -213,7 +214,9 @@ class AutoDeleteWorkersTest {
     fun `bin purge run as a worker prunes tombstones whose provider row is gone`() =
         runBlocking<Unit> {
             settings.binRetention.value = BinRetention.FOREVER
-            // The recording provider holds no rows, so every tombstone is stale.
+            // Empty providers for both stores: every tombstone is stale.
+            Robolectric.setupContentProvider(CatchUpSyncSchedulerTest.FakeMmsMaxIdProvider::class.java, "mms")
+            CatchUpSyncSchedulerTest.FakeMmsMaxIdProvider.maxId = null
             db.providerTombstoneDao().insertAll(listOf(ProviderTombstoneEntity(300L, 1L, 1L, 1L)))
             db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(400L, 1L, 1L, 1L)))
 

@@ -97,7 +97,7 @@ class ReusedProviderIdTest {
     fun `L2 markSent updates the row when address, body and date still match`() {
         provider(500L, "+15551234567", "hello there", 1_700_000_000_000L)
         // An address spelled differently but normalising to the same recipient still matches.
-        assertThat(writer.markSent(500L, "15551234567", "hello there", 1_700_000_000_500L)).isNotNull()
+        assertThat(writer.markSent(500L, "+1 555 123 4567", "hello there", 1_700_000_000_500L)).isNotNull()
         assertThat(RecordingSmsProvider.updates).hasSize(1)
     }
 

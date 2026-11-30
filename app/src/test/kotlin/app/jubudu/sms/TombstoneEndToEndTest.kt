@@ -165,6 +165,9 @@ class TombstoneEndToEndTest {
         assertThat(result.freshCount).isEqualTo(1)
         notifier.notifyFresh(result.freshMessages, result.freshCount)
         assertThat(shadeSize()).isEqualTo(1)
+        // Start the assertions from an empty shade (notification ids follow thread ids, which can repeat).
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        assertThat(shadeSize()).isEqualTo(0)
     }
 
     private suspend fun deleteThirdInTheApp() {
@@ -194,7 +197,7 @@ class TombstoneEndToEndTest {
             assertThat(result.inserted).isEqualTo(0)
             assertThat(result.freshCount).isEqualTo(0)
             assertThat(db.messageDao().getAll().map { it.systemSmsId }).containsExactly(1L, 2L)
-            assertThat(shadeSize()).isEqualTo(1)
+            assertThat(shadeSize()).isEqualTo(0)
         }
 
     @Test
@@ -211,7 +214,7 @@ class TombstoneEndToEndTest {
 
             assertThat(result.inserted).isEqualTo(1)
             assertThat(result.freshCount).isEqualTo(1)
-            assertThat(shadeSize()).isEqualTo(2)
+            assertThat(shadeSize()).isEqualTo(1)
             assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
 
             // Importing again (even from a rewound checkpoint) adds and notifies nothing.
@@ -220,7 +223,7 @@ class TombstoneEndToEndTest {
             notifier.notifyFresh(again.freshMessages, again.freshCount)
             assertThat(again.inserted).isEqualTo(0)
             assertThat(again.freshCount).isEqualTo(0)
-            assertThat(shadeSize()).isEqualTo(2)
+            assertThat(shadeSize()).isEqualTo(1)
         }
 
     // endregion
