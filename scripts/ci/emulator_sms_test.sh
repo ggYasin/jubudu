@@ -288,18 +288,25 @@ restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
 restore_log | grep 'restore-now done' | tail -n 1
 provider_snapshot /tmp/provider_first.txt
 echo "Phone store rows after the first restore: $(wc -l < /tmp/provider_first.txt)"
-# Every message is already in the phone's store (only the app database was wiped): the FIRST restore must link, not copy.
-# If linking failed on the real provider, every message would be written a second time and these two checks catch it.
-if ! restore_log | grep 'restore-now done' | tail -n 1 | grep -q 'phoneStore=0'; then
-  echo "FAIL: the first restore wrote messages into a phone store that already held them" >&2
+# Only the app database was wiped, so the phone store holds every message the app had EXCEPT the app-only ones (rows
+# the app has and the phone store lacks). The FIRST restore must link everything else and copy only those: if linking
+# failed on the real provider (address or date stored in another form), it would copy every message a second time.
+app_count=$(sed -n 's/.*count=\([0-9]*\).*/\1/p' <<< "$before" | head -n 1)
+expected_new=$((app_count - provider_before))
+if [ "$expected_new" -lt 0 ]; then expected_new=0; fi
+first_phone=$(restore_log | grep 'restore-now done' | tail -n 1 | sed -n 's/.*phoneStore=\([0-9]*\).*/\1/p')
+provider_first_rows=$(wc -l < /tmp/provider_first.txt)
+echo "App messages: $app_count, phone store before: $provider_before, expected new rows: $expected_new, written: $first_phone"
+if [ "$first_phone" != "$expected_new" ] || [ "$provider_first_rows" != "$((provider_before + expected_new))" ]; then
+  echo "FAIL: the first restore wrote $first_phone rows (phone store now $provider_first_rows); expected exactly $expected_new new ones" >&2
   restore_log >&2
   exit 1
 fi
-if ! cmp -s /tmp/provider_before.txt /tmp/provider_first.txt; then
-  echo "FAIL: the first restore changed the phone's SMS store (row count or content differs)" >&2
+if [ "$expected_new" = 0 ] && ! cmp -s /tmp/provider_before.txt /tmp/provider_first.txt; then
+  echo "FAIL: the first restore changed the phone's SMS store although it already held every message" >&2
   exit 1
 fi
-echo "OK: the first restore wrote nothing into the phone's store (rows and hash unchanged)"
+echo "OK: the first restore linked what the phone store had and wrote only the app-only messages"
 # Restore only adds to the phone's store: every row that was there is still there, unchanged.
 if [ -n "$(comm -23 /tmp/provider_before.txt /tmp/provider_first.txt)" ]; then
   echo "FAIL: a row of the phone's SMS store disappeared or changed during the restore" >&2
