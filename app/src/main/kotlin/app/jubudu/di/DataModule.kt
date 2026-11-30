@@ -510,7 +510,8 @@ object DataModule {
     @Singleton
     fun provideNeverRetrieveSource(database: JubuduDatabase): NeverRetrieveSource =
         NeverRetrieveSource { sender ->
-            database.conversationSettingsDao().get(app.jubudu.data.repository.SenderNormalizer.normalize(sender))?.neverCode == true
+            val key = app.jubudu.data.repository.SenderNormalizer.normalize(sender)
+            database.conversationSettingsDao().get(key)?.neverCode == true
         }
 
     @Provides
