@@ -275,7 +275,8 @@ class SystemSmsImporterTest {
 
             env.importer.importAll()
 
-            assertThat(app.jubudu.data.backup.restore.RestoredProviderMarks.read(context)).isEmpty()
+            val left = app.jubudu.data.backup.restore.RestoredProviderMarks.read(context)
+            assertThat(left).isEmpty()
         }
 
     @Test

@@ -786,7 +786,11 @@ class RestoreReviewFixesTest {
 
             assertThat(StoreSmsProvider.rows.associate { it.body to it.type })
                 .containsExactly("sent ok", 2, "failed one", 5, "outbox one", 5, "queued one", 5)
-            val byBody = env.db.messageDao().getAll().associateBy { it.body }
+            val byBody =
+                env.db
+                    .messageDao()
+                    .getAll()
+                    .associateBy { it.body }
             assertThat(byBody.getValue("failed one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
             assertThat(byBody.getValue("outbox one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
             assertThat(byBody.getValue("queued one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
