@@ -24,8 +24,8 @@ class StoreSmsProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor =
-        MatrixCursor(arrayOf("_id", "date", "body", "address")).apply {
-            synchronized(rows) { rows.forEach { addRow(arrayOf<Any?>(it.id, it.date, it.body, it.address)) } }
+        MatrixCursor(arrayOf("_id", "date", "body", "address", "type")).apply {
+            synchronized(rows) { rows.forEach { addRow(arrayOf<Any?>(it.id, it.date, it.body, it.address, it.type)) } }
         }
 
     override fun getType(uri: Uri): String? = null
@@ -39,7 +39,7 @@ class StoreSmsProvider : ContentProvider() {
         val count: Int
         synchronized(rows) {
             id = nextId++
-            rows += Row(id, v.getAsLong("date") ?: 0L, v.getAsString("body"), v.getAsString("address"))
+            rows += Row(id, v.getAsLong("date") ?: 0L, v.getAsString("body"), v.getAsString("address"), v.getAsInteger("type") ?: 1)
             count = rows.size
             inserted++
         }
@@ -71,6 +71,7 @@ class StoreSmsProvider : ContentProvider() {
         val date: Long,
         val body: String?,
         val address: String?,
+        val type: Int = 1,
     )
 
     companion object {

@@ -55,6 +55,8 @@ data class RestoreReport(
     val broughtBack: Int = 0,
     /** Of the messages added, those that exist ONLY in the app (not in the phone's store): all MMS, SMS without the default-app role. */
     val notInPhoneStore: Int = 0,
+    /** Old JSON records not found in the phone's store: kept in the app only, as received messages; the old format has no direction. */
+    val directionUnknown: Int = 0,
     /** Rows that got what the side file carries (category, choice, archive, bin, SIM, failure, delivery). */
     val extrasApplied: Int = 0,
     val scheduledRestored: Int = 0,

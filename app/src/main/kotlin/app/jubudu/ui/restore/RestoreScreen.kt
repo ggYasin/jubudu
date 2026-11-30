@@ -303,6 +303,9 @@ private fun DonePart(
     if (r.notInPhoneStore > 0) {
         Text(stringResource(R.string.restore_done_not_in_store, r.notInPhoneStore), style = MaterialTheme.typography.bodySmall)
     }
+    if (r.directionUnknown > 0) {
+        Text(stringResource(R.string.restore_done_direction_unknown, r.directionUnknown), style = MaterialTheme.typography.bodySmall)
+    }
     Problems(r)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onAgain) { Text(stringResource(R.string.restore_again)) }

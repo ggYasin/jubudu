@@ -144,6 +144,7 @@ class XmlBackupRestorer
             var blocked = 0
             var broughtBack = 0
             var notInPhoneStore = 0
+            var directionUnknown = 0
             var extras = 0
             var scheduledDraft = 0
             var scheduledPresent = 0
@@ -184,6 +185,7 @@ class XmlBackupRestorer
                     keptOutByBlockList = blocked,
                     broughtBack = broughtBack,
                     notInPhoneStore = notInPhoneStore,
+                    directionUnknown = directionUnknown,
                     extrasApplied = extras,
                     scheduledRestored = 0,
                     scheduledAsDraft = scheduledDraft,
@@ -211,6 +213,11 @@ class XmlBackupRestorer
             /** The id the message has in the phone's store (written or found) or its synthetic app-only id; set once. */
             var systemId: Long? = null
             var syntheticId: Long? = null
+
+            /** Direction from the phone-store row (old JSON only); null = the record's own box decides. */
+            var outgoing: Boolean? = null
+
+            fun isOutgoing(): Boolean = outgoing ?: (message.box == RestoredBox.SENT)
         }
 
         /** What a run created: lets the data file copy the user's edits onto exactly these rows, and no others. */
@@ -337,7 +344,7 @@ class XmlBackupRestorer
                         // A batch is short: it is never cut in the middle by a cancel (see Pending for the retry).
                         withContext(NonCancellable) {
                             try {
-                                nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows, blocked, runLog)
+                                nextSmsId = persistSmsBatch(batch, nextSmsId, snapshot!!, mode, nowMs, tally, providerRows, blocked, runLog, oldDoc != null)
                             } finally {
                                 batch.clear()
                             }
@@ -355,6 +362,10 @@ class XmlBackupRestorer
                             if (reason != null) {
                                 tally.withProblems++
                                 tally.problem("record $recordNo: $reason")
+                            } else if (oldDoc != null && m.date > nowMs) {
+                                // The old format has no scheduled state; a time in the future is the one sign of an unsent scheduled message.
+                                tally.withProblems++
+                                tally.problem("record $recordNo: dated in the future (maybe an unsent scheduled message, which the old format cannot tell apart): not restored")
                             } else if (m.box == RestoredBox.DRAFT) {
                                 tally.drafts++
                             } else if (if (m.isMms) mmsIndex.checkAndAdd(m) else smsIndex.checkAndAdd(m.date, m.body, m.address)) {
@@ -483,7 +494,7 @@ class XmlBackupRestorer
                 context.contentResolver
                     .query(
                         Telephony.Sms.CONTENT_URI,
-                        arrayOf(Telephony.Sms._ID, Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.ADDRESS),
+                        arrayOf(Telephony.Sms._ID, Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.ADDRESS, Telephony.Sms.TYPE),
                         null,
                         null,
                         null,
@@ -492,11 +503,14 @@ class XmlBackupRestorer
                         val d = c.getColumnIndex(Telephony.Sms.DATE)
                         val b = c.getColumnIndex(Telephony.Sms.BODY)
                         val a = c.getColumnIndex(Telephony.Sms.ADDRESS)
+                        val t = c.getColumnIndex(Telephony.Sms.TYPE)
                         if (i < 0 || d < 0 || b < 0 || a < 0) {
                             index.readable = false
                             return index
                         }
-                        while (c.moveToNext()) index.add(c.getLong(i), c.getLong(d), c.getString(b), c.getString(a))
+                        while (c.moveToNext()) {
+                            index.add(c.getLong(i), c.getLong(d), c.getString(b), c.getString(a), if (t >= 0) c.getInt(t) else 1)
+                        }
                     } ?: run { index.readable = false }
             } catch (e: Exception) {
                 // No permission to read, or no provider (a test, an emulator without one): nothing is linked.
@@ -578,6 +592,7 @@ class XmlBackupRestorer
             providerRows: ProviderRowIndex,
             blocked: (String, String) -> Boolean,
             runLog: RunLog,
+            legacy: Boolean,
         ): Long {
             var nextId = firstSyntheticId
             val rows = ArrayList<ImportedSmsRow>(batch.size)
@@ -589,26 +604,30 @@ class XmlBackupRestorer
                     tally.blocked++
                     continue
                 }
-                val outgoing = m.box == RestoredBox.SENT
                 val binned = p.extras?.deletedAt != null
                 var systemId = p.systemId
                 if (systemId == null) {
                     // Already in the phone's store (not yet in the app): link to that row, never write a second copy.
-                    systemId = providerRows.find(m.date, m.body, m.address)
-                    if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned) {
+                    val match = providerRows.findRow(m.date, m.body, m.address)
+                    systemId = match?.id
+                    // The old JSON has no direction: the phone-store row, when there is one, tells.
+                    if (legacy) p.outgoing = match?.outgoing ?: false
+                    if (legacy && match == null) tally.directionUnknown++
+                    // An old JSON is never written into the phone's store (direction, MMS and scheduled state are unknown).
+                    if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned && !legacy) {
                         systemId =
                             telephonyWriter.insertRestoredSms(
                                 address = m.address,
                                 body = m.body,
                                 dateMs = m.date,
                                 dateSentMs = m.dateSent,
-                                outgoing = outgoing,
+                                outgoing = p.isOutgoing(),
                                 read = m.read,
                                 subscriptionId = m.subscriptionId,
                             )
                         // At once: from here on any retry finds this row and links to it.
                         if (systemId != null) {
-                            providerRows.add(systemId, m.date, m.body, m.address)
+                            providerRows.add(systemId, m.date, m.body, m.address, if (p.isOutgoing()) 2 else 1)
                             tally.phone++
                         }
                     }
@@ -618,6 +637,7 @@ class XmlBackupRestorer
                     }
                     p.systemId = systemId
                 }
+                val outgoing = p.isOutgoing()
                 val row =
                     ImportedSmsRow(
                         systemSmsId = systemId,
@@ -652,7 +672,7 @@ class XmlBackupRestorer
                     val ins = repository.persistImportedPage(rows)
                     for (entity in ins) {
                         val p = byId[entity.systemSmsId] ?: continue
-                        applyExtras(entity.id, p.message, p.extras, tally, verdicts)
+                        applyExtras(entity.id, p.message, p.isOutgoing(), p.extras, tally, verdicts)
                     }
                     ins
                 }
@@ -677,11 +697,11 @@ class XmlBackupRestorer
         private suspend fun applyExtras(
             id: Long,
             m: RestoredMessage,
+            outgoing: Boolean,
             e: MessageExtras?,
             tally: Tally,
             verdicts: MutableList<VerdictChoice>,
         ) {
-            val outgoing = m.box == RestoredBox.SENT
             val user = e?.userCategory?.let(::parseCategory)
             // With a manual choice the choice decides the class (setVerdict classifies); otherwise the saved class is put back.
             val category = if (user == null) e?.category?.let(::parseCategory) else null
@@ -695,7 +715,7 @@ class XmlBackupRestorer
                 }
             if (user != null && !outgoing && e.deletedAt == null) verdicts += VerdictChoice(id, user, e.userCategoryAt)
             val any =
-                category != null || e?.archived != null || e?.blocked != null || e?.deletedAt != null ||
+                category != null || e?.archived != null || e?.deletedAt != null ||
                     e?.sendFailureReason != null || e?.deliveredAt != null || delivery != null || e?.mmsContentLocation != null
             if (!any) {
                 if (user != null) tally.extras++
@@ -706,7 +726,8 @@ class XmlBackupRestorer
                 category = category?.name,
                 subCategory = subCategory?.name,
                 archived = e?.archived,
-                blocked = e?.blocked,
+                // Never restored: a restore must not change the block list (SenderBlocker would fold a flag into it).
+                blocked = null,
                 deletedAt = e?.deletedAt,
                 sendFailureReason = e?.sendFailureReason,
                 deliveredAt = if (outgoing) e?.deliveredAt else null,
@@ -916,7 +937,17 @@ internal class ProviderRowIndex {
         val bodyHash: Long,
         val address: String,
         val id: Long,
+        val type: Int,
     )
+
+    /** A phone-store row found for a record: its `_id` and its provider `type` (1 received, 2 sent, 3 draft, 4 outbox, 5 failed, 6 queued). */
+    class Match(
+        val id: Long,
+        val type: Int,
+    ) {
+        val outgoing: Boolean get() = type == 2 || type == 4 || type == 5 || type == 6
+        val draft: Boolean get() = type == 3
+    }
 
     private val byDate = HashMap<Long, MutableList<Row>>()
 
@@ -928,8 +959,9 @@ internal class ProviderRowIndex {
         date: Long,
         body: String?,
         address: String?,
+        type: Int = 1,
     ) {
-        byDate.getOrPut(date) { ArrayList(1) } += Row(DuplicateDetection.bodyHash(body), address ?: "", id)
+        byDate.getOrPut(date) { ArrayList(1) } += Row(DuplicateDetection.bodyHash(body), address ?: "", id, type)
     }
 
     /** The `_id` of the row that is the same message by the engine's rule, or null. */
@@ -937,14 +969,20 @@ internal class ProviderRowIndex {
         date: Long,
         body: String?,
         address: String?,
-    ): Long? {
+    ): Long? = findRow(date, body, address)?.id
+
+    fun findRow(
+        date: Long,
+        body: String?,
+        address: String?,
+    ): Match? {
         val h = DuplicateDetection.bodyHash(body)
         val seconds = DuplicateDetection.truncateToSeconds(date)
         val keys = if (seconds == date) longArrayOf(date) else longArrayOf(date, seconds)
         for (k in keys) {
             for (r in byDate[k] ?: continue) {
                 if (r.bodyHash != h || r.address.isEmpty()) continue
-                if (DuplicateDetection.addressesMatch(r.address, address ?: "")) return r.id
+                if (DuplicateDetection.addressesMatch(r.address, address ?: "")) return Match(r.id, r.type)
             }
         }
         return null

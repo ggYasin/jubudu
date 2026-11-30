@@ -71,7 +71,8 @@ object LegacyBackupReader {
             userCategory = m.userCategory,
             userCategoryAt = m.userCategoryAt,
             archived = m.isArchived.takeIf { it },
-            blocked = m.isBlockedSender.takeIf { it },
+            // The flag is never restored (it would change the block list at the next start).
+            blocked = null,
         )
 
     /** Accounts, transactions, reminders, pins and the user's rules of the old backup, as a data file document. */

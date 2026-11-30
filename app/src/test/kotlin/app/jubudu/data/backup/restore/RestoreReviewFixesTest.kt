@@ -647,6 +647,94 @@ class RestoreReviewFixesTest {
 
     // endregion
 
+    // region second review: N1 (blocked flag never restored), N2 (old JSON never writes the phone store)
+
+    @Test
+    fun `the blocked extra is never restored so the app start reconcile adds no sender to the block list`() =
+        timed {
+            val env = Env("n1")
+            val date = 1_700_000_001_000L
+            val extras = extrasFile(MessageExtras(ExtrasKey.forSms(date, "+989000000001", "was blocked once"), blocked = true))
+
+            env.restorer.restore(source(xml(smsXml(date, "+989000000001", "was blocked once")), extras), now)
+
+            val row = env.db.messageDao().getAll().single()
+            assertThat(row.isBlockedSender).isFalse()
+            assertThat(env.repository.legacyBlockedSenderFlags()).isEmpty()
+        }
+
+    @Test
+    fun `an old json flag blocked is not restored either`() =
+        timed {
+            val env = Env("n1-old")
+            val doc =
+                BackupDocument(
+                    createdAt = now,
+                    messages =
+                        listOf(
+                            MessageBackup(
+                                1, 1, "+989000000001", "n1", "old blocked", 1_700_000_001_000L, true, false, "PERSONAL",
+                                isBlockedSender = true,
+                            ),
+                        ),
+                )
+
+            env.restorer.restore(RestoreSource("old", null, openOldJson = { oldJson(doc).byteInputStream() }), now)
+
+            assertThat(env.db.messageDao().getAll().single().isBlockedSender).isFalse()
+            assertThat(env.repository.legacyBlockedSenderFlags()).isEmpty()
+        }
+
+    private fun oldJsonSource(vararg m: MessageBackup) =
+        RestoreSource("old", null, openOldJson = { oldJson(BackupDocument(createdAt = now, messages = m.toList())).byteInputStream() })
+
+    @Test
+    fun `an old json message the phone store holds as sent is linked as outgoing and nothing is inserted`() =
+        timed {
+            StoreSmsProvider.install(context)
+            val date = 1_700_000_001_000L
+            StoreSmsProvider.rows += StoreSmsProvider.Row(70L, date, "i sent this", "+989000000001", type = 2)
+            val env = Env("n2-linked")
+
+            env.restorer.restore(
+                oldJsonSource(MessageBackup(1, 1, "+989000000001", "n1", "i sent this", date, true, false, "PERSONAL")),
+                now,
+            )
+
+            val row = env.db.messageDao().getAll().single()
+            assertThat(row.systemSmsId).isEqualTo(70L)
+            assertThat(row.isOutgoing).isTrue()
+            assertThat(StoreSmsProvider.inserted).isEqualTo(0)
+        }
+
+    @Test
+    fun `an old json message not in the phone store stays in the app only even as default app and is reported`() =
+        timed {
+            StoreSmsProvider.install(context)
+            val env = Env("n2-unmatched")
+            val date = 1_700_000_002_000L
+
+            val report =
+                env.restorer.restore(
+                    oldJsonSource(
+                        MessageBackup(1, 1, "+989000000001", "n1", "not in the store", date, true, false, "PERSONAL"),
+                        MessageBackup(2, 1, "+989000000001", "n1", "maybe unsent", now + 86_400_000L, true, false, "PERSONAL"),
+                    ),
+                    now,
+                )
+
+            assertThat(StoreSmsProvider.inserted).isEqualTo(0)
+            assertThat(StoreSmsProvider.rows).isEmpty()
+            val row = env.db.messageDao().getAll().single()
+            assertThat(row.systemSmsId).isLessThan(0L)
+            assertThat(row.isOutgoing).isFalse()
+            assertThat(report.directionUnknown).isEqualTo(1)
+            assertThat(report.withProblems).isEqualTo(1)
+            assertThat(report.problems.joinToString()).contains("scheduled")
+        }
+
+    // endregion
+
     // region wipe guard
 
     @Test
