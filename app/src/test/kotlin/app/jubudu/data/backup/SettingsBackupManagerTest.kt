@@ -24,6 +24,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -31,6 +32,7 @@ import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.PillIcon
+import app.jubudu.domain.model.RowTimeStyle
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -183,6 +185,12 @@ class SettingsBackupManagerTest {
         repo.setLogoBackground(LogoBackground.WHITE)
         repo.setMessageTextSize(MessageTextSize.LARGE)
         repo.setTimeFormat(TimeFormat.HOUR_12)
+        repo.setListDensity(ListDensity.COMPACT)
+        repo.setPreviewLines(1)
+        repo.setShowAvatars(false)
+        repo.setShowCategoryTag(false)
+        repo.setHighlightAmounts(false)
+        repo.setRowTimeStyle(RowTimeStyle.CLOCK)
         repo.setCalendarSystem(CalendarSystem.SHAMSI)
         repo.setDateTapSwitchesCalendar(false)
         repo.setShamsiMonthNames(ShamsiMonthNames.PERSIAN)

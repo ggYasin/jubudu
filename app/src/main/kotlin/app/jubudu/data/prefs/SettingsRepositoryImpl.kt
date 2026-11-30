@@ -414,15 +414,28 @@ class SettingsRepositoryImpl(
             )
         }
 
-    override suspend fun setViewOptions(value: ViewOptions) {
-        dataStore.edit {
-            it[KEY_VIEW_DENSITY] = value.density.name
-            it[KEY_VIEW_PREVIEW_LINES] = value.previewLines.coerceIn(1, 2).toString()
-            it[KEY_VIEW_AVATARS] = value.showAvatars
-            it[KEY_VIEW_CATEGORY_TAG] = value.showCategoryTag
-            it[KEY_VIEW_HIGHLIGHT] = value.highlight
-            it[KEY_VIEW_TIME_STYLE] = value.timeStyle.name
-        }
+    override suspend fun setListDensity(value: ListDensity) {
+        dataStore.edit { it[KEY_VIEW_DENSITY] = value.name }
+    }
+
+    override suspend fun setPreviewLines(value: Int) {
+        dataStore.edit { it[KEY_VIEW_PREVIEW_LINES] = value.coerceIn(1, 2).toString() }
+    }
+
+    override suspend fun setShowAvatars(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_AVATARS] = value }
+    }
+
+    override suspend fun setShowCategoryTag(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_CATEGORY_TAG] = value }
+    }
+
+    override suspend fun setHighlightAmounts(value: Boolean) {
+        dataStore.edit { it[KEY_VIEW_HIGHLIGHT] = value }
+    }
+
+    override suspend fun setRowTimeStyle(value: RowTimeStyle) {
+        dataStore.edit { it[KEY_VIEW_TIME_STYLE] = value.name }
     }
 
     override val timeFormat: Flow<TimeFormat> =

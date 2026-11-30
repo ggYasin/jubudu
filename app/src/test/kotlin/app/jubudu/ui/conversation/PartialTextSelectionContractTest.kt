@@ -152,6 +152,14 @@ class PartialTextSelectionContractTest {
             |                                        onLinkClick = onLinkClick,
             |                                        style = bodyStyle,
             |                                        color = textColor,
+            |                                        highlights =
+            |                                            if (LocalViewOptions.current.highlight) {
+            |                                                remember(item.body, item.message?.extractedOtp) {
+            |                                                    HighlightSpans.find(item.body, item.message?.extractedOtp)
+            |                                                }
+            |                                            } else {
+            |                                                emptyList()
+            |                                            },
             |                                    )
             |                                }
             """.trimMargin(),

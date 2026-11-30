@@ -12,6 +12,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -19,6 +20,7 @@ import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.model.PillIcon
+import app.jubudu.domain.model.RowTimeStyle
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -363,7 +365,17 @@ interface SettingsRepository {
     val viewOptions: Flow<ViewOptions>
         get() = kotlinx.coroutines.flow.flowOf(ViewOptions())
 
-    suspend fun setViewOptions(value: ViewOptions) = Unit
+    suspend fun setListDensity(value: ListDensity) = Unit
+
+    suspend fun setPreviewLines(value: Int) = Unit
+
+    suspend fun setShowAvatars(value: Boolean) = Unit
+
+    suspend fun setShowCategoryTag(value: Boolean) = Unit
+
+    suspend fun setHighlightAmounts(value: Boolean) = Unit
+
+    suspend fun setRowTimeStyle(value: RowTimeStyle) = Unit
 
     /**
      * 12/24-hour clock for every time the app writes (#158). Defaults to

@@ -180,6 +180,7 @@ class SettingsCatalogTest {
                 // GitHub #157 / #158: how message text looks and how clocks
                 // are written - display choices, so they live with Theme.
                 "Message text size",
+                "List and conversation view",
                 "Time format",
                 // F13: calendar choice, tap switch and the two Shamsi display options.
                 "Calendar",
@@ -393,6 +394,7 @@ class SettingsCatalogTest {
                 // Appearance (GitHub #157, #158): bubble text multiplier and
                 // the 12/24-hour clock, shipped together.
                 "Message text size",
+                "List and conversation view",
                 "Time format",
                 // F18: master switch for the swipe rows.
                 "Swipe actions",

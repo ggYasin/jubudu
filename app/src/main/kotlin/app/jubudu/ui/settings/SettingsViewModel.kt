@@ -739,7 +739,15 @@ class SettingsViewModel
         // region Appearance
         fun setLogoBackground(value: LogoBackground) = launchIo { settings.setLogoBackground(value) }
 
-        fun setViewOptions(value: ViewOptions) = launchIo { settings.setViewOptions(value) }
+        fun setViewOptions(value: ViewOptions) =
+            launchIo {
+                settings.setListDensity(value.density)
+                settings.setPreviewLines(value.previewLines)
+                settings.setShowAvatars(value.showAvatars)
+                settings.setShowCategoryTag(value.showCategoryTag)
+                settings.setHighlightAmounts(value.highlight)
+                settings.setRowTimeStyle(value.timeStyle)
+            }
 
         fun setMessageTextSize(value: MessageTextSize) = launchIo { settings.setMessageTextSize(value) }
 
