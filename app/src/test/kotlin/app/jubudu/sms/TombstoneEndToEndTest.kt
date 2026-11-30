@@ -271,10 +271,11 @@ class TombstoneEndToEndTest {
             scheduler.onRoleChecked(held = true, regained = false)
 
             assertThat(enqueued()).isEqualTo(1)
-            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(1) // the probe leaves the stone to the import
             val result = importer.importAll()
             assertThat(result.inserted).isEqualTo(1)
             assertThat(db.messageDao().getAll().map { it.systemSmsId }).contains(3L)
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
         }
 
     @Test

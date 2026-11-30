@@ -278,8 +278,9 @@ class CatchUpSyncSchedulerTest {
     @Test
     fun `mms probe stays quiet when the newest mms was deleted and only its tombstone remains`() =
         runBlocking {
+            // The fake serves the id as the date in seconds (9 s); the stone holds the same date.
             FakeMmsMaxIdProvider.maxId = 9L
-            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 9_000L, 1L)))
+            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 9L, 1L)))
             scheduler.onRoleChecked(held = true, regained = false)
             assertThat(enqueued()).isEqualTo(0)
         }
@@ -294,7 +295,7 @@ class CatchUpSyncSchedulerTest {
         }
 
     @Test
-    fun `mms probe drops a stale tombstone whose id the provider reused and rewinds the checkpoint`() =
+    fun `mms probe rewinds the checkpoint for a stale tombstone but leaves the tombstone to the import`() =
         runBlocking {
             // The fake serves the max id as the row's first column, so a date of 9 s reads as 9000 ms:
             // a tombstone timestamp of 1 ms therefore differs from the provider row (a reused id).
@@ -303,7 +304,7 @@ class CatchUpSyncSchedulerTest {
             db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 1L, 1L)))
             scheduler.onRoleChecked(held = true, regained = false)
             assertThat(enqueued()).isEqualTo(1)
-            assertThat(db.providerMmsTombstoneDao().count()).isEqualTo(0)
+            assertThat(db.providerMmsTombstoneDao().count()).isEqualTo(1)
             assertThat(checkpoints.lastSystemMmsId()).isEqualTo(8L)
         }
 

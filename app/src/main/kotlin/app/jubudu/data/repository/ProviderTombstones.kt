@@ -11,7 +11,7 @@ internal object ProviderTombstones {
         return h
     }
 
-    /** Milliseconds for either unit: values below 1e11 are epoch seconds (the MMS provider), anything else is milliseconds. */
+    /** Compare key (stones keep the raw value): milliseconds for either unit: values below 1e11 are epoch seconds (the MMS provider), anything else is milliseconds. */
     fun normalizeTimestamp(ts: Long): Long = if (ts in 1 until 100_000_000_000L) ts * 1000L else ts
 
     fun sameSms(
