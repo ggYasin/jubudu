@@ -5,16 +5,16 @@
 # Format: key | type | names | domains | ids  (comma-separated lists; names in phrase syntax; domains are
 # lower-case registrable domains; ids are lower-case alphanumeric sender ids). Listing proves no relationship.
 pasargad | bank | بانک پاسارگاد, پاسارگاد | bpi.ir | b.pasargad
-tejarat | bank | بانک تجارت | tejaratbank.ir | tejaratbank
+tejarat | bank | بانک تجارت | tejaratbank.ir | tejaratbank, 50001080, 98200070
 shahr | bank | بانک شهر, شهرنت | shahr-bank.ir | bank shahr
-melli | bank | بانک ملی | bmi.ir | bank melli
+melli | bank | بانک ملی | bmi.ir | bank melli, 9830009417, 9820004000, 98200080, 981000800
 mellat | bank | بانک ملت | bankmellat.ir | bank mellat
 ayandeh | bank | بانک آینده | ba24.ir, ayandehbank.com | ayandehbank
 sepah | bank | بانک سپه | banksepah.ir |
-saderat | bank | بانک صادرات | bsi.ir |
+saderat | bank | بانک صادرات | bsi.ir | 9820004008
 maskan | bank | بانک مسکن | bank-maskan.ir | bank maskan, maskan bank, v.maskan
-karafarin | bank | بانک کارآفرین | karafarinbank.ir | b.karafarin
-parsian | bank | بانک پارسیان, پارسیان بانک | parsian-bank.ir | parsianbank
+karafarin | bank | بانک کارآفرین | karafarinbank.ir | b.karafarin, 98200004321
+parsian | bank | بانک پارسیان, پارسیان بانک | parsian-bank.ir | parsianbank, 50001099
 mehriran | bank | بانک مهر ایران, مهر ایران, مهرایران, بانک قرض الحسنه مهر | qmb.ir |
 refah | bank | بانک رفاه | refah-bank.ir |
 hibank | bank | هی بانک, hibank | hibank24.ir |
