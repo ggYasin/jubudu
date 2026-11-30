@@ -127,7 +127,8 @@ class XmlBackupRestorer
                 DataOperationLock.releaseRestore()
                 if (DataOperationLock.takeImportWaiting()) {
                     try {
-                        app.jubudu.work.InitialSyncWorker.enqueue(context)
+                        app.jubudu.work.InitialSyncWorker
+                            .enqueue(context)
                     } catch (e: Exception) {
                         Diag.w(TAG, "could not start the waiting import", e)
                     }
@@ -843,7 +844,7 @@ class XmlBackupRestorer
                     }
                 }
                 val verdicts = ArrayList<VerdictChoice>()
-                applyExtras(entity.id, m, e, tally, verdicts)
+                applyExtras(entity.id, m, outgoing, e, tally, verdicts)
                 applyVerdicts(verdicts, nowMs)
                 syntheticId - 1
             }
