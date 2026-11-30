@@ -558,8 +558,14 @@ fun MessageComposerBar(
                                 onClickLabel = sendLabel,
                                 onLongClick =
                                     when {
-                                        pendingSend != null -> null
-                                        scheduleAvailable -> onScheduleSend
+                                        pendingSend != null -> {
+                                            null
+                                        }
+
+                                        scheduleAvailable -> {
+                                            onScheduleSend
+                                        }
+
                                         else -> {
                                             { Toast.makeText(context, scheduleSmsOnly, Toast.LENGTH_SHORT).show() }
                                         }

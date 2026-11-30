@@ -128,5 +128,4 @@ internal fun PendingUndoRow(
 internal fun pendingSecondsAndProgress(
     pending: ComposerPendingSend,
     nowMs: Long,
-): Pair<Int, Float> =
-    PendingSend.secondsLeft(pending.fireAtMs, nowMs) to PendingSend.progress(pending.fireAtMs, nowMs, pending.totalMs)
+): Pair<Int, Float> = PendingSend.secondsLeft(pending.fireAtMs, nowMs) to PendingSend.progress(pending.fireAtMs, nowMs, pending.totalMs)

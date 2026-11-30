@@ -159,7 +159,11 @@ class OutgoingSendDispatcher
          * gone out.
          */
         suspend fun undoBatch(batch: PendingBatch): Pair<String?, Boolean> {
-            val restored = batch.ids.reversed().map { id -> cancelDelayed(id) }.reversed()
+            val restored =
+                batch.ids
+                    .reversed()
+                    .map { id -> cancelDelayed(id) }
+                    .reversed()
             return PendingBatch.restoredText(restored.filterNotNull()) to restored.any { it == null }
         }
 
