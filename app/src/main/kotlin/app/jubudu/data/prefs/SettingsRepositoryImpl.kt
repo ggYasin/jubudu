@@ -14,6 +14,8 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryBehaviours
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.DelayedSendDelay
