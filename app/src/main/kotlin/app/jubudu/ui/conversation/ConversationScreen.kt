@@ -765,6 +765,7 @@ fun ConversationScreen(
             }
         },
     ) { padding ->
+        val callNumber = remember(state.address) { DialableNumber.of(state.address) }
         LazyColumn(
             state = listState,
             reverseLayout = true,
@@ -788,6 +789,21 @@ fun ConversationScreen(
                     }
                 Column {
                     if (showSeparator) DateSeparator(item.timestamp)
+                    if (item.callRows.isNotEmpty()) {
+                        MissedCallRows(
+                            rows = item.callRows,
+                            onCall =
+                                callNumber?.let { number ->
+                                    {
+                                        if (!DirectCall.place(context, number, state.directCall)) {
+                                            linkScope.launch { snackbarHostState.showSnackbar(noLinkHandler) }
+                                        }
+                                    }
+                                },
+                            onMessage = { linkScope.launch { listState.animateScrollToItem(0) } },
+                        )
+                        return@Column
+                    }
                     val selectableText =
                         ConversationSelectionMode.hasSelectableText(item.body, item.message?.mmsStatus)
                     MessageBubble(

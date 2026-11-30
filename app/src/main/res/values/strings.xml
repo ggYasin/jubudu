@@ -141,6 +141,10 @@
     <string name="conversation_schedule_cancel">Cancel send</string>
     <string name="conversation_schedule_past_time">Pick a time in the future</string>
     <string name="conversation_call">Call</string>
+    <string name="missed_call_row_one">Missed call at %1$s</string>
+    <string name="missed_call_row_many">Missed call (%1$d) at %2$s</string>
+    <string name="missed_call_action_message">Message</string>
+    <string name="notification_missed_call_from">Missed call from %1$s</string>
     <string name="conversation_sender_details">Sender details</string>
     <string name="conversation_service_sender">This is a service sender - it has no phone number to call or save</string>
     <string name="conversation_show_message_details">Show message details</string>
