@@ -93,39 +93,22 @@ class SpamRoutingTest {
     )
 
     @Test
-    fun `a SPAM message notifies on the spam channel`() =
+    fun `a SPAM message the owner wants notified posts to the normal messages channel`() =
         runBlocking {
             router.route(message(1, Category.SPAM))
             val posted = shade().getNotification(NotificationIds.messageThread(1))
             assertThat(posted).isNotNull()
-            assertThat(posted.channelId).isEqualTo(Channels.SPAM)
+            assertThat(posted.channelId).isEqualTo(Channels.MESSAGES)
         }
 
     @Test
-    fun `the spam channel is created BLOCKED - importance NONE, like promotions`() {
-        Channels.ensureCreated(context)
+    fun `the legacy spam and promotions channels are removed`() {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = manager.getNotificationChannel(Channels.SPAM)
-        assertThat(channel).isNotNull()
-        assertThat(channel.importance).isEqualTo(NotificationManager.IMPORTANCE_NONE)
-        assertThat(channel.importance).isEqualTo(manager.getNotificationChannel(Channels.PROMOTIONS).importance)
-        // ...and unlike Unknown senders, where blocked-by-default was the bug.
-        assertThat(channel.importance).isNotEqualTo(manager.getNotificationChannel(Channels.UNKNOWN).importance)
-    }
-
-    @Test
-    fun `the spam channel id is distinct from every other channel`() {
-        assertThat(Channels.SPAM)
-            .isNoneOf(
-                Channels.MESSAGES,
-                Channels.PROMOTIONS,
-                Channels.UNKNOWN,
-                Channels.OTP,
-                Channels.TRANSACTIONS,
-                Channels.SECURITY,
-                Channels.SUMMARY,
-                Channels.SYNC,
-            )
+        listOf("spam", "promotions", "promotions_v2").forEach {
+            manager.createNotificationChannel(android.app.NotificationChannel(it, it, NotificationManager.IMPORTANCE_NONE))
+        }
+        Channels.ensureCreated(context)
+        listOf("spam", "promotions", "promotions_v2").forEach { assertThat(manager.getNotificationChannel(it)).isNull() }
     }
 
     @Test
@@ -158,7 +141,7 @@ class SpamRoutingTest {
             assertThat(shade().getNotification(NotificationIds.messageThread(5)).channelId).isEqualTo(Channels.MESSAGES)
 
             router.route(message(6, Category.PROMOTIONAL))
-            assertThat(shade().getNotification(NotificationIds.messageThread(6)).channelId).isEqualTo(Channels.PROMOTIONS)
+            assertThat(shade().getNotification(NotificationIds.messageThread(6)).channelId).isEqualTo(Channels.MESSAGES)
 
             router.route(message(7, Category.UNKNOWN))
             assertThat(shade().getNotification(NotificationIds.messageThread(7)).channelId).isEqualTo(Channels.UNKNOWN)

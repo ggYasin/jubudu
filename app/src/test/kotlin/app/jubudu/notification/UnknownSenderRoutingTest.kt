@@ -117,7 +117,7 @@ class UnknownSenderRoutingTest {
     @Test
     fun `the unknown channel id is distinct from every other channel`() {
         assertThat(Channels.UNKNOWN)
-            .isNoneOf(Channels.MESSAGES, Channels.PROMOTIONS, Channels.OTP, Channels.TRANSACTIONS, Channels.SECURITY)
+            .isNoneOf(Channels.MESSAGES, Channels.QUIET, Channels.OTP, Channels.TRANSACTIONS, Channels.SECURITY)
     }
 
     @Test
@@ -133,7 +133,7 @@ class UnknownSenderRoutingTest {
 
             router.route(message(4, Category.PROMOTIONAL))
             assertThat(shade().getNotification(NotificationIds.messageThread(4)).channelId)
-                .isEqualTo(Channels.PROMOTIONS)
+                .isEqualTo(Channels.MESSAGES)
 
             router.route(message(5, Category.OTP, otp = "123456"))
             assertThat(shade().getNotification(NotificationIds.otp(5))).isNotNull()

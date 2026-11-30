@@ -152,22 +152,16 @@ class IncomingMessageRouter
                     messageNotifier.notify(entity, selectedActions)
                 }
 
-                // Promotions always post to their own "Promotions" channel, which
-                // is created BLOCKED (IMPORTANCE_NONE) - so nothing is shown until
-                // the user enables the category in Android's notification settings.
-                // (The in-app category setting, F26, decides BEFORE this point: off posts nothing.)
+                // Promotions and spam reach this point only when the owner set the category to
+                // "on" (F26: "off" returned above, "silent" went to the quiet channel), so they
+                // post to the normal message channel, which is not blocked.
                 entity.category == Category.PROMOTIONAL -> {
-                    messageNotifier.notify(entity, selectedActions, channelId = Channels.PROMOTIONS)
+                    messageNotifier.notify(entity, selectedActions)
                 }
 
-                // Spam: same shape as promotions, its own blocked channel
-                // (Channels.SPAM). Ordered AFTER the scam branch above on
-                // purpose - a message that is both sorted as spam and
-                // FLAGGED as a scam keeps its security warning; only
-                // unflagged spam lands here. MessageNotifier applies the
-                // Inbox section gate like every other message notification.
+                // Spam: same as promotions; a scam-flagged message was handled by the scam branch above.
                 entity.category == Category.SPAM -> {
-                    messageNotifier.notify(entity, selectedActions, channelId = Channels.SPAM)
+                    messageNotifier.notify(entity, selectedActions)
                 }
 
                 // Unknown senders get the same per-thread message notification
