@@ -140,7 +140,6 @@ class IrFinanceExtractorTest {
             }
         }
     }
-    }
 
     @Test
     fun `P4 no txn template matches a fixture of another class and no other class matches a txn fixture`() {
