@@ -76,8 +76,9 @@ class IrFinanceAssetTest {
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
     private fun ruleId(row: JsonObject): String? {
-        val expect = row["expect"]?.jsonObject
-        return expect?.get("ruleId")?.jsonPrimitive?.content?.substringAfterLast(':')
+        val expect = row["expect"]?.jsonObject ?: return null
+        val id = expect["ruleId"]?.jsonPrimitive ?: return null
+        return id.content.substringAfterLast(':')
     }
 
     /** Finance text (spec 2.0): rule text, spaces collapsed, lines trimmed, trailing empty lines dropped. */
