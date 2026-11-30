@@ -333,6 +333,13 @@ class SettingsBackupManager(
                 SettingsBackupCatalog.entries.forEach { entry ->
                     entry.export(prefs)?.let { put(entry.name, it) }
                 }
+                // A device that only has the old boolean (never opened the new setting) still exports its
+                // effective choice, so "Off" survives a restore.
+                if (!prefs.contains(stringPreferencesKey("code_arrival_mode"))) {
+                    prefs[booleanPreferencesKey(LEGACY_OTP_AUTO_COPY)]?.let {
+                        put("code_arrival_mode", CodeArrivalMode.fromLegacyAutoCopy(it).name)
+                    }
+                }
             }
         val rules = userRules.userRules().filter { it.source == RuleSources.USER }
         val rulesDocument =

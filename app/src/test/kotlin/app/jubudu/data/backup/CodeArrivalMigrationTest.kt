@@ -128,4 +128,17 @@ class CodeArrivalMigrationTest {
             assertThat(repo.markCodeMessagesRead.first()).isTrue()
             assertThat(repo.codeArrivalMode.first()).isEqualTo(CodeArrivalMode.POPUP)
         }
+
+    @Test
+    fun `a device with only the old auto-copy false exports Off and restores as Off`() =
+        runBlocking {
+            val source = store("export-legacy")
+            source.edit { it[legacyKey] = false }
+            val out = java.io.ByteArrayOutputStream()
+            SettingsBackupManager(source, json, appVersion = "t", userRules = NoRules, ruleImporter = RuleImporter(json)).exportTo(out)
+            val target = store("import-legacy")
+            SettingsBackupManager(target, json, appVersion = "t", userRules = NoRules, ruleImporter = RuleImporter(json))
+                .importFrom(ByteArrayInputStream(out.toByteArray()))
+            assertThat(SettingsRepositoryImpl(target).codeArrivalMode.first()).isEqualTo(CodeArrivalMode.OFF)
+        }
 }

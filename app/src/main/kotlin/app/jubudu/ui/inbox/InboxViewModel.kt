@@ -29,6 +29,9 @@ import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
 import app.jubudu.notification.MutedSenderGate
+import app.jubudu.domain.delivery.CodeDelivery
+import app.jubudu.domain.delivery.ContactStatus
+import app.jubudu.notification.ContactStatusChecker
 import app.jubudu.sms.ContactsSource
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.UndoUiEvent
@@ -243,6 +246,7 @@ class InboxViewModel
         private val catchUpSyncScheduler: CatchUpSyncScheduler,
         workManager: WorkManager,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val contactStatusChecker: ContactStatusChecker = ContactStatusChecker { ContactStatus.UNKNOWN },
     ) : ViewModel() {
         /**
          * The session's filter selection. Null until the default inbox filter
@@ -415,19 +419,26 @@ class InboxViewModel
             combine(
                 messageRepository.observeInbox(category = Category.OTP, unreadOnly = false),
                 settings.handledOtpMessageId,
-            ) { messages, handledId ->
-                OtpBannerPolicy
-                    .select(messages, handledId, System.currentTimeMillis())
-                    ?.let {
-                        LatestOtp(
-                            code = it.extractedOtp!!,
-                            senderName = resolveDisplay(it.sender).name,
-                            timestamp = it.timestamp,
-                            messageId = it.id,
-                            threadId = it.threadId,
-                        )
-                    }
-            }.flowOn(ioDispatcher)
+                settings.neverCodesFromContacts,
+            ) { messages, handledId, neverFromContacts -> Triple(messages, handledId, neverFromContacts) }
+                .map { (messages, handledId, neverFromContacts) ->
+                    OtpBannerPolicy
+                        .selectAllowed(messages, handledId, System.currentTimeMillis()) { message ->
+                            // The banner offers a code only where delivery would: same rule as CodeDelivery.
+                            val contact =
+                                if (neverFromContacts) contactStatusChecker.check(message.sender) else ContactStatus.UNKNOWN
+                            // The per-conversation "never retrieve" switch has no storage yet (its own work order).
+                            CodeDelivery.codeAllowed(contact, neverFromContacts, neverRetrieveFromConversation = false)
+                        }?.let {
+                            LatestOtp(
+                                code = it.extractedOtp!!,
+                                senderName = resolveDisplay(it.sender).name,
+                                timestamp = it.timestamp,
+                                messageId = it.id,
+                                threadId = it.threadId,
+                            )
+                        }
+                }.flowOn(ioDispatcher)
 
         /**
          * The AUTO-triggered re-sort's progress, observed straight from

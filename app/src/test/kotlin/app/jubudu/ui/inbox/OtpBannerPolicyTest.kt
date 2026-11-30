@@ -1,6 +1,8 @@
 package app.jubudu.ui.inbox
 
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.delivery.CodeDelivery
+import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.Category
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -104,5 +106,28 @@ class OtpBannerPolicyTest {
                 threadId = 7,
             )
         assertThat(OtpBannerPolicy.navigationRoute(otp)).isEqualTo("conversation/7?messageId=42")
+    }
+
+    @Test
+    fun `a code the switches forbid is not offered, the next allowed one is`() {
+        val messages = listOf(otpMessage(id = 10, ageMs = 5_000), otpMessage(id = 11, threadId = 8, ageMs = 1_000))
+        val picked =
+            kotlinx.coroutines.runBlocking {
+                OtpBannerPolicy.selectAllowed(messages, handledMessageId = 0, nowMs = now) { it.threadId != 8L }
+            }
+        assertThat(picked?.id).isEqualTo(10)
+        val none =
+            kotlinx.coroutines.runBlocking {
+                OtpBannerPolicy.selectAllowed(messages, handledMessageId = 0, nowMs = now) { false }
+            }
+        assertThat(none).isNull()
+    }
+
+    @Test
+    fun `the banner rule is the delivery rule - a contact with the switch on or a never-retrieve conversation is refused`() {
+        assertThat(CodeDelivery.codeAllowed(ContactStatus.YES, neverFromContacts = true, neverRetrieveFromConversation = false)).isFalse()
+        assertThat(CodeDelivery.codeAllowed(ContactStatus.YES, neverFromContacts = false, neverRetrieveFromConversation = false)).isTrue()
+        assertThat(CodeDelivery.codeAllowed(ContactStatus.UNKNOWN, neverFromContacts = true, neverRetrieveFromConversation = false)).isTrue()
+        assertThat(CodeDelivery.codeAllowed(ContactStatus.NO, neverFromContacts = true, neverRetrieveFromConversation = true)).isFalse()
     }
 }
