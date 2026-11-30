@@ -9,6 +9,7 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
 import app.jubudu.mms.SendFailureReason
+import app.jubudu.sms.PendingSend
 import app.jubudu.sms.SmsSender
 import app.jubudu.sms.TelephonyWriter
 import app.jubudu.testing.FakeSmsGateway
@@ -185,5 +186,51 @@ class MessageSchedulerTest {
 
             // The row is no longer SCHEDULED, so cancel must not delete it.
             assertThat(dao.getById(id)?.deliveryStatus).isEqualTo(DeliveryStatus.SENDING)
+        }
+
+    @Test
+    fun `editing the time of a delayed send makes it a plain scheduled message`() =
+        runBlocking<Unit> {
+            val id = scheduler.schedule("+15551234567", "hi", null, System.currentTimeMillis() + 10_000L, delayedSend = true)
+
+            scheduler.reschedule(id, future)
+
+            val row = requireNotNull(dao.getById(id))
+            assertThat(row.matchedRuleId).isNull()
+            assertThat(row.scheduledAt).isEqualTo(future)
+            assertThat(PendingSend.isPending(row)).isFalse()
+        }
+
+    @Test
+    fun `a stuck marked row far in the future keeps its time and is sent once at it`() =
+        runBlocking<Unit> {
+            val now = System.currentTimeMillis()
+            val at = now + 3_600_000L
+            val id = scheduler.schedule("+15551234567", "later", null, at, delayedSend = true)
+
+            val failed = scheduler.rearmAll(now)
+
+            assertThat(failed).isEmpty()
+            val row = requireNotNull(dao.getById(id))
+            assertThat(row.matchedRuleId).isNull()
+            assertThat(row.scheduledAt).isEqualTo(at)
+            assertThat(shadowAlarms.scheduledAlarms.map { it.triggerAtMs }).contains(at)
+            // The alarm fires at its time: sent exactly once.
+            scheduler.fire(id)
+            scheduler.fire(id)
+            assertThat(dao.getById(id)?.deliveryStatus).isEqualTo(DeliveryStatus.SENDING)
+            assertThat(gateway.sends).hasSize(1)
+        }
+
+    @Test
+    fun `a stuck marked row long overdue becomes Not sent with Retry`() =
+        runBlocking<Unit> {
+            val now = System.currentTimeMillis()
+            val id = scheduler.schedule("+15551234567", "late", null, now - 600_000L, delayedSend = true)
+
+            val failed = scheduler.rearmAll(now)
+
+            assertThat(failed.map { it.id }).containsExactly(id)
+            assertThat(dao.getById(id)?.deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
         }
 }

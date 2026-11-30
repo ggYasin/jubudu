@@ -812,6 +812,25 @@ interface MessageDao {
     ): Int
 
     /**
+     * Turns a still-SCHEDULED row into a plain user-scheduled message: the
+     * delayed-send marker is cleared (no bar, no 2-minute grace rule) and its
+     * time moves to [scheduledAt]. Used when the user edits the time of a
+     * pending bubble, and by recovery for a marked row that is plainly not a
+     * delayed send.
+     */
+    @Query(
+        """
+        UPDATE messages SET matchedRuleId = NULL, scheduledAt = :scheduledAt, timestamp = :scheduledAt
+        WHERE id = :id AND deliveryStatus = :scheduled
+        """,
+    )
+    suspend fun markUserScheduled(
+        id: Long,
+        scheduledAt: Long,
+        scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
+    ): Int
+
+    /**
      * Flips a fired schedule into the normal outgoing lifecycle: SENDING,
      * stamped with the actual send time and the fresh provider row, schedule
      * cleared. Compare-and-set on SCHEDULED so a cancel or a double alarm

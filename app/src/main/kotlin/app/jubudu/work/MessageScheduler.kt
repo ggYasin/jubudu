@@ -95,13 +95,20 @@ class MessageScheduler
                 messageId
             }
 
-        /** Moves a pending schedule to [scheduledAtMs] and re-arms its alarm. */
+        /**
+         * Moves a pending schedule to [scheduledAtMs] and re-arms its alarm.
+         * The user chose this time, so the row becomes a plain scheduled
+         * message even when it began as a delayed send (the pending bubble's
+         * "Edit time"): it must not keep the delayed-send marker, whose
+         * 2-minute grace and longest-delay re-timing would otherwise fail or
+         * move it at the next app start.
+         */
         suspend fun reschedule(
             messageId: Long,
             scheduledAtMs: Long,
         ) {
             withContext(ioDispatcher) {
-                if (messageDao.updateScheduledTime(messageId, scheduledAtMs) > 0) {
+                if (messageDao.markUserScheduled(messageId, scheduledAtMs) > 0) {
                     alarms.arm(messageId, scheduledAtMs)
                 }
             }
@@ -207,8 +214,8 @@ class MessageScheduler
          * - overdue by more: flipped to FAILED with
          *   [SendFailureReason.APP_STOPPED] (the text stays, Retry works) and
          *   returned so the caller can notify;
-         * - further away than the longest delay (the clock was set back):
-         *   re-timed to the longest delay from now.
+         * - further away than the longest delay: it is a user-scheduled message
+         *   wrongly carrying the marker; the marker is cleared and it keeps its time.
          *
          * @return the delayed sends that were too late and are now FAILED.
          */
@@ -217,7 +224,13 @@ class MessageScheduler
                 val tooLate = mutableListOf<MessageEntity>()
                 for (message in messageDao.scheduledMessages()) {
                     val at = message.scheduledAt ?: continue
-                    val delayed = PendingSend.isPending(message)
+                    // A delayed send is never further away than the longest delay: a marked row
+                    // beyond it is a user-scheduled message that carries the marker by mistake
+                    // (this bug's stuck rows). Clear it so it is armed for ITS time, not re-timed.
+                    if (PendingSend.isPending(message) && at - nowMs > PendingSend.MAX_DELAY_MS) {
+                        messageDao.markUserScheduled(message.id, at)
+                    }
+                    val delayed = PendingSend.isPending(messageDao.getById(message.id) ?: message)
                     when {
                         // A7: a user-scheduled send more than an hour late is not sent behind the user's back.
                         (delayed && at <= nowMs - PendingSend.GRACE_MS) || (!delayed && at <= nowMs - SCHEDULED_GRACE_MS) -> {
@@ -229,11 +242,6 @@ class MessageScheduler
 
                         at <= nowMs -> {
                             sendInOrder(message.id)
-                        }
-
-                        delayed && at - nowMs > PendingSend.MAX_DELAY_MS -> {
-                            val retimed = nowMs + PendingSend.MAX_DELAY_MS
-                            if (messageDao.updateScheduledTime(message.id, retimed) > 0) alarms.arm(message.id, retimed)
                         }
 
                         else -> {
