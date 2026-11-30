@@ -84,7 +84,7 @@ class IranOverlayRepositoryTest {
             val p1 = loader.get()
             assertThat(p1).isNotSameInstanceAs(p0)
             assertThat(p1.family("marketing")!!.phrases.map { it.id }).doesNotContain(first.id)
-            val id = repo.addPhrase(marketing, "Brand New Offer", PackOutcome.PROMO)
+            val id = repo.addPhrase(marketing, "Brand New Offer")
             assertThat(repo.addPhrase(marketing, "brand new offer")).isEqualTo(id)
             val political = p0.family("political")!!
             repo.setFamilySwitch(political, false, PackOutcome.PROMO)
@@ -112,14 +112,10 @@ class IranOverlayRepositoryTest {
             fun rejection(block: suspend () -> Unit): Rejection? =
                 runCatching { runBlocking { block() } }.exceptionOrNull().let { (it as? IranOverlayRejected)?.rejection }
             assertThat(rejection { repo.disablePhrase(bank, p.id, p.text) }).isEqualTo(Rejection.PROTECT_CLASS)
-            assertThat(rejection { repo.setPhraseOutcome(bank, p.id, p.text, PackOutcome.SPAM) }).isEqualTo(Rejection.PROTECT_CLASS)
             assertThat(rejection { repo.setFamilySwitch(bank, false) }).isEqualTo(Rejection.PROTECT_CLASS)
             assertThat(rejection { repo.setFamilySwitch(code, false) }).isEqualTo(Rejection.PROTECT_CLASS)
             assertThat(rejection { repo.addPhrase(code, "some code word") }).isEqualTo(Rejection.NO_PHRASE_LIST)
             assertThat(rejection { repo.setFamilySwitch(vas, true, PackOutcome.OK) }).isEqualTo(Rejection.OUTCOME_NOT_ALLOWED)
-            assertThat(
-                rejection { repo.setPhraseOutcome(vas, vas.phrases[0].id, "t", PackOutcome.OK) },
-            ).isEqualTo(Rejection.OUTCOME_NOT_ALLOWED)
             assertThat(rejection { repo.addPhrase(marketing, "x{gap}{gap}y") }).isEqualTo(Rejection.INVALID_PHRASE)
             val e = runCatching { runBlocking { repo.addPhrase(marketing, "a") } }.exceptionOrNull() as IranOverlayRejected
             assertThat(e.phraseError).isEqualTo(PhraseError.TOO_SHORT_LITERAL)
@@ -270,8 +266,8 @@ class IranOverlayRepositoryTest {
             val pack = loader().get()
             val vas = pack.family("vas")!!
             repo.disablePhrase(pack.family("marketing")!!, "marketing:11111111", "shipped text")
-            repo.addPhrase(pack.family("marketing")!!, "user phrase", PackOutcome.SPAM)
-            repo.setPhraseOutcome(vas, "vas:22222222", "vas text", PackOutcome.PROMO)
+            repo.addPhrase(pack.family("marketing")!!, "user phrase")
+            repo.disablePhrase(vas, "vas:22222222", "vas text")
             repo.setFamilySwitch(pack.family("political")!!, false, PackOutcome.PROMO)
             val store = RoomIranOverlayBackupStore(repo) { pack }
             val json = Json { ignoreUnknownKeys = true }
@@ -300,6 +296,7 @@ class IranOverlayRepositoryTest {
                         listOf(
                             IranOverlayBackup.Row("bank", bank.id, bank.text, "DISABLE"),
                             IranOverlayBackup.Row("bank", bank.id, bank.text, "OUTCOME", outcome = "SPAM"),
+                            IranOverlayBackup.Row("vas", "vas:33333333", "vas text", "OUTCOME", outcome = "PROMO"),
                             IranOverlayBackup.Row("marketing", "wrong-id", "Keep Me", "ADD"),
                             IranOverlayBackup.Row("marketing", "add:bad", "x{n}{n}", "ADD"),
                             IranOverlayBackup.Row("marketing", "future:1", "t", "FROBNICATE"),
@@ -307,7 +304,7 @@ class IranOverlayRepositoryTest {
                     switches = listOf(IranOverlayBackup.Switch("code", false), IranOverlayBackup.Switch("political", false)),
                 )
             val r = store.restore(backup)
-            assertThat(r).isEqualTo(IranOverlayRestore(3, 4))
+            assertThat(r).isEqualTo(IranOverlayRestore(3, 5))
             val rows = repo.load().rows
             assertThat(rows.map { it.phraseId }).contains(
                 "add:" +

@@ -10,7 +10,10 @@ data class OverlayRow(
     val text: String,
     val action: String,
     val createdAt: Long = 0L,
-    /** Outcome override of an [ACTION_OUTCOME] row (shipped phrase) or of an ADD row (the added phrase); null = the family's. */
+    /**
+     * Stored for compatibility (the column stays): phrase-level outcomes are not part of the model. An [ACTION_OUTCOME] row is
+     * ignored and reported as not allowed, and the outcome of an ADD row is ignored (an added phrase takes its family's outcome).
+     */
     val outcome: String? = null,
 ) {
     companion object {
@@ -145,12 +148,24 @@ object OverlayPolicy {
         if (family == null) return null
         return when (row.action) {
             OverlayRow.ACTION_DISABLE -> if (family.isProtect) Rejection.PROTECT_CLASS else null
-            OverlayRow.ACTION_OUTCOME -> outcomeCheck(family, PackOutcome.parse(row.outcome))
+            OverlayRow.ACTION_OUTCOME -> phraseOutcomeCheck(family)
             OverlayRow.ACTION_ADD -> if (family.isProtect && family.phrases.isEmpty()) Rejection.NO_PHRASE_LIST else null
             else -> null
         }
     }
 
+    /**
+     * A single phrase takes no outcome of its own: the user can only DISABLE it (and add phrases, which take the outcome of
+     * their family). Protect classes and non-block families keep their own reasons.
+     */
+    fun phraseOutcomeCheck(family: PackFamily): Rejection =
+        when {
+            family.isProtect -> Rejection.PROTECT_CLASS
+            !family.isBlock -> Rejection.NOT_BLOCK_FAMILY
+            else -> Rejection.OUTCOME_NOT_ALLOWED
+        }
+
+    /** A user outcome for a WHOLE block family (`family_switch`). */
     fun outcomeCheck(
         family: PackFamily,
         outcome: PackOutcome?,
@@ -311,7 +326,6 @@ object IranPackMerge {
         val byId = f.phrases.associateBy { it.id }
         val shippedTexts = f.phrases.map { it.text }.toSet()
         val disabled = HashSet<String>()
-        val outcomes = HashMap<String, PackOutcome?>()
         val added = LinkedHashMap<String, PackPhrase>()
 
         fun drop(
@@ -334,16 +348,6 @@ object IranPackMerge {
                     if (r.phraseId in byId) disabled += r.phraseId else drop(r, DroppedOverlay.Reason.TARGET_GONE)
                 }
 
-                OverlayRow.ACTION_OUTCOME -> {
-                    if (r.phraseId in
-                        byId
-                    ) {
-                        outcomes[r.phraseId] = PackOutcome.parse(r.outcome)
-                    } else {
-                        drop(r, DroppedOverlay.Reason.TARGET_GONE)
-                    }
-                }
-
                 else -> {
                     addPhrase(f, r, shippedTexts, added, cache, ::drop)
                 }
@@ -351,13 +355,7 @@ object IranPackMerge {
         }
         val kept =
             f.phrases.mapNotNull { p ->
-                if (p.id in disabled) {
-                    null
-                } else if (outcomes[p.id] != null) {
-                    PackPhrase(p.id, p.text, p.section, p.compiled, outcomeOverride = outcomes[p.id])
-                } else {
-                    p
-                }
+                if (p.id in disabled) null else p
             }
         return kept + added.values
     }
@@ -385,7 +383,6 @@ object IranPackMerge {
             drop(r, DroppedOverlay.Reason.ALREADY_ADDED)
             return
         }
-        val outcome = PackOutcome.parse(r.outcome)?.takeIf { f.isBlock && it in f.allowedOutcomes }
         added[id] =
             PackPhrase(
                 id,
@@ -393,7 +390,6 @@ object IranPackMerge {
                 PackSection.from(OverlayPhrases.userSection(f), f.kind == "keywords", cache),
                 compiled,
                 userAdded = true,
-                outcomeOverride = outcome,
             )
     }
 }

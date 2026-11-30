@@ -119,14 +119,13 @@ class PackSection(
     }
 }
 
-/** One effective phrase: shipped or added by the user, with an optional outcome override of the user. */
+/** One effective phrase: shipped or added by the user. A phrase has no outcome of its own: it takes its family's. */
 class PackPhrase(
     val id: String,
     val text: String,
     val section: PackSection,
     val compiled: CompiledText,
     val userAdded: Boolean = false,
-    val outcomeOverride: PackOutcome? = null,
 ) {
     val literal: String get() = compiled.literal
     val pattern: Pattern get() = compiled.pattern

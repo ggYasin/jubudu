@@ -19,14 +19,15 @@ if [ -d app/src/androidTest ]; then
   mkdir -p build/emulator
   adb logcat -c || true # can fail right after boot on older images
   status=0
-  # On other API levels (manual or nightly runs) only the regex facts, the pack pattern tests, the pack loader test and the code extractor fixtures run.
+  # On other API levels (manual or nightly runs) only the regex facts, the pack pattern tests, the pack loader test, the code extractor fixtures and the spam decision fixtures run.
   only=()
   if [ "${EMULATOR_API_LEVEL:-34}" != "34" ]; then
-    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest,app.jubudu.domain.iranrules.PackPatternsAndroidTest,app.jubudu.domain.iranrules.IranPackLoaderAndroidTest,app.jubudu.domain.iranrules.IranCodeExtractorAndroidTest)
+    only=(-Pandroid.testInstrumentationRunnerArguments.class=app.jubudu.RegexEngineFactsTest,app.jubudu.domain.iranrules.PackPatternsAndroidTest,app.jubudu.domain.iranrules.IranPackLoaderAndroidTest,app.jubudu.domain.iranrules.IranCodeExtractorAndroidTest,app.jubudu.domain.iranrules.IranDecisionFixturesAndroidTest)
   fi
   ./gradlew connectedDebugAndroidTest "${only[@]}" || status=$?
   adb logcat -d -s JubuduFacts:I > build/emulator/facts-logcat.txt || true
   grep IRAN_PACK_LOAD build/emulator/facts-logcat.txt || true # the pack load time (WO rp-02), visible in the run log
+  grep IRAN_DECIDER_TIME build/emulator/facts-logcat.txt || true # per-message decider time (WO rp-04)
   exit "$status"
 fi
 
