@@ -1,16 +1,26 @@
 package app.jubudu.ui.finance
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -39,6 +49,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,7 +69,6 @@ import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.components.AmountText
 import app.jubudu.ui.components.BrandGlyph
 import app.jubudu.ui.components.EmptyState
-import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.theme.LocalSemanticAmountColors
 import kotlinx.coroutines.launch
@@ -97,10 +108,10 @@ fun AccountDetailScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SenderAvatar(
-                            name = state.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+                        AccountAvatar(
+                            bankName = state.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+                            storedNickname = state.account?.nickname,
                             richAvatars = state.showRichAvatars,
-                            isKnownSender = state.bankName.isNotBlank(),
                             glyph = BrandGlyph.BANK,
                         )
                         Spacer(Modifier.padding(horizontal = 6.dp))
@@ -130,7 +141,7 @@ fun AccountDetailScreen(
                 },
                 actions = {
                     if (state.account?.currency == CurrencyCatalog.IRR_CODE) {
-                        TextButton(onClick = { nameDialog = true }) { Text(stringResource(R.string.finance_edit_account_name)) }
+                        TextButton(onClick = { nameDialog = true }) { Text(stringResource(R.string.finance_edit_account)) }
                     }
                 },
                 // No per-screen reveal eye here: the transaction list (individual
@@ -250,8 +261,9 @@ fun AccountDetailScreen(
 
     if (nameDialog) {
         val account = state.account
-        AccountNameDialog(
-            initial = account?.nickname.orEmpty(),
+        AccountEditDialog(
+            stored = account?.nickname,
+            bankName = state.bankName,
             onDismiss = { nameDialog = false },
             onConfirm = {
                 nameDialog = false
@@ -357,25 +369,82 @@ private fun AddNoteDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AccountNameDialog(
-    initial: String,
+private fun AccountEditDialog(
+    stored: String?,
+    bankName: String,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String?) -> Unit,
 ) {
-    var text by rememberSaveable { mutableStateOf(initial) }
+    var text by rememberSaveable { mutableStateOf(AccountLooks.name(stored).orEmpty()) }
+    val initial = remember(stored) { AccountLooks.look(stored) }
+    var icon by rememberSaveable { mutableStateOf(initial.icon) }
+    var color by rememberSaveable { mutableStateOf(initial.colorIndex) }
+    val bank = IranBankIcons.byKey(IranBankIcons.keyFor(bankName))
+    val tint = color?.let { Color(AccountLooks.palette[it]) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.finance_edit_account_name)) },
+        title = { Text(stringResource(R.string.finance_edit_account)) },
         text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                singleLine = true,
-                label = { Text(stringResource(R.string.finance_edit_account_name_label)) },
-            )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.finance_edit_account_name_label)) },
+                )
+                Text(stringResource(R.string.finance_edit_account_icon), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (bank != null) {
+                        ChoiceBox(selected = icon == null || icon == AccountLooks.BANK_ICON, onClick = { icon = null }) {
+                            BankKeyTile(bank, colorOverride = tint, size = 40.dp)
+                        }
+                    }
+                    for ((id, vector) in AccountLooks.icons) {
+                        ChoiceBox(selected = icon == id, onClick = { icon = id }) {
+                            BankIconTile(tint ?: MaterialTheme.colorScheme.primary, icon = vector, size = 40.dp)
+                        }
+                    }
+                }
+                Text(stringResource(R.string.finance_edit_account_color), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceBox(selected = color == null, onClick = { color = null }) {
+                        BankIconTile(
+                            MaterialTheme.colorScheme.outline,
+                            label = stringResource(R.string.finance_edit_account_auto),
+                            size = 32.dp,
+                        )
+                    }
+                    AccountLooks.palette.forEachIndexed { index, argb ->
+                        ChoiceBox(selected = color == index, onClick = { color = index }) {
+                            Box(Modifier.size(32.dp).clip(CircleShape).background(Color(argb)))
+                        }
+                    }
+                }
+            }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(AccountLooks.encode(text, AccountLook(icon, color))) }) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+@Composable
+private fun ChoiceBox(
+    selected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(3.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
