@@ -1,5 +1,6 @@
 package app.jubudu.ui.search
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.LoadState
@@ -16,6 +17,8 @@ import app.jubudu.data.repository.SearchQueryFormat
 import app.jubudu.data.repository.SenderMatchReason
 import app.jubudu.data.repository.SenderQueryResolver
 import app.jubudu.di.IoDispatcher
+import app.jubudu.diagnostics.Diag
+import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.sms.ContactsSource
@@ -28,6 +31,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -121,6 +125,23 @@ class SearchViewModel
             val reasons: Map<String, SenderMatchReason>,
         )
 
+        /**
+         * Every distinct sender, read once per screen (perf): a `DISTINCT sender` over the whole table ran on every
+         * debounced keystroke. Started at once so it is ready by the first query; a sender that first appears while
+         * the screen is open is still found by its message text.
+         */
+        private val sendersOnce = viewModelScope.async(ioDispatcher) { messageRepository.distinctSenders() }
+
+        /** Debug timing (no content): the last edit, and the edit whose results the screen is waiting for. */
+        @Volatile
+        private var lastEditMs = 0L
+
+        @Volatile
+        private var awaitedEditMs: Long? = null
+
+        @Volatile
+        private var resolveMs = 0L
+
         private data class Request(
             val query: String,
             val category: Category?,
@@ -151,16 +172,19 @@ class SearchViewModel
                         // `sender IN (...)` with the body FTS match. Runs on
                         // [ioDispatcher] via the flowOn below - the contacts
                         // cursor never touches the main thread.
+                        val resolveStart = SystemClock.elapsedRealtime()
                         val matches =
                             SenderQueryResolver.resolve(
                                 query = request.query,
-                                senders = messageRepository.distinctSenders(),
+                                senders = sendersOnce.await(),
                                 contactNumbersMatching = { q ->
                                     contactSuggestions.search(q, limit = CONTACT_MATCH_LIMIT).map { it.number }
                                 },
                                 resolvedName = { sender -> senderIdLookup.lookup(sender)?.name },
                             )
                         senderMatchContext = SenderMatchContext(request.query, matches.reasons)
+                        resolveMs = SystemClock.elapsedRealtime() - resolveStart
+                        awaitedEditMs = lastEditMs
                         Pager(
                             config =
                                 PagingConfig(
@@ -200,6 +224,25 @@ class SearchViewModel
 
         fun onQueryChange(value: String) {
             queryState.value = value
+            lastEditMs = SystemClock.elapsedRealtime()
+        }
+
+        /**
+         * The screen's first settled result list for the current query: logs, once per query, how long it took from
+         * the last keystroke to results on screen (debounce included) and how long the sender resolution took.
+         * Durations and a count only, never the query text.
+         */
+        fun onResultsSettled(resultCount: Int) {
+            val edit = awaitedEditMs ?: return
+            awaitedEditMs = null
+            if (edit == 0L) return
+            Diag.d(
+                TAG,
+                "search timing",
+                count("typedToShownMs", SystemClock.elapsedRealtime() - edit),
+                count("resolveMs", resolveMs),
+                count("results", resultCount),
+            )
         }
 
         fun toggleCategory(value: Category) {
@@ -243,7 +286,9 @@ class SearchViewModel
         }
 
         companion object {
-            const val DEBOUNCE_MS = 300L
+            /** Was 300 ms; 150 ms still collapses a typing burst into one query (keystrokes are ~50-120 ms apart). */
+            const val DEBOUNCE_MS = 150L
+            private const val TAG = "Search"
             const val PAGE_SIZE = 30
 
             /** Contacts fetched per name query; generous for one household. */

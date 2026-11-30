@@ -77,6 +77,11 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // Debug timing only: reports when a query's results have settled on screen (no content).
+    val refreshState = results.loadState.refresh
+    LaunchedEffect(refreshState) {
+        if (refreshState is LoadState.NotLoading) viewModel.onResultsSettled(results.itemCount)
+    }
 
     Scaffold(
         topBar = {

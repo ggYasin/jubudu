@@ -109,7 +109,12 @@ open class FakeMessageRepository : MessageRepository {
     /** Distinct sender addresses handed to the search name-resolution step. */
     val senders = mutableListOf<String>()
 
-    override suspend fun distinctSenders(): List<String> = senders
+    var distinctSendersCalls = 0
+
+    override suspend fun distinctSenders(): List<String> {
+        distinctSendersCalls++
+        return senders
+    }
 
     /** Sender addresses passed to each sender-aware pagedSearch call. */
     val pagedSearchSenders = mutableListOf<List<String>>()
