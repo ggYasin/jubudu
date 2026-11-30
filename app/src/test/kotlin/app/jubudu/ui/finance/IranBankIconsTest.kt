@@ -34,7 +34,8 @@ class IranBankIconsTest {
 
     @Test
     fun `every bank key is unique and has a label`() {
-        assertEquals(IranBankIcons.all.size, IranBankIcons.all.map { it.key }.toSet().size)
+        val keys = IranBankIcons.all.map { it.key }
+        assertEquals(keys.size, keys.toSet().size)
         assertTrue(IranBankIcons.all.all { it.label.isNotBlank() })
     }
 }
