@@ -55,7 +55,7 @@ jobs:
         run: |
           v=$(grep -oP '^\s*version = \K[0-9]+' app/src/main/kotlin/app/jubudu/data/db/JubuduDatabase.kt | head -1)
           rm -f app/schemas/*/$v.json
-          ./gradlew :app:kspDebugKotlin
+          ./gradlew :app:kspDebugKotlin --no-build-cache
 
       - name: ktlint, Android Lint, unit tests
         run: ./gradlew ktlintCheck lintDebug testDebugUnitTest

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 28,
-    "identityHash": "3f6a1c9e5b7d4a2e8c0b1d9f7a6e5c4b",
+    "identityHash": "bd2b6215666a38b8978b06cc26952cc3",
     "entities": [
       {
         "tableName": "messages",
@@ -1090,7 +1090,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3f6a1c9e5b7d4a2e8c0b1d9f7a6e5c4b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bd2b6215666a38b8978b06cc26952cc3')"
     ]
   }
 }
