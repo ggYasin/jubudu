@@ -36,8 +36,16 @@ object AccountLooks {
 
     val palette: List<Long> =
         listOf(
-            0xFFC62828, 0xFFEF6C00, 0xFFF9A825, 0xFF2E7D32, 0xFF00897B,
-            0xFF0277BD, 0xFF283593, 0xFF6A1B9A, 0xFFAD1457, 0xFF455A64,
+            0xFFC62828,
+            0xFFEF6C00,
+            0xFFF9A825,
+            0xFF2E7D32,
+            0xFF00897B,
+            0xFF0277BD,
+            0xFF283593,
+            0xFF6A1B9A,
+            0xFFAD1457,
+            0xFF455A64,
         )
 
     /** The built-in finance icons (besides the bank's own), id to vector. */

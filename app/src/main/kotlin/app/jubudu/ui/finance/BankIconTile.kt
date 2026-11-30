@@ -78,14 +78,19 @@ fun AccountAvatar(
     val tint = look.colorIndex?.let { Color(AccountLooks.palette[it]) }
     val vector = AccountLooks.vectorFor(look.icon)
     when {
-        vector != null ->
+        vector != null -> {
             BankIconTile(tint ?: bank?.let { Color(it.argb) } ?: MaterialTheme.colorScheme.primary, modifier, icon = vector)
+        }
 
-        bank != null -> BankKeyTile(bank, modifier, tint)
+        bank != null -> {
+            BankKeyTile(bank, modifier, tint)
+        }
 
-        tint != null -> BankIconTile(tint, modifier, icon = Icons.Outlined.AccountBalance)
+        tint != null -> {
+            BankIconTile(tint, modifier, icon = Icons.Outlined.AccountBalance)
+        }
 
-        else ->
+        else -> {
             SenderAvatar(
                 name = bankName,
                 modifier = modifier,
@@ -93,5 +98,6 @@ fun AccountAvatar(
                 isKnownSender = bankName.isNotBlank(),
                 glyph = glyph,
             )
+        }
     }
 }
