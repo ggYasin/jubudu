@@ -65,6 +65,7 @@ class JubuduApplication :
 
     override fun onCreate() {
         super.onCreate()
+        app.jubudu.mms.PendingPushStore.startMs = System.currentTimeMillis()
         installDiagnostics()
         // The region every sender key is computed under (issue #42): from
         // the SIM, before anything normalizes a sender.

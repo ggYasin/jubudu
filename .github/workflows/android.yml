@@ -54,6 +54,7 @@ jobs:
       - name: Drop the committed current-version schema so Room regenerates it
         run: |
           v=$(grep -oP '^\s*version = \K[0-9]+' app/src/main/kotlin/app/jubudu/data/db/JubuduDatabase.kt | head -1)
+          [ -n "$v" ] || exit 1
           rm -f app/schemas/*/$v.json
           ./gradlew :app:kspDebugKotlin --no-build-cache
 

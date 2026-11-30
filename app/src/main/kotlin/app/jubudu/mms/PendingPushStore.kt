@@ -33,6 +33,10 @@ object PendingPushStore {
             null
         }
 
+    /** Process start time (set synchronously in Application.onCreate): only spooled pushes OLDER than it are retried. */
+    @Volatile
+    var startMs: Long = Long.MAX_VALUE
+
     fun pending(context: Context): List<Pending> =
         try {
             File(context.filesDir, DIR)
@@ -42,6 +46,7 @@ object PendingPushStore {
                     val parts = f.name.removeSuffix(".pdu").split('-')
                     val ts = parts.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
                     val sub = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+                    if (ts >= startMs) return@mapNotNull null
                     Pending(f, f.readBytes(), ts, sub)
                 }
         } catch (e: Exception) {

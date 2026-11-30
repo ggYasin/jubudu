@@ -345,7 +345,8 @@ class SystemSmsImporter
              * resume, forever.
              */
             const val IMPORTED_TYPES_SELECTION =
-                "${Telephony.Sms.TYPE} IN (${Telephony.Sms.MESSAGE_TYPE_INBOX}, ${Telephony.Sms.MESSAGE_TYPE_SENT})"
+                "${Telephony.Sms.TYPE} IN (${Telephony.Sms.MESSAGE_TYPE_INBOX}, ${Telephony.Sms.MESSAGE_TYPE_SENT}) " +
+                    "AND ${Telephony.Sms.ADDRESS} IS NOT NULL AND ${Telephony.Sms.BODY} IS NOT NULL"
 
             /** Inbox and sent rows past the checkpoint; drafts/outbox/failed are skipped. */
             private val SELECTION = "${Telephony.Sms._ID} > ? AND $IMPORTED_TYPES_SELECTION"

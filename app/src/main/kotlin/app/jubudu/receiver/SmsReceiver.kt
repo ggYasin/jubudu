@@ -98,7 +98,7 @@ class SmsReceiver : BroadcastReceiver() {
                     incomingSmsPipeline.deliver(
                         part,
                         subscriptionId,
-                        earlyUri = uris[merged.indexOf(part)],
+                        earlyUri = uris[merged.indexOfFirst { it === part }],
                         delivery = delivery,
                         receivedAtMs = receivedAtMs,
                     )
