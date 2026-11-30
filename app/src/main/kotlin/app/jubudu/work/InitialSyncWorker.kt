@@ -126,6 +126,13 @@ class InitialSyncWorker
                     // for every incoming row that had one; a walk could only
                     // find rows the network never stamped.
                     sentTimeBackfill.markDone()
+                    // F15 (spec 9 decision 4): relationship evidence must cover the WHOLE history, which only exists once the
+                    // import is complete. One chunked, background two-pass re-sort, started after the first full import.
+                    try {
+                        RecategorizeWorker.enqueue(WorkManager.getInstance(applicationContext), auto = true)
+                    } catch (e: Exception) {
+                        Diag.w(TAG, "could not enqueue the post-import re-sort", e)
+                    }
                 }
                 Result.success()
             } catch (e: Exception) {
