@@ -473,6 +473,70 @@ class SystemMmsImporterTest {
         assertThat(runBlocking { env.db.messageDao().getAll() }).hasSize(2)
     }
 
+    private fun mmsText(
+        id: Long,
+        text: String,
+        dateSeconds: Long = 1_700_000_000L,
+    ) = FakeMmsProvider.Message(id = id, dateSeconds = dateSeconds, sender = "+10000000021", textParts = listOf(text))
+
+    @Test
+    fun `a hard-deleted imported mms does not come back when the walk restarts`() {
+        FakeMmsProvider.add(mmsText(7L, "to be deleted"))
+        val env = Env("tombstone-skip")
+        runBlocking { env.importer.importAll() }
+        val rowId = runBlocking { env.db.messageDao().getAll() }.single().id
+
+        runBlocking { env.repository.deleteMessages(listOf(rowId)) }
+        runBlocking { env.checkpoints.beginMmsWalk() } // a restarted walk, as after a scope bump
+        val again = runBlocking { env.importer.importAll() }
+
+        assertThat(again.imported).isEqualTo(0)
+        assertThat(runBlocking { env.db.messageDao().getAll() }).isEmpty()
+        assertThat(runBlocking { env.db.providerMmsTombstoneDao().count() }).isEqualTo(1)
+    }
+
+    @Test
+    fun `a thread delete also tombstones its imported mms`() {
+        FakeMmsProvider.add(mmsText(8L, "thread text"))
+        val env = Env("tombstone-thread")
+        runBlocking { env.importer.importAll() }
+        val threadId = runBlocking { env.db.messageDao().getAll() }.single().threadId
+
+        runBlocking { env.repository.deleteThreads(listOf(threadId)) }
+        runBlocking { env.checkpoints.beginMmsWalk() }
+        val again = runBlocking { env.importer.importAll() }
+
+        assertThat(again.imported).isEqualTo(0)
+        assertThat(runBlocking { env.db.messageDao().getAll() }).isEmpty()
+    }
+
+    @Test
+    fun `a different mms that reuses the deleted id is imported and the stale tombstone goes`() {
+        FakeMmsProvider.add(mmsText(7L, "to be deleted"))
+        val env = Env("tombstone-reuse")
+        runBlocking { env.importer.importAll() }
+        runBlocking { env.repository.deleteMessages(listOf(runBlocking { env.db.messageDao().getAll() }.single().id)) }
+
+        FakeMmsProvider.reset()
+        FakeMmsProvider.add(mmsText(7L, "a different mms", dateSeconds = 1_700_000_900L))
+        runBlocking { env.checkpoints.beginMmsWalk() }
+        val again = runBlocking { env.importer.importAll() }
+
+        assertThat(again.imported).isEqualTo(1)
+        assertThat(runBlocking { env.db.messageDao().getAll() }.single().body).isEqualTo("a different mms")
+        assertThat(runBlocking { env.db.providerMmsTombstoneDao().count() }).isEqualTo(0)
+    }
+
+    @Test
+    fun `the mms probe maximum counts a tombstone of the deleted newest mms`() {
+        FakeMmsProvider.add(mmsText(7L, "newest"))
+        val env = Env("tombstone-max")
+        runBlocking { env.importer.importAll() }
+        runBlocking { env.repository.deleteMessages(listOf(runBlocking { env.db.messageDao().getAll() }.single().id)) }
+
+        assertThat(runBlocking { env.db.messageDao().maxSystemMmsId() }).isEqualTo(7L)
+    }
+
     @Test
     fun `an inbox-only walk is re-walked once and picks up the sent rows it stepped over`() {
         // The received row at the higher id; the sent row at a LOWER id, the

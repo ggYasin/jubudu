@@ -469,4 +469,64 @@ class DeleteGuardTest {
         }
 
     // endregion
+
+    private suspend fun importMms(
+        id: Long,
+        body: String = "pic",
+        ts: Long = 1_700_000_000_000L,
+        dateKnown: Boolean = true,
+    ) = repository.insertImportedMms(
+        systemMmsId = id,
+        address = "+10000000013",
+        isOutgoing = false,
+        body = body,
+        timestampMs = ts,
+        dateSentMs = null,
+        isRead = true,
+        providerThreadId = null,
+        subscriptionId = null,
+        recipients = emptyList(),
+        attachments = emptyList(),
+        dateKnown = dateKnown,
+    )
+
+    @Test
+    fun `an imported MMS deleted with the bin off is tombstoned and does not come back whatever its text`() =
+        runBlocking<Unit> {
+            val row = importMms(7L)!!
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(row.id)), toBin = false)
+
+            assertThat(db.providerMmsTombstoneDao().byIds(listOf(7L))).hasSize(1)
+            assertThat(importMms(7L, body = "partial")).isNull()
+            assertThat(importMms(7L, body = "")).isNull()
+            assertThat(db.messageDao().getAll()).isEmpty()
+        }
+
+    @Test
+    fun `an MMS tombstone matches an unknown provider date and is replaced by a different date`() =
+        runBlocking<Unit> {
+            val row = importMms(8L)!!
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(row.id)), toBin = false)
+
+            assertThat(importMms(8L, ts = 5_000_000_000_000L, dateKnown = false)).isNull()
+            assertThat(importMms(8L, ts = 1_700_000_999_000L)).isNotNull()
+            assertThat(db.providerMmsTombstoneDao().byIds(listOf(8L))).isEmpty()
+        }
+
+    @Test
+    fun `an MMS with a negative synthetic id gets no tombstone`() =
+        runBlocking<Unit> {
+            val row = importMms(-3L)!!
+            repository.commitStagedDelete(repository.stageDeleteMessages(listOf(row.id)), toBin = false)
+
+            assertThat(db.providerMmsTombstoneDao().byIds(listOf(-3L))).isEmpty()
+        }
+
+    @Test
+    fun `tombstone timestamps compare equal in seconds and milliseconds`() {
+        assertThat(ProviderTombstones.sameSms(1_700_000_000_000L, ProviderTombstones.bodyHash("a"), "a", 1_700_000_000L)).isTrue()
+        assertThat(ProviderTombstones.sameMms(1_700_000_000_000L, 1_700_000_000L)).isTrue()
+        assertThat(ProviderTombstones.sameMms(1_700_000_000_000L, 1_700_000_001L)).isFalse()
+        assertThat(ProviderTombstones.sameMms(1_700_000_000_000L, 0L)).isTrue()
+    }
 }

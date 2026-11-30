@@ -439,9 +439,11 @@ class ComposeMessageViewModelTest {
         runBlocking<Unit> {
             // Persisting the outgoing row is the first step of a dispatch:
             // a throwing insert is the nothing-was-persisted failure shape.
+            // (The sender now uses insertIgnore so an insert can never replace, i.e. delete, another row.)
             val failingDao =
                 object : MessageDao by dao {
-                    override suspend fun insert(message: app.jubudu.data.db.MessageEntity): Long = throw IllegalStateException("disk full")
+                    override suspend fun insertIgnore(message: app.jubudu.data.db.MessageEntity): Long =
+                        throw IllegalStateException("disk full")
                 }
             val vm = viewModel(smsDao = failingDao)
             vm.onRecipientChange("+15550003333")

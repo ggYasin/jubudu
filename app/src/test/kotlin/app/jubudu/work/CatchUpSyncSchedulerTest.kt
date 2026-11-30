@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.ProviderMmsTombstoneEntity
 import app.jubudu.domain.model.Category
 import app.jubudu.testing.InMemoryPreferencesDataStore
 import com.google.common.truth.Truth.assertThat
@@ -272,6 +273,39 @@ class CatchUpSyncSchedulerTest {
             scheduler.onRoleChecked(held = true, regained = false)
             assertThat(FakeMaxIdProvider.queries).isEqualTo(2)
             assertThat(enqueued()).isEqualTo(1)
+        }
+
+    @Test
+    fun `mms probe stays quiet when the newest mms was deleted and only its tombstone remains`() =
+        runBlocking {
+            // The fake serves the id as the date in seconds (9 s); the stone holds the same date.
+            FakeMmsMaxIdProvider.maxId = 9L
+            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 9L, 1L)))
+            scheduler.onRoleChecked(held = true, regained = false)
+            assertThat(enqueued()).isEqualTo(0)
+        }
+
+    @Test
+    fun `mms probe still fires for a real new mms above the tombstone maximum`() =
+        runBlocking {
+            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 9_000L, 1L)))
+            FakeMmsMaxIdProvider.maxId = 10L
+            scheduler.onRoleChecked(held = true, regained = false)
+            assertThat(enqueued()).isEqualTo(1)
+        }
+
+    @Test
+    fun `mms probe rewinds the checkpoint for a stale tombstone but leaves the tombstone to the import`() =
+        runBlocking {
+            // The fake serves the max id as the row's first column, so a date of 9 s reads as 9000 ms:
+            // a tombstone timestamp of 1 ms therefore differs from the provider row (a reused id).
+            FakeMmsMaxIdProvider.maxId = 9L
+            checkpoints.setLastSystemMmsId(9L)
+            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(9L, 1L, 1L, 1L)))
+            scheduler.onRoleChecked(held = true, regained = false)
+            assertThat(enqueued()).isEqualTo(1)
+            assertThat(db.providerMmsTombstoneDao().count()).isEqualTo(1)
+            assertThat(checkpoints.lastSystemMmsId()).isEqualTo(8L)
         }
 
     /** Fake `content://mms` serving only the probe's newest-importable-id query. */

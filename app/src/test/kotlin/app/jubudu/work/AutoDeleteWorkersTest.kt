@@ -12,6 +12,8 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.ProviderMmsTombstoneEntity
+import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
@@ -34,6 +36,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 /** Worker-level tests of the two automatic delete paths (old-code clean-up, bin purge). */
@@ -117,8 +120,9 @@ class AutoDeleteWorkersTest {
 
     private fun runPurge(): ListenableWorker.Result =
         runBlocking {
+            val workerFactory = factory { c, p -> BinPurgeWorker(c, p, repository, settings) }
             TestListenableWorkerBuilder<BinPurgeWorker>(context)
-                .setWorkerFactory(factory { c, p -> BinPurgeWorker(c, p, repository, settings) })
+                .setWorkerFactory(workerFactory)
                 .build()
                 .doWork()
         }
@@ -188,6 +192,19 @@ class AutoDeleteWorkersTest {
 
             assertThat(db.messageDao().getById(1L)).isNull()
             assertThat(db.messageDao().getById(2L)).isNotNull()
+            assertThat(RecordingSmsProvider.deleted).isEmpty()
+        }
+
+    @Test
+    fun `old-code clean-up run as a worker leaves a tombstone for the kept provider row`() =
+        runBlocking<Unit> {
+            settings.otpAutoDeletePolicy.value = OtpAutoDeletePolicy.HOURS_24
+            settings.recycleBinEnabled.value = false
+            db.messageDao().insertAll(listOf(otp(1L, timestamp = 1_000L)))
+
+            runOtp()
+
+            assertThat(db.providerTombstoneDao().existingIds(listOf(101L))).containsExactly(101L)
             assertThat(RecordingSmsProvider.deleted).isEmpty()
         }
 }

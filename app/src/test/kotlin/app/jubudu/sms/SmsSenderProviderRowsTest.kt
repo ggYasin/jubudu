@@ -92,6 +92,9 @@ class SmsSenderProviderRowsTest {
     private fun assertRetryReusesTheRow() =
         runBlocking<Unit> {
             RecordingSmsProvider.existingIds += 500L
+            // markSent only touches the row while it is still this message (L2).
+            RecordingSmsProvider.rows[500L] = "hello there" to 1_700_000_000_000L
+            RecordingSmsProvider.addresses[500L] = "+15551234567"
             val id = outgoing(DeliveryStatus.FAILED, systemSmsId = 500L)
 
             sender.resend(id)

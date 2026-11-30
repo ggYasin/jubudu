@@ -167,6 +167,7 @@ class SystemMmsImporter
                     subscriptionId = message.subscriptionId,
                     recipients = message.recipients,
                     attachments = drafts,
+                    dateKnown = message.dateKnown,
                 ) ?: return false
             if (message.attachments.isNotEmpty()) {
                 try {
