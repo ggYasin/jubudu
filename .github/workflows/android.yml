@@ -49,6 +49,14 @@ jobs:
       - name: Iranian rules pack checks and asset are up to date
         run: python3 -I scripts/build_iran_rules.py --check
 
+      # A4: Room keeps an existing JSON whose structure matches (even with another identity hash), so the current version's
+      # file is removed first and the diff check below sees exactly what Room generates.
+      - name: Drop the committed current-version schema so Room regenerates it
+        run: |
+          v=$(grep -oP '^\s*version = \K[0-9]+' app/src/main/kotlin/app/jubudu/data/db/JubuduDatabase.kt | head -1)
+          rm -f app/schemas/*/$v.json
+          ./gradlew :app:kspDebugKotlin
+
       - name: ktlint, Android Lint, unit tests
         run: ./gradlew ktlintCheck lintDebug testDebugUnitTest
 
