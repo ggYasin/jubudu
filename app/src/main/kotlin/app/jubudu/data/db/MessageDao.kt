@@ -799,6 +799,25 @@ interface MessageDao {
     suspend fun scheduledMessages(scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED): List<MessageEntity>
 
     /**
+     * F20 (Textra-style undo): the delayed sends of one conversation still
+     * waiting out their delay, in fire order - the batch the composer's Undo
+     * and Send-now act on. [marker] is `PendingSend.MARKER`.
+     */
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE threadId = :threadId AND isOutgoing = 1 AND deliveryStatus = :scheduled
+            AND matchedRuleId = :marker AND deletedAt IS NULL
+        ORDER BY scheduledAt, id
+        """,
+    )
+    fun pendingDelayedSends(
+        threadId: Long,
+        marker: String,
+        scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
+    ): Flow<List<MessageEntity>>
+
+    /**
      * Moves a scheduled message's fire time. The bubble's [MessageEntity.timestamp]
      * follows so it keeps sitting at its future position in the thread. Only
      * a still-SCHEDULED row is touched (an edit racing the alarm loses).

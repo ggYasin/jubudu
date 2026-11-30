@@ -144,6 +144,8 @@
     <string name="missed_call_row_one">Missed call at %1$s</string>
     <string name="missed_call_row_many">Missed call (%1$d) at %2$s</string>
     <string name="missed_call_action_message">Message</string>
+    <string name="missed_call_show_full">Show full message</string>
+    <string name="missed_call_hide_full">Hide full message</string>
     <string name="notification_missed_call_from">Missed call from %1$s</string>
     <string name="conversation_sender_details">Sender details</string>
     <string name="conversation_service_sender">This is a service sender - it has no phone number to call or save</string>
@@ -443,7 +445,6 @@
     <string name="settings_delayed_send_summary">Hold each text message for a few seconds after you press Send in the conversation, so you can cancel and fix a typo. Messages with attachments, and replies from a notification, are sent at once.</string>
     <string name="settings_delayed_send_delay">Sending delay</string>
     <string name="settings_delayed_send_seconds">%1$d seconds</string>
-    <string name="delayed_send_cancel">Cancel</string>
 
     <!-- Privacy: Show balance gate -->
     <string name="settings_show_balance">Show balance</string>

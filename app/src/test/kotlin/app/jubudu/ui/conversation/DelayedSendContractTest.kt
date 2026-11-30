@@ -28,24 +28,25 @@ class DelayedSendContractTest {
     }
 
     @Test
-    fun `the pending bubble's Cancel and Send now are wired to the ViewModel - never dead buttons (F20)`() {
-        // F20 replaced the pending snackbar (and its Indefinite-duration timeout) by a bubble with its own
-        // bar, so the contract moved with it: both actions must reach the ViewModel.
+    fun `the composer's Undo and Send now are wired to the ViewModel - never dead buttons (F20, Textra-style)`() {
+        // The countdown moved from the bubble to the composer (Textra): the fill, Undo and Send-now act on
+        // the conversation's whole waiting batch.
         val screen = source("ui/conversation/ConversationScreen.kt")
-        assertThat(screen).contains("PendingSendBubbleBar(")
-        assertThat(screen).contains("onPendingCancel = { viewModel.cancelDelayedSend(item.id) }")
-        assertThat(screen).contains("onPendingSendNow = { viewModel.sendDelayedNow(item.id) }")
+        assertThat(screen).contains("onUndo = viewModel::undoPendingBatch")
+        assertThat(screen).contains("onSendNow = viewModel::sendPendingBatchNow")
         assertThat(screen).doesNotContain("SnackbarDuration.Indefinite")
+        val bar = source("ui/components/MessageComposerBar.kt")
+        assertThat(bar).contains("readOnly = pendingSend != null")
+        assertThat(bar).contains("onClick = pendingSend?.onSendNow ?: onSend")
     }
 
     @Test
-    fun `the bar has a text alternative with the seconds left and two real buttons`() {
-        val bar = source("ui/conversation/PendingSendBar.kt")
-        assertThat(bar).contains("stateDescription = label")
-        assertThat(bar).contains("TextButton(")
-        assertThat(bar).contains("onClick = onCancel")
-        assertThat(bar).contains("onClick = onSendNow")
-        assertThat(bar).contains("ANIMATOR_DURATION_SCALE")
+    fun `the Undo row says the seconds left, has a real spoken button, and respects reduced motion`() {
+        val row = source("ui/components/ComposerPendingSend.kt")
+        assertThat(row).contains("R.plurals.delayed_send_bar_label")
+        assertThat(row).contains("FilledIconButton(onClick = onUndo")
+        assertThat(row).contains("R.string.delayed_send_bar_cancel_description")
+        assertThat(row).contains("ANIMATOR_DURATION_SCALE")
     }
 
     @Test

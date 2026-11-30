@@ -397,10 +397,10 @@ private fun BankAccountCard(
                     ).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SenderAvatar(
-                name = account.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+            AccountAvatar(
+                bankName = account.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+                storedNickname = account.nickname,
                 richAvatars = richAvatars,
-                isKnownSender = account.bankName.isNotBlank(),
                 glyph = accountGlyph(account.type),
             )
             Spacer(Modifier.width(12.dp))
@@ -646,12 +646,21 @@ private fun TransactionRow(
                 ),
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
             leadingContent = {
-                SenderAvatar(
-                    name = financeTransactionAvatarName(tx.merchantName, tx.bankName),
-                    richAvatars = showRichAvatars,
-                    isKnownSender = tx.bankName.isNotBlank(),
-                    glyph = BrandGlyph.BANK,
-                )
+                if (tx.merchantName.isNullOrBlank() && IranBankIcons.keyFor(tx.bankName) != null) {
+                    AccountAvatar(
+                        bankName = tx.bankName,
+                        storedNickname = null,
+                        richAvatars = showRichAvatars,
+                        glyph = BrandGlyph.BANK,
+                    )
+                } else {
+                    SenderAvatar(
+                        name = financeTransactionAvatarName(tx.merchantName, tx.bankName),
+                        richAvatars = showRichAvatars,
+                        isKnownSender = tx.bankName.isNotBlank(),
+                        glyph = BrandGlyph.BANK,
+                    )
+                }
             },
             headlineContent = {
                 TransactionTitleText(tx)
@@ -975,10 +984,10 @@ private fun CreditCardCard(
                 ).padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SenderAvatar(
-                    name = card.account.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+                AccountAvatar(
+                    bankName = card.account.bankName.ifBlank { stringResource(R.string.finance_unknown_bank) },
+                    storedNickname = card.account.nickname,
                     richAvatars = richAvatars,
-                    isKnownSender = card.account.bankName.isNotBlank(),
                     glyph = accountGlyph(card.account.type),
                 )
                 Spacer(Modifier.width(12.dp))

@@ -17,9 +17,10 @@ import app.jubudu.R
 @Composable
 fun maskedAccountLabel(
     accountNumber: String,
-    nickname: String? = null,
-): String? =
-    if (!nickname.isNullOrBlank() || accountNumber.count { it.isDigit() } > 4) {
+    storedNickname: String? = null,
+): String? {
+    val nickname = AccountLooks.name(storedNickname)
+    return if (!nickname.isNullOrBlank() || accountNumber.count { it.isDigit() } > 4) {
         // Iranian account keys are long: show the nickname and the last four digits (finance-port-spec 6).
         IranFinanceDisplay.accountLabel(accountNumber, nickname)
     } else if (accountNumber.any { it.isDigit() }) {
@@ -27,3 +28,4 @@ fun maskedAccountLabel(
     } else {
         null
     }
+}
