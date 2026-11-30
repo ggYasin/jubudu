@@ -46,6 +46,8 @@ class IranFinanceIngestionTest {
     private lateinit var db: JubuduDatabase
     private lateinit var repository: MessageRepositoryImpl
 
+    private suspend fun txs() = db.transactionDao().getAll()
+
     private fun body(id: String): String {
         val fixture = IrFinanceTestSupport.fixtures("shahr").first { it.id == id }
         return fixture.body
@@ -107,7 +109,7 @@ class IranFinanceIngestionTest {
     fun `a ledger message is persisted with bank time and lifted to important transaction`() =
         runBlocking {
             val m = repository.insertIncoming("Bank Shahr", debit, t30 + 5_000)
-            val tx = db.transactionDao().getAll().single()
+            val tx = txs().single()
             assertThat(tx.currency).isEqualTo("IRR")
             assertThat(tx.type).isEqualTo(TransactionType.DEBIT)
             assertThat(tx.amount).isEqualTo(1_234_000.0)
@@ -131,7 +133,7 @@ class IranFinanceIngestionTest {
         runBlocking {
             val code = repository.insertIncoming("98200035", otp, t0)
             repository.insertIncoming("Bank Shahr", debit, t30)
-            val tx = db.transactionDao().getAll().single()
+            val tx = txs().single()
             assertThat(tx.merchantName).isNotNull()
             assertThat(tx.merchantSourceSmsId).isEqualTo(code.id)
         }
@@ -140,9 +142,9 @@ class IranFinanceIngestionTest {
     fun `a debit that arrives before its dynamic password is fixed up late`() =
         runBlocking {
             repository.insertIncoming("Bank Shahr", debit, t30)
-            assertThat(db.transactionDao().getAll().single().merchantName).isNull()
+            assertThat(txs().single().merchantName).isNull()
             val code = repository.insertIncoming("98200035", otp, t0 + 60_000)
-            val tx = db.transactionDao().getAll().single()
+            val tx = txs().single()
             assertThat(tx.merchantSourceSmsId).isEqualTo(code.id)
             assertThat(tx.merchantName).isNotNull()
         }
@@ -152,7 +154,7 @@ class IranFinanceIngestionTest {
         runBlocking {
             repository.insertIncoming("Bank Shahr", debit, t30)
             repository.insertIncoming("Bank Shahr", credit, t90)
-            val rows = db.transactionDao().getAll()
+            val rows = txs()
             assertThat(rows).hasSize(2)
             assertThat(rows.all { it.flags and TransactionFlags.OWN_TRANSFER != 0 }).isTrue()
             assertThat(rows.all { it.kind == "own-transfer" }).isTrue()
@@ -166,12 +168,12 @@ class IranFinanceIngestionTest {
             val m = repository.insertIncoming("Bank Shahr", debit, t30)
             db.financeOverrideDao().upsert(FinanceOverrideEntity(m.id, title = "Rent", excluded = true, updatedAt = 1L))
             repository.recategorizeAll()
-            val tx = db.transactionDao().getAll().single()
+            val tx = txs().single()
             assertThat(tx.merchantName).isEqualTo("Rent")
             assertThat(tx.flags and TransactionFlags.USER_EXCLUDED).isNotEqualTo(0)
             db.financeOverrideDao().upsert(FinanceOverrideEntity(m.id, notFinance = true, updatedAt = 2L))
             repository.recategorizeAll()
-            assertThat(db.transactionDao().getAll()).isEmpty()
+            assertThat(txs()).isEmpty()
         }
 
     @Test
@@ -179,7 +181,7 @@ class IranFinanceIngestionTest {
         runBlocking {
             repository.insertIncoming("Bank Shahr", debit, t30)
             val corrections = FinanceCorrections(db, Json { ignoreUnknownKeys = true })
-            val id = db.transactionDao().getAll().single().id
+            val id = txs().single().id
             corrections.apply(id, FinanceCorrection.Title("Rent"))
             corrections.apply(id, FinanceCorrection.Category(MerchantCategory.UTILITY_BILL))
             corrections.apply(id, FinanceCorrection.Excluded(true))
@@ -188,8 +190,9 @@ class IranFinanceIngestionTest {
             assertThat(tx.category).isEqualTo(MerchantCategory.UTILITY_BILL)
             assertThat(tx.flags and TransactionFlags.USER_EXCLUDED).isNotEqualTo(0)
             corrections.apply(id, FinanceCorrection.NotTransaction)
-            assertThat(db.transactionDao().getAll()).isEmpty()
-            assertThat(db.financeOverrideDao().getAll().single().notFinance).isTrue()
+            assertThat(txs()).isEmpty()
+            val saved = db.financeOverrideDao().getAll()
+            assertThat(saved.first().notFinance).isTrue()
             val account = db.accountDao().getAll().single()
             corrections.setNickname(account.id, " Salary ")
             assertThat(db.accountDao().findById(account.id)!!.nickname).isEqualTo("Salary")
