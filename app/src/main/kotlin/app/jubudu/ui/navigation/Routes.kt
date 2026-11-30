@@ -68,7 +68,7 @@ object Routes {
         threadId: Long,
         messageId: Long = -1L,
         focusComposer: Boolean = false,
-    ) = "conversation/$threadId?messageId=$messageId&focusComposer=$focusComposer"
+    ) = "conversation/$threadId?messageId=$messageId" + if (focusComposer) "&focusComposer=true" else ""
 
     const val COMPOSE = "compose?recipient={recipient}&body={body}&imageUri={imageUri}&threadId={threadId}"
 

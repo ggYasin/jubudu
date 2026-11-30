@@ -152,6 +152,12 @@ class PartialTextSelectionContractTest {
             |                                        onLinkClick = onLinkClick,
             |                                        style = bodyStyle,
             |                                        color = textColor,
+            |                                        missedCallRows =
+            |                                            if (operatorCalls.isEmpty()) {
+            |                                                null
+            |                                            } else {
+            |                                                { OperatorCallRows(operatorCalls, onCallCaller, onMessageCaller) }
+            |                                            },
             |                                        highlights =
             |                                            if (LocalViewOptions.current.highlight) {
             |                                                remember(item.body, item.message?.extractedOtp) {

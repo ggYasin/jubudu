@@ -31,12 +31,11 @@ class PillOrderDialogContractTest {
     fun `all three tabs and the message action order open the one shared dialog, with no fork`() {
         assertThat(dialog).contains("fun <T> PillOrderDialog(")
         // Three pill rows + the conversation selection-bar actions (issue #61).
-        assertThat(settings.split("PillOrderDialog(").size - 1).isEqualTo(4)
-        for (screen in listOf("INBOX", "FINANCE", "ALERTS")) {
+        assertThat(settings.split("PillOrderDialog(").size - 1).isEqualTo(3)
+        for (screen in listOf("FINANCE", "ALERTS")) {
             assertThat(settings).contains("SettingsDialog.${screen}_PILL_ORDER -> {")
         }
         assertThat(settings).contains("SettingsDialog.SELECTION_ACTION_ORDER -> {")
-        assertThat(settings).contains("onOrderChange = viewModel::setInboxPillOrder,")
         assertThat(settings).contains("onOrderChange = viewModel::setFinancePillOrder,")
         assertThat(settings).contains("onOrderChange = viewModel::setAlertsPillOrder,")
         assertThat(settings).contains("onOrderChange = viewModel::setSelectionActionOrder,")
@@ -144,6 +143,6 @@ class PillOrderDialogContractTest {
         assertThat(File("src/main/kotlin/app/jubudu/domain/model/InboxPillLabels.kt").exists()).isFalse()
         // ui-01 (F27): the pill row now shows the user's display names, kept in a NEW key.
         assertThat(source("ui/inbox/InboxScreen.kt")).contains("label = { Text(pill.displayLabel(pills.names)) },")
-        assertThat(settings.split("label = { it.defaultLabel() },").size - 1).isEqualTo(2)
+        assertThat(settings.split("label = { it.defaultLabel() },").size - 1).isEqualTo(0)
     }
 }

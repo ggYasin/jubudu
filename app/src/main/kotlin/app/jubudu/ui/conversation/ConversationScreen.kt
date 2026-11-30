@@ -1633,15 +1633,15 @@ private fun MessageBubble(
                                 } else {
                                     LinkifiedBodyText(
                                         body = item.body,
+                                        onLinkClick = onLinkClick,
+                                        style = bodyStyle,
+                                        color = textColor,
                                         missedCallRows =
                                             if (operatorCalls.isEmpty()) {
                                                 null
                                             } else {
                                                 { OperatorCallRows(operatorCalls, onCallCaller, onMessageCaller) }
                                             },
-                                        onLinkClick = onLinkClick,
-                                        style = bodyStyle,
-                                        color = textColor,
                                         highlights =
                                             if (LocalViewOptions.current.highlight) {
                                                 remember(item.body, item.message?.extractedOtp) {
