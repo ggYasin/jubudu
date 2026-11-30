@@ -52,6 +52,20 @@ jobs:
       - name: ktlint, Android Lint, unit tests
         run: ./gradlew ktlintCheck lintDebug testDebugUnitTest
 
+      # A4: Room re-exports the schema JSON of the current version during the build above. A committed file that differs
+      # from what Room generates would make the NEXT schema bump emit a wrong migration, so it fails here; the generated
+      # files are in the uploaded artifact to commit.
+      - name: Committed Room schemas equal the generated ones
+        run: git diff --exit-code -- app/schemas
+
+      - name: Upload generated Room schemas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-room-schemas
+          path: app/schemas/
+          retention-days: 7
+
       - name: Upload test & lint reports
         if: failure()
         uses: actions/upload-artifact@v7
