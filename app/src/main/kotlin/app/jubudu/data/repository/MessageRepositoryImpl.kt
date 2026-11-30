@@ -1685,9 +1685,9 @@ class MessageRepositoryImpl(
         try {
             block()
         } catch (e: Exception) {
-            Diag.e("Ingest", "derived step failed: $what", e)
+            Diag.e("Ingest", "derived step failed", e)
         } catch (e: StackOverflowError) {
-            Diag.e("Ingest", "derived step overflowed: $what", e)
+            Diag.e("Ingest", "derived step overflowed", e)
         }
     }
 
