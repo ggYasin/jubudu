@@ -160,3 +160,18 @@ private fun Toggle(
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
+
+/** The time text of a list row: the relative label, or with "Clock time" the clock (today) or a date (older). */
+@androidx.compose.runtime.Composable
+fun rowTimeText(
+    timestampMs: Long,
+    relativeLabel: String,
+): String {
+    val clock = LocalViewOptions.current.rowStyle().clockTime
+    val strings = app.jubudu.ui.common.rememberRelativeTimeStrings()
+    return if (clock) {
+        androidx.compose.runtime.remember(timestampMs, strings) { app.jubudu.ui.common.RelativeTime.clockOrDate(timestampMs, strings) }
+    } else {
+        relativeLabel
+    }
+}

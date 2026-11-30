@@ -81,6 +81,23 @@ object RelativeTime {
         }
     }
 
+    /** The "Clock time" row style (F21): the clock for today's messages, a calendar date for older ones. */
+    fun clockOrDate(
+        timestampMs: Long,
+        strings: Strings,
+        nowMs: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String {
+        val then = Instant.ofEpochMilli(timestampMs).atZone(zone)
+        val thenDate = then.toLocalDate()
+        val nowDate = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        return when {
+            thenDate == nowDate -> ClockFormat.clock(then, strings.is24Hour, strings.locale)
+            AppCalendar.sameYear(thenDate, nowDate, strings.calendar) -> AppCalendar.dayMonth(thenDate, strings.calendar, strings.locale)
+            else -> AppCalendar.dayMonthYear(thenDate, strings.calendar, strings.locale)
+        }
+    }
+
     /** Date-separator label for conversation view ("Today", "Yesterday", "12 March 2026"). */
     fun dateLabel(
         timestampMs: Long,

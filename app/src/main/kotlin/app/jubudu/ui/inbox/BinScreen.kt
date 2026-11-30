@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.EmptyState
+import app.jubudu.ui.components.LocalViewOptions
+import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
@@ -226,19 +228,22 @@ private fun BinRow(
     onPreview: () -> Unit,
 ) {
     val message = item.message
+    val rowStyle = LocalViewOptions.current.rowStyle()
     ListItem(
         // Rows in the bin are truncated to two lines, which is rarely enough
         // to decide between restoring and deleting forever - tapping opens the
         // whole message.
         modifier = Modifier.clickable(onClick = onPreview),
         leadingContent = {
-            SenderAvatar(
-                name = item.display.name,
-                richAvatars = richAvatars,
-                photoUri = item.display.photoUri,
-                isKnownSender = item.display.isKnownSender,
-                glyph = item.glyph,
-            )
+            if (rowStyle.showAvatar) {
+                SenderAvatar(
+                    name = item.display.name,
+                    richAvatars = richAvatars,
+                    photoUri = item.display.photoUri,
+                    isKnownSender = item.display.isKnownSender,
+                    glyph = item.glyph,
+                )
+            }
         },
         headlineContent = {
             Text(
@@ -254,12 +259,14 @@ private fun BinRow(
                     text = message.body,
                     // The snippet reads in its own direction (GitHub #139).
                     style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
-                    maxLines = 2,
+                    maxLines = rowStyle.previewMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(4.dp))
-                CategoryBadge(category = message.category)
+                if (rowStyle.showCategoryTag) {
+                    Spacer(Modifier.height(4.dp))
+                    CategoryBadge(category = message.category)
+                }
                 if (purgeLabel != null) {
                     Text(
                         text = purgeLabel,
@@ -273,7 +280,7 @@ private fun BinRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = item.timeLabel,
+                        text = rowTimeText(item.message.timestamp, item.timeLabel),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

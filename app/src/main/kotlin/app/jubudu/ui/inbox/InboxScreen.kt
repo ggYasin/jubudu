@@ -112,16 +112,15 @@ import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
-import app.jubudu.ui.common.ClockFormat
 import app.jubudu.ui.common.DeleteConfirmationText
 import app.jubudu.ui.common.UndoUiEvent
 import app.jubudu.ui.common.VerdictAction
-import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.components.AvatarDefaults
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.LocalViewOptions
+import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.MutedIndicator
 import app.jubudu.ui.components.MutedIndicatorIcon
@@ -148,8 +147,6 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
 
 /** Main inbox: OTP banner, category filter chips and latest-per-sender threads. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
@@ -1258,21 +1255,7 @@ private fun InboxRow(
     val message = item.message
     val unread = !message.isRead
     val rowStyle = LocalViewOptions.current.rowStyle()
-    val timeStrings = rememberRelativeTimeStrings()
-    val timeText =
-        if (rowStyle.clockTime) {
-            remember(message.timestamp, timeStrings) {
-                ClockFormat.clock(
-                    Instant
-                        .ofEpochMilli(message.timestamp)
-                        .atZone(ZoneId.systemDefault()),
-                    timeStrings.is24Hour,
-                    timeStrings.locale,
-                )
-            }
-        } else {
-            item.timeLabel
-        }
+    val timeText = rowTimeText(message.timestamp, item.timeLabel)
     ListItem(
         modifier =
             Modifier.combinedClickable(
