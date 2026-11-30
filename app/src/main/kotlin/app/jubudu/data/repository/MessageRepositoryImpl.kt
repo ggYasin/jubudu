@@ -2072,6 +2072,9 @@ class MessageRepositoryImpl(
         val irFinance: IrFinanceResult? = null,
         /** The extractor that produced [irFinance]; the merchant join re-runs it on neighbouring messages. */
         val irExtractor: IrFinanceExtractor? = null,
+        /** Sender and body [irFinance] was read from (database-assisted recovery of dropped rows). */
+        val irSender: String = "",
+        val irBody: String = "",
     )
 
     /** Runs categorizer + parsers and merges rule extracts with parser output. */
@@ -2311,6 +2314,8 @@ class MessageRepositoryImpl(
             totalLimit = totalLimit,
             irFinance = irFinance,
             irExtractor = irExtractor,
+            irSender = sender,
+            irBody = body,
         )
     }
 
@@ -2343,7 +2348,8 @@ class MessageRepositoryImpl(
         val irFinance = enriched.irFinance
         val irExtractor = enriched.irExtractor
         if (irFinance != null && irExtractor != null) {
-            irFinancePersistence.persist(messageId, timestampMs, irFinance, irExtractor, previousTx, preservedNote, touchedAccounts)
+            val source = IrSource(messageId, enriched.irSender, enriched.irBody)
+            irFinancePersistence.persist(messageId, timestampMs, irFinance, irExtractor, previousTx, preservedNote, touchedAccounts, source)
         }
         enriched.transaction?.let { tx ->
             val accountNumber = tx.accountLast4 ?: ""

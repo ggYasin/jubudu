@@ -91,6 +91,12 @@ class IrFinanceExtractor(
         val first = lines.firstOrNull().orEmpty()
         pack.bankByHeader(first)?.let { return Ctx(it.key, it, true) }
         pack.genericByHeader(first)?.let { return Ctx(it.key, pack.bankByKey(it.key), true) }
+        // Any other sender id of a listed bank (spec 8.2 default 8): the id spells the bank key, or a header line
+        // within the first three lines names the bank. Accepted with the unverified flag and lower confidence.
+        pack.genericBySenderName(senderKey)?.let { return Ctx(it.key, pack.bankByKey(it.key), true) }
+        lines.take(HEADER_LINES).firstNotNullOfOrNull { pack.genericByHeader(it) }?.let {
+            return Ctx(it.key, pack.bankByKey(it.key), true)
+        }
         return null
     }
 
@@ -463,6 +469,7 @@ class IrFinanceExtractor(
         private const val GENERIC_RULE = "fin:generic"
         private const val MERCHANT_MAX = 40
         private const val SPLIT_WINDOW_MS = 120_000L
+        private const val HEADER_LINES = 3
         private const val AMT = "[0-9]{1,3}(?:[,.،][0-9]{3})+|[0-9]+"
 
         private val LABEL_AMOUNT = Pattern.compile("^([^0-9:\\n]{1,30}) ?: ?([-+]?)($AMT)([-+]?)(?: ?ریال)?$")

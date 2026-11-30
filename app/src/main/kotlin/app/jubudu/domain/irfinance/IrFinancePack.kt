@@ -95,6 +95,12 @@ class IrFinancePack(
     /** A brand bank (no data file) named by the sender id. */
     fun genericBySender(senderKey: String): IrGenericBank? = genericBanks.firstOrNull { senderKey in it.ids }
 
+    /** A brand bank whose key is spelled inside the alphanumeric sender id (`Tejarat-Bank`, `bank.melli`), or null. */
+    fun genericBySenderName(senderKey: String): IrGenericBank? {
+        val squeezed = senderKey.filter { it in 'a'..'z' || it in '0'..'9' }
+        return genericBanks.firstOrNull { it.key.length >= MIN_KEY && it.key in squeezed }
+    }
+
     /** A brand bank whose name is the first line (asterisks around the name are ignored). */
     fun genericByHeader(line: String): IrGenericBank? {
         val name = line.trim().trim('*').trim()
@@ -102,6 +108,8 @@ class IrFinancePack(
     }
 
     companion object {
+        private const val MIN_KEY = 4
+
         fun from(asset: IranPackAsset): IrFinancePack = IrFinancePack(asset.finance, asset.brands)
     }
 }

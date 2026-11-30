@@ -69,6 +69,7 @@ object MerchantJoin {
         candidates: List<JoinAuthorisation>,
         usedIds: Set<Long>,
         settings: JoinSettings,
+        competing: List<JoinDebit> = emptyList(),
     ): MerchantJoinResult? {
         val fits =
             candidates.filter {
@@ -78,7 +79,15 @@ object MerchantJoin {
         if (fits.isEmpty()) return null
         val exact = fits.filter { it.amountRial == debit.amountRial }
         val pool = exact.ifEmpty { fits }
-        val best = pool.maxWith(compareBy<JoinAuthorisation> { it.occurredAt }.thenBy { it.id })
+        // Another unjoined debit competes for the same records (spec 3.2: oldest first, exclusivity): the earliest
+        // unmatched record goes to this debit; a lone debit takes the latest (the user re-requested a code).
+        val contested =
+            competing.any { c ->
+                c.id != debit.id && c.bank == debit.bank &&
+                    pool.any { inWindow(c, it) && amountFits(c, it, settings) && kindFits(c, it, settings) }
+            }
+        val order = compareBy<JoinAuthorisation> { it.occurredAt }.thenBy { it.id }
+        val best = if (contested) pool.minWith(order) else pool.maxWith(order)
         val names = pool.map { identity(it) }.distinct()
         return MerchantJoinResult(
             authorisationId = best.id,
@@ -101,7 +110,7 @@ object MerchantJoin {
         settings: JoinSettings,
     ): Pair<Long, MerchantJoinResult>? {
         for (debit in debits.sortedBy { it.occurredAt }) {
-            val result = join(debit, candidatesFor(debit), usedIds, settings)
+            val result = join(debit, candidatesFor(debit), usedIds, settings, debits)
             if (result != null && result.authorisationId == auth.id) return debit.id to result
         }
         return null

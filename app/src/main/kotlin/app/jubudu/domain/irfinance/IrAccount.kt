@@ -37,8 +37,10 @@ data class IrAccount(
             if ('*' in text) {
                 val left = text.substringBefore('*').filter { it in '0'..'9' }
                 val right = text.substringAfterLast('*').filter { it in '0'..'9' }
-                if (left.isEmpty() || right.isEmpty()) return null
-                return IrAccount(bank, "$left*$right")
+                // A bank that prints only the tail (`****12345`) or only the head: the key is the printed digits (spec 2.4).
+                val printed = left + right
+                if (printed.isEmpty()) return null
+                return IrAccount(bank, if (left.isEmpty() || right.isEmpty()) printed else "$left*$right")
             }
             val digits = text.filter { it in '0'..'9' }
             val iban = text.startsWith("IR", ignoreCase = true)

@@ -31,7 +31,8 @@ class IrAccountTest {
         assertThat(IrAccount.of("shahr", "000000******0000")!!.key).isEqualTo("shahr:000000*0000")
         assertThat(IrAccount.of("shahr", "0000000*****0000")!!.isMasked).isTrue()
         assertThat(IrAccount.of("shahr", "000000*0000")!!.tail).isEqualTo("0000")
-        assertThat(IrAccount.of("shahr", "******0000")).isNull()
+        assertThat(IrAccount.of("shahr", "******0000")!!.key).isEqualTo("shahr:0000")
+        assertThat(IrAccount.of("shahr", "******")).isNull()
     }
 
     @Test

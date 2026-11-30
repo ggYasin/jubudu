@@ -24,6 +24,13 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
+/** The message an Iranian finance result was read from, for the database-assisted recoveries of [IrFinancePersistence]. */
+internal class IrSource(
+    val messageId: Long,
+    val sender: String,
+    val body: String,
+)
+
 /**
  * Writes the Iranian finance rows (finance-port-spec 4.3 step 4): account upsert, transaction insert, the merchant join
  * with its late fix-up, own-transfer pairing and the user's overrides. Runs inside the caller's database transaction.
@@ -41,18 +48,58 @@ internal class IrFinancePersistence(
     suspend fun persist(
         messageId: Long,
         receivedAt: Long,
-        finance: IrFinanceResult,
+        finance0: IrFinanceResult,
         extractor: IrFinanceExtractor,
         previous: TransactionEntity?,
         preservedNote: String?,
         touched: MutableSet<Long>?,
+        source: IrSource? = null,
     ) {
+        val finance =
+            if (source != null && finance0 is IrFinanceResult.NotFinance) {
+                recover(finance0, receivedAt, extractor, source)
+            } else {
+                finance0
+            }
         when (finance) {
             is IrFinanceResult.Ledger -> ledger(messageId, receivedAt, finance, extractor, previous, preservedNote, touched)
             is IrFinanceResult.BalanceOnly -> balanceOnly(finance, extractor, touched)
             is IrFinanceResult.Authorisation -> lateFixUp(messageId, finance, extractor)
             is IrFinanceResult.NotFinance -> Unit
         }
+    }
+
+    /**
+     * A message the plain extraction dropped may still be readable with database help: a generic row without a
+     * direction word (spec 2.6 step 7: the account's last known balance), or the second half of a split message
+     * (spec 2.7: the previous row of the same sender within 120 s).
+     */
+    private suspend fun recover(
+        dropped: IrFinanceResult.NotFinance,
+        receivedAt: Long,
+        extractor: IrFinanceExtractor,
+        source: IrSource,
+    ): IrFinanceResult {
+        var result: IrFinanceResult = dropped
+        val bank = dropped.bank
+        if (bank != null && dropped.reason == "direction") {
+            val balances =
+                accountDao
+                    .findByBank(extractor.pack.displayName(bank))
+                    .associate { it.accountNumber to it.lastKnownBalance?.toLong() }
+            result = extractor.extract(source.sender, source.body, receivedAt) { balances[it.part] }
+        }
+        if (result is IrFinanceResult.NotFinance && (source.body.startsWith("\n") || source.body.startsWith("\r"))) {
+            val first =
+                messageDao
+                    .incomingBetween(receivedAt - SPLIT_WINDOW_MS, receivedAt)
+                    .lastOrNull { it.id != source.messageId && it.sender == source.sender }
+            if (first != null && extractor.extract(first.sender, first.body, first.timestamp) is IrFinanceResult.NotFinance) {
+                val joined = extractor.extractSplit(source.sender, first.body, first.timestamp, source.body, receivedAt)
+                if (joined is IrFinanceResult.Ledger) result = joined
+            }
+        }
+        return if (result is IrFinanceResult.Ledger || result is IrFinanceResult.BalanceOnly) result else dropped
     }
 
     private suspend fun upsertAccount(
@@ -199,7 +246,14 @@ internal class IrFinancePersistence(
         val candidates = authorisationsAround(receivedAt, extractor)
         if (candidates.isEmpty()) return null
         val used = transactionDao.usedMerchantSources(candidates.map { it.id }).toSet()
-        return MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank))
+        val unjoined =
+            transactionDao.unjoinedDebits(
+                row.bankName,
+                debit.occurredAt - MerchantJoin.WINDOW_AFTER_MS,
+                debit.occurredAt + MerchantJoin.WINDOW_BEFORE_MS,
+            )
+        val competing = unjoined.mapNotNull { joinDebit(it, extractor) }
+        return MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank), competing)
     }
 
     private suspend fun lateFixUp(
@@ -218,7 +272,7 @@ internal class IrFinancePersistence(
             val receivedAt = messageDao.getById(byId.getValue(debit.id).rawSmsId)?.timestamp ?: debit.occurredAt
             val candidates = (authorisationsAround(receivedAt, extractor) + auth).distinctBy { it.id }
             val used = transactionDao.usedMerchantSources(candidates.map { it.id }).toSet()
-            val result = MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank))
+            val result = MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank), debits)
             if (result != null && result.authorisationId == messageId) {
                 val updated = applyJoin(byId.getValue(debit.id), result, extractor)
                 applyOverrides(updated.id)
@@ -300,6 +354,7 @@ internal class IrFinancePersistence(
         const val CURRENCY = "IRR"
         const val OWN_TRANSFER_KIND = "own-transfer"
         private const val DUPLICATE_MS = 120_000L
+        private const val SPLIT_WINDOW_MS = 120_000L
         private const val CANDIDATES_BEFORE_MS = 20L * 60 * 1000
         private const val CANDIDATES_AFTER_MS = 5L * 60 * 1000
 

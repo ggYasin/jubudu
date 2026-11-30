@@ -172,4 +172,10 @@ class IrFinanceExtractorTest {
         assertThat(extractor.extractSplit(f.sender, first, t0, second, t0 + 200_000)).isNull()
         assertThat(extractor.extractSplit(f.sender, first, t0, f.body.substring(cut), t0 + 5_000)).isNull()
     }
+
+    @Test
+    fun `a Shahr security ticket with an amount is not an authorisation`() {
+        val f = all.first { it.id == "bank-shahr-otp-04" }
+        assertThat(run(f)).isNotInstanceOf(IrFinanceResult.Authorisation::class.java)
+    }
 }
