@@ -25,7 +25,9 @@ class PackPatternsAndroidTest {
     private fun allRegexes(): List<String> =
         asset.families.flatMap { f -> f.phrases.map { it.regex } } +
             asset.brands.flatMap { b -> b.names.map { it.regex } } +
-            asset.relationship.notEvidence.map { it.regex }
+            asset.relationship.notEvidence.map { it.regex } +
+            asset.finance.banks.flatMap { b -> b.templates.map { it.regex } } +
+            asset.finance.merchants.map { it.regex }
 
     @Test
     fun everyPatternCompilesAndRunsOnAndroid() {

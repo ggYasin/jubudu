@@ -12,6 +12,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -292,6 +293,11 @@ interface SettingsRepository {
     val financeCurrency: Flow<String?>
 
     suspend fun setFinanceCurrency(value: String?)
+
+    /** Unit Iranian Rial amounts are shown in (stored amounts are always Rial). Default Toman. */
+    val financeDisplayUnit: Flow<IranUnit>
+
+    suspend fun setFinanceDisplayUnit(value: IranUnit)
 
     // endregion
 

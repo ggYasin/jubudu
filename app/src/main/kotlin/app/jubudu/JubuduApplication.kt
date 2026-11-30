@@ -57,6 +57,9 @@ class JubuduApplication :
     @Inject
     lateinit var conversationShortcutPublisher: ConversationShortcutPublisher
 
+    @Inject
+    lateinit var iranMoneyDisplayBinder: app.jubudu.data.prefs.IranMoneyDisplayBinder
+
     override fun onCreate() {
         super.onCreate()
         installDiagnostics()
@@ -73,6 +76,8 @@ class JubuduApplication :
         autoResortScheduler.onAppStart()
         // Loads and compiles the Iranian rule pack on a background dispatcher: start-up and the first message never wait for it.
         iranPackLoader.warmInBackground()
+        // Toman or Rial for Iranian amounts, from the settings (a no-op for every other currency).
+        iranMoneyDisplayBinder.start()
         // Rebuilds the relationship evidence (an earlier code, bank or service message from a sender, or a reply) from the
         // stored messages, chunked and read-only, so Promotions versus Spam is right from the first live message.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {

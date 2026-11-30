@@ -7,6 +7,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import app.jubudu.R
+import app.jubudu.domain.model.CurrencyCatalog
+import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.domain.model.StartDestination
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -42,7 +44,7 @@ class ReminderNotifier
                 ).joinToString(" ")
             val text =
                 if (totalDue != null) {
-                    context.getString(R.string.bill_due_text_amount, source, totalDue)
+                    context.getString(R.string.bill_due_text_amount, source, MoneyFormat.format(totalDue, CurrencyCatalog.INR_CODE))
                 } else {
                     context.getString(R.string.bill_due_text, source)
                 }

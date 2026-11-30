@@ -24,6 +24,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -178,6 +179,7 @@ class SettingsBackupManagerTest {
         repo.setDefaultInboxFilter(null)
         repo.setDefaultFinanceFilter(FinanceTab.CREDIT_CARDS)
         repo.setFinanceCurrency("CLP")
+        repo.setFinanceDisplayUnit(IranUnit.RIAL)
         repo.setTransactionNotifications(false)
         repo.setConversationShortcuts(false)
         repo.setLogoBackground(LogoBackground.WHITE)
@@ -223,6 +225,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.showRichAvatars.first()).isFalse()
         assertThat(repo.conversationShortcuts.first()).isFalse()
         assertThat(repo.financeCurrency.first()).isEqualTo("CLP")
+        assertThat(repo.financeDisplayUnit.first()).isEqualTo(IranUnit.RIAL)
         assertThat(repo.notificationActions.first())
             .isEqualTo(setOf(NotificationAction.SHARE, NotificationAction.COPY_OTP))
         assertThat(repo.swipeActionsEnabled.first()).isFalse()

@@ -827,9 +827,497 @@ def build():
         "settings": settings,
         "relationship": relationship,
     }
+    finance = build_finance(rep)
+    if finance is not None:
+        doc["finance"] = finance
     if renamed:
         doc["renamed"] = renamed
     return rep, json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+
+
+# ---------------------------------------------------------------- finance stage (finance-port-spec 5.1 to 5.5)
+
+FIN_DIR = ROOT / "rules/iran/finance"
+FIN_FIXTURES = ROOT / "testdata/persian/finance"
+FIN_CLASSES = {"txn", "balance", "otp-purchase", "otp-transfer", "otp-ticket", "otp-other", "login", "card-notice",
+               "hold", "fee-notice", "marketing"}
+FIN_KINDS = {"purchase", "bill", "card-transfer", "instant-transfer", "account-transfer", "paya", "satna", "fee", "cash",
+             "cash-deposit", "batch-deposit", "reversal", "dividend", "cheque", "card", "modern-banking", "branch",
+             "receive", "topup", "own-transfer", "other"}
+FIN_CATEGORIES = {"FOOD", "SHOPPING", "TRANSPORTATION", "TRAVEL_HOTEL", "ENTERTAINMENT", "EDUCATION", "HOSPITAL",
+                  "UTILITY_BILL", "INVESTMENT", "TRANSFER", "RECHARGE", "OTHER"}
+FIN_ROLES = ["guard", "debit", "credit", "balance", "balance-not", "account"]
+FIN_CHOICE_NAMES = {"dir", "kind", "event", "flag"}
+FIN_TEMPLATE_KEYS = {"id", "class", "dir", "kind", "requires"}
+FIN_AMT = "[0-9]{1,3}(?:[,.،][0-9]{3})+|[0-9]+"
+FIN_PLACEHOLDERS = {
+    "amount": "(%s)" % FIN_AMT,
+    "amount:signed": "([-+](?:%s)|(?:%s)[-+])" % (FIN_AMT, FIN_AMT),
+    "balance": "(-?(?:%s)-?)" % FIN_AMT,
+    "account": "([iI][rR][0-9]{24}|[0-9]{2,4}(?:\\.[0-9]{1,10}){1,4}|[0-9]{4,26})",
+    "card": "([0-9]{3,7}[*]{1,12}[0-9]{4,7})",
+    "otp": "([0-9]{4,8})",
+    "date": "([0-9]{1,4}[/.-][0-9]{1,2}[/.-][0-9]{1,4})",
+    "date:md": "([0-9]{1,2}/[0-9]{1,2})",
+    "date:mmdd": "([0-9]{4})",
+    "time": "([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)",
+    "op": "([^\\n]+)",
+    "merchant": "([^\\n]+)",
+    "any": "[^\\n]*?",
+    "rest": "[^\\n]*(?:\\n[^\\n]*)*",
+}
+FIN_UNCAPTURED = {"any", "rest"}
+FIN_BAD_LITERAL = set("()[]\\|")
+FIN_CHOICE_HEAD = re.compile(r"^([a-z]+):([a-z-]+)=")
+FIN_SPACED_PUNCT = ":،"
+
+
+def finance_text(s):
+    """Spec 2.0: rule text, then collapse spaces and tabs, trim lines, drop trailing empty lines."""
+    text = rule_text(s)
+    lines = [re.sub(r"[ \t]+", " ", ln).strip(" ") for ln in text.split("\n")]
+    while lines and lines[-1] == "":
+        lines.pop()
+    return "\n".join(lines)
+
+
+def fin_literal_simple(text):
+    return "".join("[ ]+" if c == " " else _escape(c) for c in text)
+
+
+def fin_scan_line(line, where, rep):
+    """Split a template line into ('c', char) and ('p', content) items; None on a syntax error."""
+    items = []
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if c == "{":
+            j = line.find("}", i + 1)
+            if j < 0 or "{" in line[i + 1:j]:
+                rep.error(where, "unclosed or nested brace in %r" % line)
+                return None
+            items.append(("p", line[i + 1:j]))
+            i = j + 1
+            continue
+        if c == "}" or c in FIN_BAD_LITERAL:
+            rep.error(where, "character %r is not allowed outside braces" % c)
+            return None
+        items.append(("c", c))
+        i += 1
+    return items
+
+
+def fin_compile_item(content, where, rep, groups, choices):
+    """Regex of one {placeholder}; appends capture group names to groups. None on error."""
+    if content in FIN_PLACEHOLDERS:
+        if content not in FIN_UNCAPTURED:
+            groups.append(content)
+        return FIN_PLACEHOLDERS[content]
+    head = FIN_CHOICE_HEAD.match(content)
+    if head:
+        name = head.group(1)
+        if name not in FIN_CHOICE_NAMES:
+            rep.error(where, "unknown choice name %r (allowed: %s)" % (name, sorted(FIN_CHOICE_NAMES)))
+            return None
+        alts = []
+        for part in content[len(name) + 1:].split("|"):
+            key, sep, lit = part.partition("=")
+            if not sep or not lit or not re.fullmatch(r"[a-z][a-z-]*", key):
+                rep.error(where, "bad choice alternative %r" % part)
+                return None
+            if name == "dir" and key not in ("debit", "credit"):
+                rep.error(where, "dir choice keys are debit and credit, not %r" % key)
+            if name == "kind" and key not in FIN_KINDS:
+                rep.error(where, "unknown kind %r" % key)
+            alts.append((lit, key))
+        if len({lit for lit, _ in alts}) != len(alts):
+            rep.error(where, "duplicate alternative text in choice %r" % name)
+        if name in choices:
+            rep.error(where, "choice %r used twice in one template" % name)
+        choices[name] = [[lit, key] for lit, key in alts]
+        groups.append(name)
+        return "(%s)" % "|".join(fin_literal_simple(lit) for lit, _ in alts)
+    if "|" in content:
+        return "(?:%s)" % "|".join(fin_literal_simple(a) for a in content.split("|"))
+    rep.error(where, "unknown placeholder {%s}" % content)
+    return None
+
+
+def fin_compile_line(line, where, rep, groups, choices):
+    """Regex of one template line (without line breaks)."""
+    items = fin_scan_line(line, where, rep)
+    if items is None:
+        return None
+    out = []
+    for idx, (kind, val) in enumerate(items):
+        prev = items[idx - 1] if idx else None
+        nxt = items[idx + 1] if idx + 1 < len(items) else None
+        if kind == "p":
+            rx = fin_compile_item(val, where, rep, groups, choices)
+            if rx is None:
+                return None
+            out.append(rx)
+            continue
+        c = val
+        prev_punct = prev is not None and prev[0] == "c" and prev[1] in FIN_SPACED_PUNCT
+        next_punct = nxt is not None and nxt[0] == "c" and nxt[1] in FIN_SPACED_PUNCT
+        if c == " ":
+            optional = prev is None or nxt is None or prev[0] == "p" or nxt[0] == "p" or prev_punct or next_punct
+            out.append("[ ]?" if optional else "[ ]+")
+        elif c in FIN_SPACED_PUNCT:
+            if prev is not None and not (prev[0] == "c" and prev[1] == " "):
+                out.append("[ ]?")
+            out.append(_escape(c))
+            if nxt is not None and not (nxt[0] == "c" and nxt[1] == " "):
+                out.append("[ ]?")
+        else:
+            out.append(_escape(c))
+    return "".join(out)
+
+
+def fin_compile_template(lines, where, rep):
+    """Anchored regex over the whole finance text; returns (regex, groups, choices) or None."""
+    groups, choices = [], {}
+    parts = []
+    for n, raw in enumerate(lines):
+        opt = raw.startswith("{opt}")
+        line = raw[5:] if opt else raw
+        if line == "{lines}":
+            frag = "(?:[^\\n]*\\n)*?" if n == 0 else "(?:\\n[^\\n]*)*?"
+            parts.append(frag)
+            continue
+        frag = fin_compile_line(line, where, rep, groups, choices)
+        if frag is None:
+            return None
+        if opt:
+            parts.append("(?:%s\\n)?" % frag if n == 0 else "(?:\\n%s)?" % frag)
+        else:
+            parts.append(frag if n == 0 else "\\n" + frag)
+    return "^" + "".join(parts) + "$", groups, choices
+
+
+def fin_read(path, rep):
+    """Read a finance file: (header pairs, [(line number, text)]) or None."""
+    where = path.relative_to(ROOT).as_posix()
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw:
+        rep.error(where, "BOM or CR in file (LF line endings only)")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as e:
+        rep.error(where, "not UTF-8: %s" % e)
+        return None
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if not lines or not lines[0].startswith("#!"):
+        rep.error(where + ":1", "line 1 must be the #! header")
+        return None
+    pairs = parse_keys(lines[0][2:], where + ":1", rep)
+    if not pairs or pairs[0][0] != "kind":
+        rep.error(where + ":1", "header must start with kind=")
+        return None
+    return where, pairs, [(n, ln) for n, ln in enumerate(lines[1:], start=2)]
+
+
+def fin_split_blocks(body):
+    """Group lines after the header into blocks: (line number, directive text or None, [(n, line)])."""
+    blocks = []
+    for n, ln in body:
+        if ln.startswith("#!"):
+            blocks.append((n, ln[2:].strip(), []))
+        elif ln.startswith("#") or (ln.strip() == "" and not blocks):
+            continue
+        elif blocks:
+            blocks[-1][2].append((n, ln))
+        else:
+            blocks.append((n, None, [(n, ln)]))
+    return blocks
+
+
+def fin_header_check(where, pairs, allowed, rep):
+    keys = [k for k, _ in pairs]
+    for k in keys:
+        if k not in allowed:
+            rep.error(where + ":1", "unknown header key %s" % k)
+    if len(set(keys)) != len(keys):
+        rep.error(where + ":1", "duplicate header key")
+    h = dict(pairs)
+    if not re.fullmatch(r"[0-9]+", h.get("version", "")):
+        rep.error(where + ":1", "version must be an integer")
+    if not h.get("purpose"):
+        rep.error(where + ":1", "purpose is required")
+    return h
+
+
+def fin_read_bank(path, rep):
+    got = fin_read(path, rep)
+    if got is None:
+        return None
+    where, pairs, body = got
+    h = fin_header_check(where, pairs, {"kind", "bank", "version", "purpose"}, rep)
+    key = h.get("bank", "")
+    if h.get("kind") != "finance-bank" or not re.fullmatch(r"[a-z]+", key) or path.stem != key:
+        rep.error(where + ":1", "kind=finance-bank and bank=<file name> are required")
+        return None
+    bank = {"key": key, "name": "", "unit": "rial", "feecap": 0, "ids": [], "header": "", "ops": [], "join": {},
+            "templates": []}
+    seen_bank = False
+    ids_seen = set()
+    for n, directive, lines in fin_split_blocks(body):
+        w = "%s:%d" % (where, n)
+        if directive is None:
+            rep.error(w, "text before the first #! line")
+            continue
+        word, _, rest = directive.partition(" ")
+        if word == "bank":
+            seen_bank = True
+            kv = dict(parse_keys(rest, w, rep))
+            for k in kv:
+                if k not in ("name", "unit", "feecap", "ids", "header"):
+                    rep.error(w, "unknown bank key %s" % k)
+            bank["name"] = kv.get("name", "")
+            if not bank["name"]:
+                rep.error(w, "bank name is required")
+            bank["unit"] = kv.get("unit", "rial")
+            if bank["unit"] not in ("rial", "toman"):
+                rep.error(w, "unit must be rial or toman")
+            fc = kv.get("feecap", "0").replace(",", "")
+            if not fc.isdigit():
+                rep.error(w, "feecap must be a number")
+            else:
+                bank["feecap"] = int(fc)
+            bank["header"] = kv.get("header", "")
+            if len(bank["header"]) > 40:
+                rep.error(w, "header longer than 40 characters")
+            for i in kv.get("ids", "").split(","):
+                if i != i.strip() or i != i.lower() or not i:
+                    rep.error(w, "sender id %r must be lower case, without spaces at the ends, not empty" % i)
+                if i in ids_seen:
+                    rep.error(w, "duplicate sender id %r" % i)
+                ids_seen.add(i)
+                bank["ids"].append(i)
+        elif word == "ops":
+            for ln_no, ln in lines:
+                text, sep, kind = ln.partition(" = ")
+                if not sep or not text.strip():
+                    rep.error("%s:%d" % (where, ln_no), "operation line must be '<text> = <kind>'")
+                    continue
+                if kind not in FIN_KINDS:
+                    rep.error("%s:%d" % (where, ln_no), "unknown kind %r" % kind)
+                if text == "*" and key != "pasargad":
+                    rep.error("%s:%d" % (where, ln_no), "the catch-all '* = branch' is allowed only in pasargad.txt")
+                if text != finance_text(text).replace("\n", " "):
+                    rep.error("%s:%d" % (where, ln_no), "operation text is not in finance text form")
+                bank["ops"].append([text, kind])
+        elif word == "join":
+            for k, v in parse_keys(rest, w, rep):
+                if k not in ("purchase", "transfer"):
+                    rep.error(w, "unknown join key %s" % k)
+                kinds = [x for x in v.split(",") if x]
+                for x in kinds:
+                    if x not in FIN_KINDS:
+                        rep.error(w, "unknown kind %r in join" % x)
+                bank["join"][k] = kinds
+        elif word == "template":
+            kv = parse_keys(rest, w, rep)
+            for k, _ in kv:
+                if k not in FIN_TEMPLATE_KEYS:
+                    rep.error(w, "unknown template key %s" % k)
+            t = dict(kv)
+            tid = t.get("id", "")
+            if not re.fullmatch(r"[a-z0-9_]+", tid):
+                rep.error(w, "template id must match [a-z0-9_]+")
+            if any(x["id"] == tid for x in bank["templates"]):
+                rep.error(w, "duplicate template id %r" % tid)
+            cls = t.get("class", "")
+            if cls not in FIN_CLASSES:
+                rep.error(w, "unknown class %r" % cls)
+            if t.get("dir", "") not in ("", "debit", "credit"):
+                rep.error(w, "dir must be debit or credit")
+            if t.get("kind", "") not in FIN_KINDS | {""}:
+                rep.error(w, "unknown kind %r" % t.get("kind"))
+            if t.get("requires", "") not in ("", "sender"):
+                rep.error(w, "requires must be sender")
+            tlines = [ln for _, ln in lines]
+            if not tlines:
+                rep.error(w, "template without a line")
+                continue
+            for ln_no, ln in lines:
+                if ln != ln.strip() or "  " in ln:
+                    rep.error("%s:%d" % (where, ln_no), "template line has extra spaces")
+            compiled = fin_compile_template(tlines, w, rep)
+            if compiled is None:
+                continue
+            regex, groups, choices = compiled
+            check_regex_policy(w, regex, rep)
+            try:
+                if re.compile(regex).groups != len(groups):
+                    rep.error(w, "capture group count differs from the placeholder list")
+            except re.error:
+                pass
+            if cls == "txn" and "amount" not in groups and "amount:signed" not in groups:
+                rep.error(w, "a txn template needs {amount}")
+            if cls == "txn" and not t.get("dir") and "dir" not in choices and "amount:signed" not in groups:
+                rep.error(w, "a txn template needs a direction ({dir:...}, dir= or a signed amount)")
+            bank["templates"].append({"id": tid, "class": cls, "dir": t.get("dir", ""), "kind": t.get("kind", ""),
+                                      "requires": t.get("requires", ""), "regex": regex, "groups": groups,
+                                      "choices": choices})
+        else:
+            rep.error(w, "unknown directive #! %s" % word)
+    if not seen_bank:
+        rep.error(where, "missing #! bank line")
+    if not bank["templates"]:
+        rep.error(where, "no template")
+    return bank
+
+
+def fin_read_generic(path, rep):
+    got = fin_read(path, rep)
+    if got is None:
+        return None
+    where, pairs, body = got
+    fin_header_check(where, pairs, {"kind", "version", "purpose"}, rep)
+    out = {"guard": [], "debit": [], "credit": [], "balance": [], "balanceNot": [], "account": []}
+    role = None
+    for n, directive, lines in fin_split_blocks(body):
+        w = "%s:%d" % (where, n)
+        if directive is None or not directive.startswith("section"):
+            rep.error(w, "expected '#! section role=<role>'")
+            continue
+        kv = dict(parse_keys(directive[len("section"):], w, rep))
+        role = kv.get("role")
+        if role not in FIN_ROLES:
+            rep.error(w, "role must be one of %s" % FIN_ROLES)
+            continue
+        target = out["balanceNot" if role == "balance-not" else role]
+        for ln_no, ln in lines:
+            if ln != finance_text(ln) or any(ch in FIN_BAD_LITERAL for ch in ln):
+                rep.error("%s:%d" % (where, ln_no), "cue %r is not in finance text form" % ln)
+            elif ln in target:
+                rep.error("%s:%d" % (where, ln_no), "duplicate cue %r" % ln)
+            else:
+                target.append(ln)
+    for role_key, cues in out.items():
+        if not cues:
+            rep.error(where, "role %s has no cue" % role_key)
+    return out
+
+
+def fin_read_merchants(path, rep):
+    got = fin_read(path, rep)
+    if got is None:
+        return []
+    where, pairs, body = got
+    fin_header_check(where, pairs, {"kind", "version", "purpose"}, rep)
+    out = []
+    seen = set()
+    for n, directive, lines in fin_split_blocks(body):
+        w = "%s:%d" % (where, n)
+        if directive is None or not directive.startswith("section"):
+            rep.error(w, "expected '#! section category=<CATEGORY>'")
+            continue
+        cat = dict(parse_keys(directive[len("section"):], w, rep)).get("category")
+        if cat not in FIN_CATEGORIES:
+            rep.error(w, "unknown category %r" % cat)
+            continue
+        for ln_no, ln in lines:
+            lw = "%s:%d" % (where, ln_no)
+            if ln in seen:
+                rep.error(lw, "duplicate phrase %r" % ln)
+                continue
+            seen.add(ln)
+            if check_phrase_text(lw, ln, rep):
+                regex, _ = compile_phrase(ln)
+                check_regex_policy(lw, regex, rep)
+                out.append({"text": ln, "regex": regex, "category": cat})
+    return out
+
+
+def fin_check_fixtures(banks, rep):
+    """Every template is matched by a fixture; a fixture matches only templates of its own kind of class."""
+    for bank in banks:
+        path = FIN_FIXTURES / (bank["key"] + ".jsonl")
+        where = path.relative_to(ROOT).as_posix()
+        if not path.exists():
+            rep.error(where, "missing fixture file for bank %s" % bank["key"])
+            continue
+        compiled = [(t, re.compile(t["regex"])) for t in bank["templates"]]
+        hit = set()
+        ids = set()
+        for n, ln in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
+            if not ln.strip():
+                continue
+            w = "%s:%d" % (where, n)
+            try:
+                row = json.loads(ln)
+            except ValueError as e:
+                rep.error(w, "not JSON: %s" % e)
+                continue
+            if row.get("id") in ids:
+                rep.error(w, "duplicate fixture id %r" % row.get("id"))
+            ids.add(row.get("id"))
+            sender = row.get("sender", "").strip().lower()
+            text = finance_text(row.get("body", ""))
+            matching = [t for t, rx in compiled if (t["requires"] != "sender" or sender in bank["ids"]) and rx.match(text)]
+            want = row.get("expect", {}).get("ruleId")
+            if want is None:
+                if matching:
+                    rep.error(w, "fixture %s expects no template but %s matches" % (row.get("id"), matching[0]["id"]))
+                continue
+            expected = want.split(":")[-1]
+            if want != "fin:%s:%s" % (bank["key"], expected):
+                rep.error(w, "ruleId %r is not fin:%s:<template id>" % (want, bank["key"]))
+                continue
+            exp_t = next((t for t in bank["templates"] if t["id"] == expected), None)
+            if exp_t is None:
+                rep.error(w, "ruleId names unknown template %r" % expected)
+                continue
+            if not matching or matching[0]["id"] != expected:
+                rep.error(w, "fixture %s: first matching template is %s, expected %s"
+                          % (row.get("id"), matching[0]["id"] if matching else "none", expected))
+                continue
+            hit.add(expected)
+            for t in matching:
+                if (t["class"] == "txn") != (exp_t["class"] == "txn"):
+                    rep.error(w, "fixture %s (class %s) also matches template %s of class %s"
+                              % (row.get("id"), exp_t["class"], t["id"], t["class"]))
+        for t in bank["templates"]:
+            if t["id"] not in hit:
+                rep.error(where, "no fixture for template %s" % t["id"])
+
+
+def build_finance(rep):
+    banks = []
+    generic = {}
+    merchants = []
+    if not FIN_DIR.is_dir():
+        return None
+    for path in sorted(FIN_DIR.iterdir()):
+        if path.name in ("generic.txt", "merchants.txt") or path.name == "README.md":
+            continue
+        if path.suffix != ".txt":
+            rep.error(path.relative_to(ROOT).as_posix(), "unexpected file in rules/iran/finance")
+            continue
+        bank = fin_read_bank(path, rep)
+        if bank is not None:
+            banks.append(bank)
+    if (FIN_DIR / "generic.txt").exists():
+        generic = fin_read_generic(FIN_DIR / "generic.txt", rep) or {}
+    else:
+        rep.error("rules/iran/finance", "generic.txt is missing")
+    if (FIN_DIR / "merchants.txt").exists():
+        merchants = fin_read_merchants(FIN_DIR / "merchants.txt", rep)
+    else:
+        rep.error("rules/iran/finance", "merchants.txt is missing")
+    seen = {}
+    for bank in banks:
+        for i in bank["ids"]:
+            if i in seen and seen[i] != bank["key"]:
+                rep.error("rules/iran/finance", "sender id %r is in both %s and %s" % (i, seen[i], bank["key"]))
+            seen[i] = bank["key"]
+    fin_check_fixtures(banks, rep)
+    return {"banks": banks, "generic": generic, "merchants": merchants}
 
 
 def main():

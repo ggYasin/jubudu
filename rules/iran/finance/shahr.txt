@@ -1,0 +1,89 @@
+#! kind=finance-bank bank=shahr version=1 purpose="Bank Shahr: account notices, dynamic passwords, security notices"
+# Jubudu Persian (Iran) finance data: Bank Shahr. Template wording only (public bank wording); no real values.
+# Written in finance text form: Persian yeh and keheh, ASCII digits, direction marks removed, lines trimmed.
+# Syntax: rules/iran/README.md, section "Finance files". Templates are tried in file order; the first full match wins.
+#! bank name="بانک شهر" unit=rial feecap=100,000 ids="98200035,9820003501,9820003502,+9820003502,bank shahr" header="*بانک شهر*"
+#! ops
+خرید با کارت = purchase
+انتقال وجه کارتی = card-transfer
+پرداخت قبض* = bill
+سرویس پرداخت لحظه ای (پل) = instant-transfer
+انتقال وجه با سپرده = account-transfer
+انتقال وجه پایا = paya
+کارمزد = fee
+نقدی = cash
+واریز گروهی = batch-deposit
+برگشت عملیات = reversal
+واریز نقدی = cash-deposit
+دریافت = receive
+#! join purchase=purchase,bill,other,branch,card,modern-banking,instant-transfer transfer=card-transfer,instant-transfer,paya,card,modern-banking
+#! template id=txn class=txn
+*بانک شهر*
+{op}
+{dir:debit=برداشت از|credit=واریز به}: {account}
+مبلغ: {amount} ریال
+موجودی: {balance} ریال
+{date} {time}
+#! template id=otp_purchase class=otp-purchase
+*بانک شهر*
+{kind:purchase=خرید|bill=پرداخت}
+{merchant}
+مبلغ: {amount} ریال
+رمز: {otp}
+زمان اعتبار رمز: {any}
+تاریخ: {date} {time}
+#! template id=otp_card_transfer class=otp-transfer
+*بانک شهر*
+{kind:card-transfer=انتقال به|topup=شارژ} {card}
+مبلغ: {amount} ریال
+رمز: {otp}
+زمان اعتبار رمز: {any}
+تاریخ: {date} {time}
+#! template id=ticket_transfer class=otp-ticket
+*بانک شهر*
+بلیت امنیتی انتقال وجه {kind:instant-transfer=آنی|paya=عادی|satna=ساتنا}
+از {account}
+به {any}
+مبلغ {amount} ریال
+بلیت: {otp}
+اعتبار تا {time}
+#! template id=ticket_login class=otp-ticket
+*بانک شهر*
+{opt}**هشدار{any}
+بلیت امنیتی ورود
+از اینترنت بانک
+بلیت: {otp}
+اعتبار تا {time}
+#! template id=otp_other class=otp-other
+*بانک شهر*
+{opt}**هشدار{any}
+کاربر گرامی،{any}
+رمز: {otp}
+زمان اعتبار: {any}
+{opt}{any}
+#! template id=login_notice class=login
+*بانک شهر*
+{ورود به|تغییر رمز}{any}
+تاریخ: {date}
+ساعت: {time}
+#! template id=login_failed class=login
+*بانک شهر*
+ورود ناموفق به{any}
+{date} {time}
+#! template id=card_pin_change class=card-notice
+*بانک شهر*
+تغییر رمز {اول|دوم} کارت
+{card}
+{date} {time}
+#! template id=hold class=hold
+*بانک شهر*
+{|رفع }مسدودی سپرده {account}
+مبلغ {amount} ریال
+{date} {time}
+#! template id=fee_notice class=fee-notice
+*بانک شهر*
+جهت اطلاع از تراکنش بانکی از طریق پیامک{any}
+{opt}{rest}
+#! template id=marketing class=marketing
+{* بانک شهر *|مشتری گرامی بانک شهر|بانک شهری عزیز}{any}
+{opt}{rest}
