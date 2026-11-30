@@ -168,6 +168,38 @@ interface MessageRepository {
     /** Batched delete; also removes the rows from the system SMS provider. */
     suspend fun deleteMessages(ids: List<Long>)
 
+    /**
+     * Hard-deletes [ids] like [deleteMessages] but NEVER touches the phone's
+     * SMS store, whatever the delete guard says; the provider rows behind
+     * the ids get tombstones so the import cannot bring them back. The
+     * variant every AUTOMATIC path uses (bin purge, old-code clean-up);
+     * only a delete the user performs by hand follows the guard.
+     */
+    suspend fun deleteMessagesKeepingProvider(ids: List<Long>) = deleteMessages(ids)
+
+    /**
+     * Automatic delete of [ids]: stage, then commit to the recycle bin when
+     * [toBin] (else hard delete), never touching the phone's SMS store.
+     * @return the number of messages affected.
+     */
+    suspend fun autoDeleteMessages(
+        ids: List<Long>,
+        toBin: Boolean,
+    ): Int {
+        deleteMessagesKeepingProvider(ids)
+        return ids.size
+    }
+
+    /**
+     * Manual "clear older codes": the OTP-category messages older than
+     * [cutoffMs] go to the bin when [toBin], else a hard delete following
+     * the delete guard (the user acts by hand). @return the number affected.
+     */
+    suspend fun clearOtpOlderThan(
+        cutoffMs: Long,
+        toBin: Boolean,
+    ): Int = deleteOtpOlderThan(cutoffMs)
+
     /** Batched whole-thread delete; also removes rows from the system provider. */
     suspend fun deleteThreads(threadIds: List<Long>)
 
@@ -218,10 +250,14 @@ interface MessageRepository {
     suspend fun deleteForever(ids: List<Long>)
 
     /**
-     * Hard-deletes bin rows older than [cutoffMs] (the 30-day retention
-     * sweep). @return the number of purged messages.
+     * Hard-deletes bin rows older than [cutoffMs] (the retention sweep),
+     * through [deleteMessagesKeepingProvider]: the phone's own copy is never
+     * deleted by an automatic purge. @return the number of purged messages.
      */
     suspend fun purgeExpiredBin(cutoffMs: Long): Int
+
+    /** How many bin entries [purgeExpiredBin] would remove for [cutoffMs] (the confirmation count). */
+    suspend fun countExpiredBin(cutoffMs: Long): Int
 
     // endregion
 

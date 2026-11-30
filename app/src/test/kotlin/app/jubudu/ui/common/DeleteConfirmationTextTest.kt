@@ -1,12 +1,10 @@
 package app.jubudu.ui.common
 
 import app.jubudu.R
-import app.jubudu.data.repository.UndoManager
 import app.jubudu.testing.DefaultStrings
 import app.jubudu.ui.common.DeleteConfirmationText.Target
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
-import java.util.concurrent.TimeUnit
 
 /**
  * The delete dialog must promise exactly what the repository then does:
@@ -48,7 +46,7 @@ class DeleteConfirmationTextTest {
         val text = body(Target.MESSAGES, binEnabled = true, count = 1)
         assertThat(text).startsWith("1 message(s) will move to the recycle bin")
         assertThat(text).contains("restore")
-        assertThat(text).contains("30 days")
+        assertThat(text).contains("retention period")
         assertThat(text).doesNotContain("permanently")
         assertThat(text).doesNotContain("can't be undone")
         assertThat(text).doesNotContain("cannot be undone")
@@ -67,7 +65,7 @@ class DeleteConfirmationTextTest {
         val text = body(Target.CONVERSATIONS, binEnabled = true, count = 7)
         assertThat(text).startsWith("7 conversation(s) will move to the recycle bin")
         assertThat(text).contains("restore")
-        assertThat(text).contains("30 days")
+        assertThat(text).contains("retention period")
         assertThat(text).doesNotContain("permanently")
         assertThat(text).doesNotContain("can't be undone")
         assertThat(text).doesNotContain("cannot be undone")
@@ -106,10 +104,13 @@ class DeleteConfirmationTextTest {
     }
 
     @Test
-    fun `the retention the dialog names is the bin's real retention`() {
-        val days = TimeUnit.MILLISECONDS.toDays(UndoManager.BIN_RETENTION_MS)
+    fun `the bin wording points at the retention setting instead of a fixed number of days`() {
+        // The retention is user-chosen (BinRetention), so a hard-coded "30 days"
+        // would lie as soon as the setting changes.
         for (target in Target.entries) {
-            assertThat(body(target, binEnabled = true, count = 1)).contains("$days days")
+            val text = body(target, binEnabled = true, count = 1)
+            assertThat(text).contains("retention period")
+            assertThat(text).doesNotContain("30 days")
         }
     }
 }

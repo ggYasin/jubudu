@@ -162,6 +162,11 @@ open class FakeMessageRepository : MessageRepository {
 
     override suspend fun purgeExpiredBin(cutoffMs: Long): Int = 0
 
+    /** What [countExpiredBin] reports (the retention-shortening confirmation count). */
+    var expiredBinCount = 0
+
+    override suspend fun countExpiredBin(cutoffMs: Long): Int = expiredBinCount
+
     override suspend fun countOtpOlderThan(cutoffMs: Long): Int = 0
 
     override suspend fun deleteOtpOlderThan(cutoffMs: Long): Int = 0

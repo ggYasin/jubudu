@@ -82,6 +82,13 @@ enum class SendFailureReason {
      */
     DISPATCH_FAILED,
 
+    /**
+     * A delayed send (F20) whose moment passed while the phone was off or the
+     * app was stopped, by more than the grace period: it was NOT sent, so it
+     * cannot go out hours after the user could have cancelled it.
+     */
+    APP_STOPPED,
+
     /** Anything else. */
     UNKNOWN,
 

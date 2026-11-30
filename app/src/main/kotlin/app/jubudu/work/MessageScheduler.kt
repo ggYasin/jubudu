@@ -8,12 +8,17 @@ import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.ThreadIdentity
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.model.Category
+import app.jubudu.mms.SendFailureReason
 import app.jubudu.sms.AccentFold
+import app.jubudu.sms.PendingSend
 import app.jubudu.sms.SmsSender
 import app.jubudu.ui.common.UiPrefs
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,7 +47,8 @@ class MessageScheduler
     ) {
         /**
          * Persists [body] as a scheduled message to [destination] and arms
-         * its alarm. The row's timestamp mirrors [scheduledAtMs] so the
+         * its alarm. [delayedSend] marks it as an F20 delayed send (the
+         * pending bar), not a message planned for a time. The row's timestamp mirrors [scheduledAtMs] so the
          * bubble sits at its future position in the thread.
          *
          * @return the Room row id of the scheduled message.
@@ -52,6 +58,7 @@ class MessageScheduler
             body: String,
             subscriptionId: Int?,
             scheduledAtMs: Long,
+            delayedSend: Boolean = false,
         ): Long =
             withContext(ioDispatcher) {
                 // Same opt-in auto accent-fold as SmsSender.send, applied at
@@ -78,6 +85,10 @@ class MessageScheduler
                             deliveryStatus = DeliveryStatus.SCHEDULED,
                             subscriptionId = subscriptionId,
                             scheduledAt = scheduledAtMs,
+                            // F20: a delayed send is marked when it is created,
+                            // atomically with the insert; the claim at send
+                            // time clears it. Nothing else decides "pending".
+                            matchedRuleId = if (delayedSend) PendingSend.MARKER else null,
                         ),
                     )
                 alarms.arm(messageId, scheduledAtMs)
@@ -139,38 +150,97 @@ class MessageScheduler
                 if (messageDao.deleteIfScheduled(messageId) > 0) body else null
             }
 
+        /** One lock per conversation: sends of one thread go to the radio one at a time, in order. */
+        private val conversationLocks = ConcurrentHashMap<String, Mutex>()
+
+        /**
+         * Sends [messageId] through the exactly-once claim. For a delayed send,
+         * every EARLIER pending send of the same conversation goes out first
+         * (in fire-time order), under a per-conversation lock, so the queue
+         * order holds even when two alarms fire together or "Send now" is
+         * tapped on a later message.
+         */
+        private suspend fun sendInOrder(messageId: Long) {
+            val row = messageDao.getById(messageId) ?: return
+            val lock = conversationLocks.getOrPut(row.normalizedSender) { Mutex() }
+            lock.withLock {
+                if (PendingSend.isPending(row)) {
+                    val order = compareBy<MessageEntity>({ it.scheduledAt ?: Long.MAX_VALUE }, { it.id })
+                    messageDao
+                        .scheduledMessages()
+                        .filter { PendingSend.isPending(it) && it.normalizedSender == row.normalizedSender && order.compare(it, row) < 0 }
+                        .sortedWith(order)
+                        .forEach { earlier ->
+                            alarms.cancel(earlier.id)
+                            smsSender.sendScheduled(earlier.id)
+                        }
+                }
+                smsSender.sendScheduled(messageId)
+            }
+        }
+
         /** Fires a pending schedule right now (the bubble's "Send now"). */
         suspend fun sendNow(messageId: Long) {
             withContext(ioDispatcher) {
                 alarms.cancel(messageId)
-                smsSender.sendScheduled(messageId)
+                sendInOrder(messageId)
             }
         }
 
         /** Alarm target: dispatches the message when its time arrives. */
         suspend fun fire(messageId: Long) {
             withContext(ioDispatcher) {
-                smsSender.sendScheduled(messageId)
+                sendInOrder(messageId)
             }
         }
 
         /**
          * Re-registers every pending schedule (after boot, a time-set or a
-         * timezone change). A schedule whose moment passed while the device
-         * was off fires immediately; future ones get fresh alarms.
+         * timezone change, and at every app start). A PLANNED schedule whose
+         * moment passed while the device was off fires immediately; future
+         * ones get fresh alarms.
+         *
+         * A DELAYED send (marked, see [PendingSend]) is only a few seconds of
+         * undo window, so it must never go out hours late:
+         * - overdue by at most [PendingSend.GRACE_MS]: sent now;
+         * - overdue by more: flipped to FAILED with
+         *   [SendFailureReason.APP_STOPPED] (the text stays, Retry works) and
+         *   returned so the caller can notify;
+         * - further away than the longest delay (the clock was set back):
+         *   re-timed to the longest delay from now.
+         *
+         * @return the delayed sends that were too late and are now FAILED.
          */
-        suspend fun rearmAll(nowMs: Long = System.currentTimeMillis()) {
+        suspend fun rearmAll(nowMs: Long = System.currentTimeMillis()): List<MessageEntity> =
             withContext(ioDispatcher) {
+                val tooLate = mutableListOf<MessageEntity>()
                 for (message in messageDao.scheduledMessages()) {
                     val at = message.scheduledAt ?: continue
-                    if (at <= nowMs) {
-                        smsSender.sendScheduled(message.id)
-                    } else {
-                        alarms.arm(message.id, at)
+                    val delayed = PendingSend.isPending(message)
+                    when {
+                        delayed && at <= nowMs - PendingSend.GRACE_MS -> {
+                            if (messageDao.markFailedFromSchedule(message.id, SendFailureReason.APP_STOPPED.name) > 0) {
+                                alarms.cancel(message.id)
+                                tooLate += message
+                            }
+                        }
+
+                        at <= nowMs -> {
+                            sendInOrder(message.id)
+                        }
+
+                        delayed && at - nowMs > PendingSend.MAX_DELAY_MS -> {
+                            val retimed = nowMs + PendingSend.MAX_DELAY_MS
+                            if (messageDao.updateScheduledTime(message.id, retimed) > 0) alarms.arm(message.id, retimed)
+                        }
+
+                        else -> {
+                            alarms.arm(message.id, at)
+                        }
                     }
                 }
+                tooLate
             }
-        }
 
         /** Whether the next schedule will fire exactly (drives the picker hint). */
         fun exactAlarmsAllowed(): Boolean = alarms.exactAlarmsAllowed()

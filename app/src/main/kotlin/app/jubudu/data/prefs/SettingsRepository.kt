@@ -5,6 +5,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
@@ -87,6 +88,11 @@ interface SettingsRepository {
     val recycleBinEnabled: Flow<Boolean>
 
     suspend fun setRecycleBinEnabled(value: Boolean)
+
+    /** How long bin entries are kept before the daily purge (default 30 days). */
+    val binRetention: Flow<BinRetention>
+
+    suspend fun setBinRetention(value: BinRetention)
 
     /**
      * Delete guard. Default ON: deleting in Jubudu never deletes from the
@@ -402,6 +408,16 @@ interface SettingsRepository {
     val handledOtpMessageId: Flow<Long>
 
     suspend fun setHandledOtpMessageId(value: Long)
+
+    /**
+     * Watermark of the old-code auto clean-up: the cutoff of its last run (0
+     * before the first). A run only looks at codes from this point on, so a
+     * code the user restored from the bin is never binned again. Device state:
+     * not part of the settings backup.
+     */
+    val otpAutoDeleteLastCutoff: Flow<Long>
+
+    suspend fun setOtpAutoDeleteLastCutoff(value: Long)
 
     // endregion
 

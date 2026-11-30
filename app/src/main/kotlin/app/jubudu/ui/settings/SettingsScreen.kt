@@ -67,6 +67,7 @@ internal enum class SettingsDialog {
     FINANCE_CURRENCY,
     OTP_DELETE,
     DELAYED_SEND_DELAY,
+    BIN_RETENTION,
     MESSAGE_SORT_ORDER,
     SELECTION_ACTION_ORDER,
     OTP_SIZE,
@@ -374,6 +375,7 @@ private fun SettingsRowsHost(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingOtpClear by viewModel.pendingOtpClear.collectAsStateWithLifecycle()
+    val pendingBinRetention by viewModel.pendingBinRetention.collectAsStateWithLifecycle()
     val senderSuggestions by viewModel.senderSuggestions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val dialogState = remember { mutableStateOf<SettingsDialog?>(null) }
@@ -630,10 +632,32 @@ private fun SettingsRowsHost(
     // Confirm-before-delete for the manual OTP cleanup: reuses the shared
     // delete dialog because this also removes the messages from the system
     // SMS provider and cannot be undone.
+    pendingBinRetention?.let { pending ->
+        DeleteConfirmationDialog(
+            title = stringResource(R.string.settings_bin_retention_confirm_title),
+            text =
+                stringResource(
+                    R.string.settings_bin_retention_confirm_text,
+                    pending.count,
+                    binRetentionLabel(pending.retention),
+                ),
+            onConfirm = viewModel::confirmBinRetention,
+            onDismiss = viewModel::dismissBinRetention,
+        )
+    }
+
     pendingOtpClear?.let { pending ->
         DeleteConfirmationDialog(
             title = stringResource(R.string.settings_clear_otp_confirm_title),
-            text = stringResource(R.string.settings_clear_otp_confirm_text, pending.count),
+            text =
+                stringResource(
+                    if (state.recycleBinEnabled) {
+                        R.string.settings_clear_otp_confirm_text_bin
+                    } else {
+                        R.string.settings_clear_otp_confirm_text
+                    },
+                    pending.count,
+                ),
             onConfirm = viewModel::confirmClearOtp,
             onDismiss = viewModel::dismissClearOtp,
         )

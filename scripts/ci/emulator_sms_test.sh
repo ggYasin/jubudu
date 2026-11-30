@@ -189,3 +189,54 @@ assert "messages" in doc and "accounts" in doc, "old-format json is not a backup
 print("worker backup parsed: count=%d" % declared)
 PY
 echo "OK: worker backup finished, process alive, file parsed"
+
+# 7. F20 delayed send, driven through the debug receiver (same dispatcher as the conversation and the
+# notification reply): a 5-second delay; send then Cancel -> nothing reaches the phone's SMS store;
+# send again then Send now -> exactly one sent row, and still exactly one after the original delay ran out.
+cancel_marker=MARKCANCEL$RANDOM
+now_marker=MARKNOW$RANDOM
+send_delayed() { # <marker>
+  local b64
+  b64=$(printf 'delayed %s' "$1" | base64 | tr -d '\n')
+  adb shell am broadcast -n "$package/app.jubudu.debug.SendDelayedReceiver" -a app.jubudu.debug.SEND_DELAYED \
+    --es dest 5551230002 --es body_b64 "$b64" > /dev/null
+}
+step() { # <action>
+  adb shell am broadcast -n "$package/app.jubudu.debug.SendDelayedReceiver" -a "$1" > /dev/null
+}
+wait_log() { # <pattern> <seconds>
+  local deadline=$((SECONDS + $2))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if adb logcat -d -s SendDelayed:I | tr -d '\r' | grep -E "$1" > /dev/null; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+adb logcat -c
+send_delayed "$cancel_marker"
+wait_log 'send-delayed pending' 30 || { echo "FAIL: delayed send did not become pending" >&2; exit 1; }
+step app.jubudu.debug.CANCEL_LAST
+wait_log 'send-delayed cancelled' 30 || { echo "FAIL: cancel did not run" >&2; exit 1; }
+sleep 8 # longer than the 5-second delay: a cancelled message must never go out
+c_rows=$(provider_rows "$cancel_marker")
+echo "Provider rows after cancel: $c_rows"
+if [ "$c_rows" != 0 ]; then
+  echo "FAIL: a cancelled delayed send reached the phone's SMS store" >&2
+  exit 1
+fi
+echo "OK: cancelled delayed send sent nothing"
+
+adb logcat -c
+send_delayed "$now_marker"
+wait_log 'send-delayed pending' 30 || { echo "FAIL: second delayed send did not become pending" >&2; exit 1; }
+step app.jubudu.debug.NOW_LAST
+wait_log 'send-delayed sent-now' 30 || { echo "FAIL: Send now did not run" >&2; exit 1; }
+sleep 8 # past the original delay: the alarm must not send it a second time
+n_rows=$(provider_rows "$now_marker")
+echo "Provider rows after Send now: $n_rows"
+if [ "$n_rows" != 1 ]; then
+  echo "FAIL: expected exactly one sent row after Send now, got $n_rows" >&2
+  exit 1
+fi
+echo "OK: Send now sent exactly one message"

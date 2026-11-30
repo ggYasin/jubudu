@@ -424,6 +424,16 @@ interface MessageDao {
         cutoffMs: Long,
     ): List<MessageEntity>
 
+    /** Live codes of [category] with [fromMs] <= timestamp < [cutoffMs] (the auto clean-up window). */
+    @Query(
+        "SELECT id FROM messages WHERE category = :category AND timestamp >= :fromMs AND timestamp < :cutoffMs AND deletedAt IS NULL",
+    )
+    suspend fun idsOlderThanSince(
+        category: Category,
+        fromMs: Long,
+        cutoffMs: Long,
+    ): List<Long>
+
     /** Count for the confirm-before-delete step of the manual OTP cleanup. */
     @Query("SELECT COUNT(*) FROM messages WHERE category = :category AND timestamp < :cutoffMs AND deletedAt IS NULL")
     suspend fun countOlderThan(
@@ -794,7 +804,7 @@ interface MessageDao {
     @Query(
         """
         UPDATE messages SET deliveryStatus = :sending, timestamp = :timestamp,
-            systemSmsId = :systemSmsId, scheduledAt = NULL, deliveredParts = 0
+            systemSmsId = :systemSmsId, scheduledAt = NULL, deliveredParts = 0, matchedRuleId = NULL
         WHERE id = :id AND deliveryStatus = :scheduled
         """,
     )
@@ -803,6 +813,27 @@ interface MessageDao {
         timestamp: Long,
         systemSmsId: Long?,
         sending: DeliveryStatus = DeliveryStatus.SENDING,
+        scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
+    ): Int
+
+    /**
+     * A pending send that is too late to go out (the phone was off or the app
+     * stopped past the grace period) becomes FAILED, still carrying its text
+     * for Retry. Same single-winner contest as [markDispatchedFromSchedule]:
+     * only a row that is still SCHEDULED changes; the delayed-send marker is
+     * cleared. Returns 1 when THIS call flipped it.
+     */
+    @Query(
+        """
+        UPDATE messages SET deliveryStatus = :failed, sendFailureReason = :reason, scheduledAt = NULL,
+            matchedRuleId = NULL
+        WHERE id = :id AND deliveryStatus = :scheduled
+        """,
+    )
+    suspend fun markFailedFromSchedule(
+        id: Long,
+        reason: String,
+        failed: DeliveryStatus = DeliveryStatus.FAILED,
         scheduled: DeliveryStatus = DeliveryStatus.SCHEDULED,
     ): Int
 
@@ -1017,6 +1048,13 @@ interface MessageDao {
         deletedAt: Long,
     )
 
+    /** Moves live rows straight into the bin with NO pending provider delete (automatic paths). */
+    @Query("UPDATE messages SET deletedAt = :deletedAt, providerDeletePending = 0 WHERE id IN (:ids) AND deletedAt IS NULL")
+    suspend fun binRows(
+        ids: List<Long>,
+        deletedAt: Long,
+    )
+
     /** Of [ids], the rows that are still live (not soft-deleted). */
     @Query("SELECT id FROM messages WHERE id IN (:ids) AND deletedAt IS NULL")
     suspend fun liveIds(ids: List<Long>): List<Long>
@@ -1070,6 +1108,9 @@ interface MessageDao {
     /** Bin rows past the retention window (auto-purge input). */
     @Query("SELECT id FROM messages WHERE deletedAt IS NOT NULL AND deletedAt < :cutoffMs")
     suspend fun expiredBinIds(cutoffMs: Long): List<Long>
+
+    @Query("SELECT COUNT(*) FROM messages WHERE deletedAt IS NOT NULL AND deletedAt < :cutoffMs")
+    suspend fun countExpiredBin(cutoffMs: Long): Int
 
     @Query("SELECT * FROM messages WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<MessageEntity>

@@ -1,8 +1,8 @@
 package app.jubudu.sms
 
-import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.mms.MmsSender
 import app.jubudu.mms.StagedAttachment
 import app.jubudu.work.MessageScheduler
@@ -26,7 +26,8 @@ import javax.inject.Singleton
  *   through [MessageScheduler] - the same durable AlarmManager +
  *   SCHEDULED-row machinery as long-press scheduling, so the message still
  *   goes out if the user leaves the thread or the process dies mid-delay
- *   (rearmAll fires overdue rows after a reboot) - reported as
+ *   (the recovery pass after a reboot or app start sends a pending row
+ *   that is at most 2 minutes late and fails a later one with Retry) - reported as
  *   [Outcome.Delayed] so the screen can offer Cancel;
  * - otherwise an SMS, dispatched now.
  *
@@ -91,11 +92,34 @@ class OutgoingSendDispatcher
             }
             if (settings.delayedSendEnabled.first()) {
                 val delay = settings.delayedSendDelay.first()
-                val messageId = messageScheduler.schedule(destination, body, subscriptionId, nowMs + delay.millis)
+                // Several pending messages in one conversation queue in the
+                // order they were sent: a later send never fires before an
+                // earlier one, even when the delay was shortened in between.
+                val fireAt = maxOf(nowMs + delay.millis, lastPendingFireAt(destination) + 1L)
+                val messageId = messageScheduler.schedule(destination, body, subscriptionId, fireAt, delayedSend = true)
                 pendingOriginals[messageId] = body
-                return Outcome.Delayed(messageId, delay.seconds)
+                return Outcome.Delayed(messageId, ((fireAt - nowMs + 999L) / 1000L).toInt().coerceAtLeast(1))
             }
             return Outcome.Dispatched(smsSender.send(destination, body, subscriptionId))
+        }
+
+        /** Fire time of the latest still-pending delayed send to [destination], or 0 when there is none. */
+        private suspend fun lastPendingFireAt(destination: String): Long {
+            val key = SenderNormalizer.normalize(destination)
+            return messageDao
+                .scheduledMessages()
+                .filter { PendingSend.isPending(it) && it.normalizedSender == key }
+                .maxOfOrNull { it.scheduledAt ?: 0L } ?: 0L
+        }
+
+        /**
+         * "Send now" on the pending bar: the message goes out at once,
+         * through the scheduler's exactly-once fire (a Send now racing the
+         * alarm cannot send twice), and its typed original is forgotten.
+         */
+        suspend fun sendDelayedNow(messageId: Long) {
+            pendingOriginals.remove(messageId)
+            messageScheduler.sendNow(messageId)
         }
 
         /**
@@ -126,7 +150,7 @@ class OutgoingSendDispatcher
             messageId: Long,
             nowMs: Long = System.currentTimeMillis(),
         ): Int? {
-            val row = messageDao.getById(messageId)?.takeIf { it.deliveryStatus == DeliveryStatus.SCHEDULED } ?: return null
+            val row = messageDao.getById(messageId)?.takeIf { PendingSend.isPending(it) } ?: return null
             val at = row.scheduledAt ?: return null
             return ((at - nowMs + 999L) / 1000L).coerceAtLeast(1L).toInt()
         }

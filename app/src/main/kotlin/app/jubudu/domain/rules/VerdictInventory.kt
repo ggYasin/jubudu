@@ -46,6 +46,8 @@ data class VerdictInventory(
             val spamNoRule = mutableListOf<VerdictEntry>()
             val notSpamMatched = mutableListOf<VerdictEntry>()
             for (m in messages) {
+                // Outgoing rows (a pending send carries a reserved marker in matchedRuleId) never count.
+                if (m.isOutgoing) continue
                 val choice = m.userCategory ?: continue
                 val id = m.matchedRuleId
                 val rule = id?.let { byId[it] }

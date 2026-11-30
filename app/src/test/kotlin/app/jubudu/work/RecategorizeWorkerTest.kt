@@ -191,6 +191,8 @@ class RecategorizeWorkerTest {
 
             override suspend fun purgeExpiredBin(cutoffMs: Long): Int = 0
 
+            override suspend fun countExpiredBin(cutoffMs: Long): Int = 0
+
             override suspend fun setReadForMessages(
                 ids: List<Long>,
                 read: Boolean,

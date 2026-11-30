@@ -96,8 +96,8 @@ class KeywordBlockingIngestionTest {
             assertThat(db.transactionDao().getAll()).isEmpty()
             assertThat(db.accountDao().getAll()).isEmpty()
             assertThat(db.reminderDao().getAll()).isEmpty()
-            // The provider copy is removed like a committed delete.
-            assertThat(deletedSystemIds).containsExactly(42L)
+            // The phone's copy stays (an automatic block never deletes it).
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
             // And it never counts as unread.
             assertThat(repository.observeUnreadCounts().first()).isEmpty()
         }
@@ -111,7 +111,7 @@ class KeywordBlockingIngestionTest {
             assertThat(ingest.entity.deletedAt).isNotNull()
             assertThat(db.messageDao().getAll()).isEmpty()
             assertThat(repository.observeBin().first()).isEmpty()
-            assertThat(deletedSystemIds).containsExactly(43L)
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
         }
 
     @Test
@@ -168,7 +168,7 @@ class KeywordBlockingIngestionTest {
             assertThat(repository.observeInbox(null, false).first()).hasSize(1)
             assertThat(repository.observeBin().first()).hasSize(1)
             assertThat(db.transactionDao().getAll()).isEmpty()
-            assertThat(deletedSystemIds).containsExactly(7L)
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
         }
 
     @Test
@@ -192,6 +192,6 @@ class KeywordBlockingIngestionTest {
 
             assertThat(inserted).isEmpty()
             assertThat(db.messageDao().getAll()).isEmpty()
-            assertThat(deletedSystemIds).containsExactly(9L)
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
         }
 }

@@ -5,6 +5,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
@@ -77,6 +78,12 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setRecycleBinEnabled(value: Boolean) {
         recycleBinEnabled.value = value
+    }
+
+    override val binRetention = MutableStateFlow(BinRetention.DEFAULT)
+
+    override suspend fun setBinRetention(value: BinRetention) {
+        binRetention.value = value
     }
 
     override val keepProviderMessages = MutableStateFlow(true)
@@ -360,6 +367,12 @@ open class FakeSettingsRepository : SettingsRepository {
     // endregion
 
     // region Otp
+    override val otpAutoDeleteLastCutoff = MutableStateFlow(0L)
+
+    override suspend fun setOtpAutoDeleteLastCutoff(value: Long) {
+        otpAutoDeleteLastCutoff.value = value
+    }
+
     override val handledOtpMessageId = MutableStateFlow(0L)
 
     override suspend fun setHandledOtpMessageId(value: Long) {

@@ -103,8 +103,8 @@ class SenderBlockingIngestionTest {
             assertThat(db.transactionDao().getAll()).isEmpty()
             assertThat(db.accountDao().getAll()).isEmpty()
             assertThat(db.reminderDao().getAll()).isEmpty()
-            // The provider copy is removed like a committed delete.
-            assertThat(deletedSystemIds).containsExactly(42L)
+            // The phone's copy stays (an automatic block never deletes it).
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
             assertThat(repository.observeUnreadCounts().first()).isEmpty()
         }
 
@@ -119,7 +119,7 @@ class SenderBlockingIngestionTest {
             assertThat(ingest.entity.deletedAt).isNotNull()
             assertThat(db.messageDao().getAll()).isEmpty()
             assertThat(repository.observeBin().first()).isEmpty()
-            assertThat(deletedSystemIds).containsExactly(43L)
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
         }
 
     @Test
@@ -236,8 +236,8 @@ class SenderBlockingIngestionTest {
             assertThat(repository.observeBin().first()).hasSize(2)
             // Blocked history derives nothing.
             assertThat(db.transactionDao().getAll()).isEmpty()
-            // Provider copies of the binned rows were removed.
-            assertThat(deletedSystemIds).containsExactly(1L, 2L)
+            // The phone's copies stay.
+            assertThat(deletedSystemIds).isEmpty() // an automatic block never deletes the phone copy
         }
 
     @Test
@@ -262,12 +262,13 @@ class SenderBlockingIngestionTest {
 
             assertThat(ingest.duplicate).isFalse()
             assertThat(ingest.entity.body).isEqualTo("second blocked message")
-            // Both messages survive, each resting in the bin, and neither still
-            // claims id 42 (a born-deleted message's provider copy is deleted
-            // at once, so it releases the id immediately).
+            // Both messages survive, each resting in the bin. The blocked
+            // message's phone copy is never deleted (automatic drop), so the
+            // bin row keeps its claim on id 42 - the first one released it.
             val stored = db.messageDao().getById(ingest.entity.id)!!
             assertThat(stored.deletedAt).isNotNull()
-            assertThat(stored.systemSmsId).isNull()
+            assertThat(stored.systemSmsId).isEqualTo(42L)
+            assertThat(db.messageDao().getById(first.entity.id)!!.systemSmsId).isNull()
             assertThat(db.messageDao().getById(first.entity.id)!!.body).isEqualTo("visible message")
         }
 

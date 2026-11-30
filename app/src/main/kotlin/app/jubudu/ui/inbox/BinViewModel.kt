@@ -3,14 +3,17 @@ package app.jubudu.ui.inbox
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.sms.ContactsSource
+import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.displayLocaleChanges
 import app.jubudu.ui.components.SenderDisplay
@@ -29,6 +32,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -36,6 +41,8 @@ data class BinUiState(
     val items: List<InboxItem> = emptyList(),
     val richAvatars: Boolean = true,
     val loaded: Boolean = false,
+    /** Message id to "Removed for good on <date>" (or "Kept until you delete it"). */
+    val purgeLabels: Map<Long, String> = emptyMap(),
 )
 
 /** One-shot outcomes surfaced as snackbars on the bin screen. */
@@ -51,7 +58,7 @@ sealed interface BinEvent {
 }
 
 /**
- * Recycle bin: committed deletions resting for 30 days (when the bin
+ * Recycle bin: committed deletions resting until their retention ends (when the bin
  * setting is on). Per-row restore and delete-forever, plus empty-bin.
  * Restore re-inserts into the system SMS provider when the app holds the
  * default-SMS role; otherwise the message comes back in-app only.
@@ -80,12 +87,13 @@ class BinViewModel
                 // moment; a language switch re-runs this mapping once.
                 context.displayLocaleChanges().runningFold(0) { n, _ -> n + 1 },
                 // ...as does a 12/24-hour change (#158): the labels carry it.
-                combine(settings.timeFormat, settings.calendarStyle, ::Pair),
-            ) { messages, richAvatars, _, (timeFormat, calendar) ->
+                combine(settings.timeFormat, settings.calendarStyle, settings.binRetention, ::Triple),
+            ) { messages, richAvatars, _, (timeFormat, calendar, retention) ->
                 BinUiState(
                     items = messages.map { it.toInboxItem(timeFormat, calendar) },
                     richAvatars = richAvatars,
                     loaded = true,
+                    purgeLabels = messages.associate { it.id to purgeLabel(it, retention, timeFormat, calendar) },
                 )
             }.flowOn(ioDispatcher)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BinUiState())
@@ -108,6 +116,18 @@ class BinViewModel
             viewModelScope.launch(ioDispatcher) {
                 messageRepository.deleteForever(messageRepository.binMessageIds())
             }
+        }
+
+        private fun purgeLabel(
+            message: MessageEntity,
+            retention: BinRetention,
+            timeFormat: TimeFormat,
+            calendar: CalendarStyle,
+        ): String {
+            val purgeAt = message.deletedAt?.let { retention.purgeAtMs(it) } ?: return context.getString(R.string.bin_purge_never)
+            val strings = RelativeTime.Strings.from(context, timeFormat, calendar)
+            val date = Instant.ofEpochMilli(purgeAt).atZone(ZoneId.systemDefault()).toLocalDate()
+            return context.getString(R.string.bin_purge_on, AppCalendar.dayMonthYear(date, calendar, strings.locale))
         }
 
         private fun MessageEntity.toInboxItem(

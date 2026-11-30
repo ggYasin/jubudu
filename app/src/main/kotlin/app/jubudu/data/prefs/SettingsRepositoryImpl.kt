@@ -12,6 +12,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.CurrencyCatalog
@@ -129,6 +130,13 @@ class SettingsRepositoryImpl(
 
     override suspend fun setRecycleBinEnabled(value: Boolean) {
         dataStore.edit { it[KEY_RECYCLE_BIN_ENABLED] = value }
+    }
+
+    override val binRetention: Flow<BinRetention> =
+        dataStore.data.map { it[KEY_BIN_RETENTION].toEnum(BinRetention.DEFAULT) }
+
+    override suspend fun setBinRetention(value: BinRetention) {
+        dataStore.edit { it[KEY_BIN_RETENTION] = value.name }
     }
 
     override val keepProviderMessages: Flow<Boolean> =
@@ -446,6 +454,13 @@ class SettingsRepositoryImpl(
     }
 
     // region Otp
+    override val otpAutoDeleteLastCutoff: Flow<Long> =
+        dataStore.data.map { it[KEY_OTP_AUTO_DELETE_LAST_CUTOFF] ?: 0L }
+
+    override suspend fun setOtpAutoDeleteLastCutoff(value: Long) {
+        dataStore.edit { it[KEY_OTP_AUTO_DELETE_LAST_CUTOFF] = value }
+    }
+
     override val handledOtpMessageId: Flow<Long> =
         dataStore.data.map { it[KEY_HANDLED_OTP_MESSAGE_ID] ?: 0L }
 
@@ -641,6 +656,7 @@ class SettingsRepositoryImpl(
         val KEY_SHOW_TRANSACTION_DETAILS = booleanPreferencesKey("show_transaction_details")
         val KEY_MESSAGE_SORT_ORDER = stringPreferencesKey("message_sort_order")
         val KEY_RECYCLE_BIN_ENABLED = booleanPreferencesKey("recycle_bin_enabled")
+        val KEY_BIN_RETENTION = stringPreferencesKey("bin_retention")
         val KEY_KEEP_PROVIDER_MESSAGES = booleanPreferencesKey("keep_provider_messages")
         val KEY_DELAYED_SEND_ENABLED = booleanPreferencesKey("delayed_send_enabled")
         val KEY_DELAYED_SEND_DELAY = stringPreferencesKey("delayed_send_delay")
@@ -722,6 +738,7 @@ class SettingsRepositoryImpl(
 
         // region Otp
         val KEY_HANDLED_OTP_MESSAGE_ID = longPreferencesKey("handled_otp_message_id")
+        val KEY_OTP_AUTO_DELETE_LAST_CUTOFF = longPreferencesKey("otp_auto_delete_last_cutoff")
         // endregion
 
         val KEY_SCHEDULE_SEND_TIP_SHOWN = booleanPreferencesKey("schedule_send_tip_shown")
