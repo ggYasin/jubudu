@@ -120,13 +120,10 @@ class AutoDeleteWorkersTest {
 
     private fun runPurge(): ListenableWorker.Result =
         runBlocking {
+            val pruner = TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao())
+            val workerFactory = factory { c, p -> BinPurgeWorker(c, p, repository, settings, pruner) }
             TestListenableWorkerBuilder<BinPurgeWorker>(context)
-                .setWorkerFactory(
-                    factory { c, p ->
-                        val pruner = TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao())
-                        BinPurgeWorker(c, p, repository, settings, pruner)
-                    },
-                )
+                .setWorkerFactory(workerFactory)
                 .build()
                 .doWork()
         }

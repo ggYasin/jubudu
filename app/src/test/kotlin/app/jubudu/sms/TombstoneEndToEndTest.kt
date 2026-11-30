@@ -168,9 +168,10 @@ class TombstoneEndToEndTest {
     }
 
     private suspend fun deleteThirdInTheApp() {
-        val rowId = db.messageDao().getAll().single { it.systemSmsId == 3L }.id
-        repository.deleteMessages(listOf(rowId))
-        assertThat(db.messageDao().getAll().map { it.systemSmsId }).containsExactly(1L, 2L)
+        val dao = db.messageDao()
+        val third = dao.getAll().single { it.systemSmsId == 3L }
+        repository.deleteMessages(listOf(third.id))
+        assertThat(dao.getAll().map { it.systemSmsId }).containsExactly(1L, 2L)
         assertThat(E2eSmsProvider.deleted).isEmpty()
         assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
     }
@@ -333,21 +334,7 @@ class TombstoneEndToEndTest {
             selectionArgs: Array<out String>?,
             sortOrder: String?,
         ): Cursor {
-            val byUriId = uri.lastPathSegment?.toLongOrNull()
-            val importable = rows.values.filter { it.type == 1 || it.type == 2 }
-            val inList = selection?.let { Regex("_id IN \\(([^)]*)\\)").find(it) }
-            val matched: List<Row> =
-                when {
-                    byUriId != null -> listOfNotNull(rows[byUriId])
-                    inList != null -> inList.groupValues[1].split(",").mapNotNull { rows[it.trim().toLongOrNull()] }
-                    selection?.startsWith("_id = ?") == true -> listOfNotNull(rows[selectionArgs?.firstOrNull()?.toLongOrNull()])
-                    sortOrder?.contains("DESC") == true -> listOfNotNull(importable.maxByOrNull { it.id })
-                    else -> {
-                        val afterId = selectionArgs?.firstOrNull()?.toLongOrNull() ?: Long.MIN_VALUE
-                        val limit = sortOrder?.substringAfterLast("LIMIT ", "")?.trim()?.toIntOrNull() ?: Int.MAX_VALUE
-                        importable.filter { it.id > afterId }.sortedBy { it.id }.take(limit)
-                    }
-                }
+            val matched = matching(uri, selection, selectionArgs, sortOrder)
             val columns =
                 projection?.map { it.toString() }
                     ?: listOf("_id", "address", "body", "date", "type", "read", "sub_id", "date_sent")
@@ -370,6 +357,24 @@ class TombstoneEndToEndTest {
                 )
             }
             return cursor
+        }
+
+        private fun matching(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): List<Row> {
+            val byUriId = uri.lastPathSegment?.toLongOrNull()
+            val importable = rows.values.filter { it.type == 1 || it.type == 2 }
+            val inList = selection?.let { Regex("_id IN \\(([^)]*)\\)").find(it) }
+            if (byUriId != null) return listOfNotNull(rows[byUriId])
+            if (inList != null) return inList.groupValues[1].split(",").mapNotNull { rows[it.trim().toLongOrNull()] }
+            if (selection?.startsWith("_id = ?") == true) return listOfNotNull(rows[selectionArgs?.firstOrNull()?.toLongOrNull()])
+            if (sortOrder?.contains("DESC") == true) return listOfNotNull(importable.maxByOrNull { it.id })
+            val afterId = selectionArgs?.firstOrNull()?.toLongOrNull() ?: Long.MIN_VALUE
+            val limit = sortOrder?.substringAfterLast("LIMIT ", "")?.trim()?.toIntOrNull() ?: Int.MAX_VALUE
+            return importable.filter { it.id > afterId }.sortedBy { it.id }.take(limit)
         }
 
         override fun getType(uri: Uri): String? = null
