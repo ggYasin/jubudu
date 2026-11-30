@@ -82,7 +82,7 @@ object MerchantJoin {
         val names = pool.map { identity(it) }.distinct()
         return MerchantJoinResult(
             authorisationId = best.id,
-            merchantName = best.merchant?.trim()?.take(MERCHANT_MAX)?.ifEmpty { null },
+            merchantName = best.merchant?.let { it.trim().take(MERCHANT_MAX).ifEmpty { null } },
             counterparty = best.counterpartyCard?.let { cardText(it) },
             uncertain = names.size > 1,
         )

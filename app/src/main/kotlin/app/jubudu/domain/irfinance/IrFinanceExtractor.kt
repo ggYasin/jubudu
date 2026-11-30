@@ -146,13 +146,9 @@ class IrFinanceExtractor(
         d.groups.forEachIndexed { i, name -> m.group(i + 1)?.let { v[name] = it } }
         return when (d.templateClass) {
             "txn" -> ledger(ctx, bank, d, ruleId, v, receivedAt)
-
             "balance" -> balanceOnly(bank, ruleId, v, receivedAt)
-
             "otp-purchase", "otp-transfer", "otp-ticket" -> authorisation(bank, d, ruleId, v, receivedAt)
-
             "otp-other" -> IrFinanceResult.NotFinance(bank.key, ruleId, "code")
-
             else -> IrFinanceResult.NotFinance(bank.key, ruleId, d.templateClass)
         }
     }
@@ -476,7 +472,23 @@ class IrFinanceExtractor(
         private val DATE_MMDD = Pattern.compile("(?<![0-9])([0-9]{4})-(?=[0-9]{1,2}:[0-9]{2})")
         private val TIME = Pattern.compile("(?<![0-9:])([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)(?![0-9:])")
         private val REF_START =
-            listOf("حساب", "سپرده", "کارت", "شناسه", "کد", "رمز", "تاریخ", "ساعت", "زمان", "مستند", "پیگیری", "ترمینال", "شماره", "از", "به")
+            listOf(
+                "حساب",
+                "سپرده",
+                "کارت",
+                "شناسه",
+                "کد",
+                "رمز",
+                "تاریخ",
+                "ساعت",
+                "زمان",
+                "مستند",
+                "پیگیری",
+                "ترمینال",
+                "شماره",
+                "از",
+                "به",
+            )
         private val REF_END = listOf("از", "به", "حساب", "کارت", "سپرده")
         private val SPACES = Regex("[ \t]+")
 
