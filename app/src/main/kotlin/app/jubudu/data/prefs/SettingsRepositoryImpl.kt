@@ -20,6 +20,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -350,6 +351,13 @@ class SettingsRepositoryImpl(
 
     override suspend fun setFinanceCurrency(value: String?) {
         dataStore.edit { it[KEY_FINANCE_CURRENCY] = value?.uppercase() ?: AUTO_CURRENCY }
+    }
+
+    override val financeDisplayUnit: Flow<IranUnit> =
+        dataStore.data.map { it[KEY_FINANCE_DISPLAY_UNIT].toEnum(IranUnit.TOMAN) }
+
+    override suspend fun setFinanceDisplayUnit(value: IranUnit) {
+        dataStore.edit { it[KEY_FINANCE_DISPLAY_UNIT] = value.name }
     }
 
     // endregion
@@ -711,6 +719,7 @@ class SettingsRepositoryImpl(
         // region Finance
         val KEY_DEFAULT_FINANCE_FILTER = stringPreferencesKey("default_finance_filter")
         val KEY_FINANCE_CURRENCY = stringPreferencesKey("finance_currency")
+        val KEY_FINANCE_DISPLAY_UNIT = stringPreferencesKey("finance_display_unit")
 
         // endregion
 

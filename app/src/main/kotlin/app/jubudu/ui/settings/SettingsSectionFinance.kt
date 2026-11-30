@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.FinanceTab
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.ui.alerts.displayName
 import app.jubudu.ui.components.displayName
@@ -88,6 +89,10 @@ internal fun SettingsContext.financeRow(
             ) { openDialog(SettingsDialog.FINANCE_CURRENCY) }
         }
 
+        SettingsItem.FINANCE_DISPLAY_UNIT -> {
+            row(section, title, iranUnitLabel(state.financeDisplayUnit)) { openDialog(SettingsDialog.FINANCE_DISPLAY_UNIT) }
+        }
+
         else -> {
             error("Not a Finance row: $item")
         }
@@ -141,6 +146,19 @@ internal fun SettingsContext.financeDialogs(which: SettingsDialog) {
             )
         }
 
+        SettingsDialog.FINANCE_DISPLAY_UNIT -> {
+            RadioDialog(
+                title = stringResource(R.string.settings_finance_display_unit),
+                options = IranUnit.entries.map { it to iranUnitLabel(it) },
+                selected = state.financeDisplayUnit,
+                onSelect = {
+                    viewModel.setFinanceDisplayUnit(it)
+                    dialog = null
+                },
+                onDismiss = { dialog = null },
+            )
+        }
+
         SettingsDialog.FINANCE_CURRENCY -> {
             RadioDialog(
                 title = stringResource(R.string.settings_finance_currency),
@@ -161,6 +179,10 @@ internal fun SettingsContext.financeDialogs(which: SettingsDialog) {
         }
     }
 }
+
+@Composable
+private fun iranUnitLabel(unit: IranUnit): String =
+    stringResource(if (unit == IranUnit.TOMAN) R.string.settings_finance_unit_toman else R.string.settings_finance_unit_rial)
 
 /** "INR (₹)" - the ISO code first (what a bank SMS prints), its display symbol after. */
 private fun currencyOptionLabel(code: String): String = "$code (${CurrencyCatalog.of(code).symbol.trim()})"

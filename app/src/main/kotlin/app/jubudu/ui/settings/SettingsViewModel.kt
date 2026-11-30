@@ -27,6 +27,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
@@ -133,6 +134,8 @@ data class SettingsUiState(
     val defaultFinanceFilter: FinanceTab = FinanceTab.ACCOUNTS,
     /** Forced parsing currency (ISO code), or null for automatic detection. */
     val financeCurrency: String? = null,
+    /** Unit Iranian Rial amounts are shown in. */
+    val financeDisplayUnit: IranUnit = IranUnit.TOMAN,
     // endregion
     // region Otp
     val codeArrivalMode: CodeArrivalMode = CodeArrivalMode.DEFAULT,
@@ -431,6 +434,8 @@ class SettingsViewModel
             val sections: EnabledSections = EnabledSections(),
             /** Filled by the fourth combine stage. */
             val financeCurrency: String? = null,
+            /** Filled by the fifth combine stage. */
+            val financeDisplayUnit: IranUnit = IranUnit.TOMAN,
         )
 
         private val appearance =
@@ -499,6 +504,8 @@ class SettingsViewModel
                 gestures.copy(sections = sections)
             }.combine(settings.financeCurrency) { gestures, currency ->
                 gestures.copy(financeCurrency = currency)
+            }.combine(settings.financeDisplayUnit) { gestures, unit ->
+                gestures.copy(financeDisplayUnit = unit)
             }
 
         // region Otp
@@ -608,6 +615,7 @@ class SettingsViewModel
                     defaultInboxFilter = gestures.inboxFilter,
                     defaultFinanceFilter = gestures.financeFilter,
                     financeCurrency = gestures.financeCurrency,
+                    financeDisplayUnit = gestures.financeDisplayUnit,
                     codeArrivalMode = delivery.first,
                     neverCodesFromContacts = delivery.second,
                     markCodeMessagesRead = delivery.third,
@@ -853,6 +861,8 @@ class SettingsViewModel
         fun setDefaultFinanceFilter(value: FinanceTab) = launchIo { settings.setDefaultFinanceFilter(value) }
 
         fun setFinanceCurrency(value: String?) = launchIo { settings.setFinanceCurrency(value) }
+
+        fun setFinanceDisplayUnit(value: IranUnit) = launchIo { settings.setFinanceDisplayUnit(value) }
 
         // endregion
 

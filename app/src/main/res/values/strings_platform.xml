@@ -88,7 +88,7 @@
     <string name="bill_due_title">Bill due tomorrow</string>
     <string name="bill_due_account">ending %1$s</string>
     <string name="bill_due_text">%1$s payment is due tomorrow</string>
-    <string name="bill_due_text_amount">%1$s - ₹%2$.2f due tomorrow</string>
+    <string name="bill_due_text_amount">%1$s - %2$s due tomorrow</string>
 
     <!-- Initial sync -->
     <string name="sync_title">Importing your messages</string>

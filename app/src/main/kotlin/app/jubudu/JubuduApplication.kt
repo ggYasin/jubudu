@@ -53,6 +53,9 @@ class JubuduApplication :
     @Inject
     lateinit var conversationShortcutPublisher: ConversationShortcutPublisher
 
+    @Inject
+    lateinit var iranMoneyDisplayBinder: app.jubudu.data.prefs.IranMoneyDisplayBinder
+
     override fun onCreate() {
         super.onCreate()
         installDiagnostics()
@@ -69,6 +72,8 @@ class JubuduApplication :
         autoResortScheduler.onAppStart()
         // Loads and compiles the Iranian rule pack on a background dispatcher: start-up and the first message never wait for it.
         iranPackLoader.warmInBackground()
+        // Toman or Rial for Iranian amounts, from the settings (a no-op for every other currency).
+        iranMoneyDisplayBinder.start()
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()

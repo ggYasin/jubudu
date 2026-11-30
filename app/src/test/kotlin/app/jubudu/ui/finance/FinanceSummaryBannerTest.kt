@@ -448,6 +448,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setFinanceCurrency(value: String?) = Unit
 
+    override val financeDisplayUnit: Flow<app.jubudu.domain.model.IranUnit> = MutableStateFlow(app.jubudu.domain.model.IranUnit.TOMAN)
+
+    override suspend fun setFinanceDisplayUnit(value: app.jubudu.domain.model.IranUnit) = Unit
+
     override val transactionNotifications = MutableStateFlow(true)
 
     override suspend fun setTransactionNotifications(value: Boolean) = Unit

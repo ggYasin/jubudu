@@ -102,6 +102,8 @@ fun TransactionExpansionDetails(
             smsBody = smsBody,
             balanceMasked = BalanceMask.isMasked(balanceGated, balancesRevealed),
         )
+    val balanceCurrency =
+        if (tx.currency == CurrencyCatalog.IRR_CODE) CurrencyCatalog.IRR_CODE else CurrencyCatalog.INR_CODE
     Column {
         Spacer(Modifier.height(8.dp))
         content.balance?.let { balance ->
@@ -110,15 +112,13 @@ fun TransactionExpansionDetails(
             // the row header stays visible.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val balanceText =
-                    // "Balance after" comes from a rupee-anchored phrase ("Avl
-                    // Bal: Rs ..."), so it is a rupee figure whatever the
-                    // transaction's own currency is.
+                    // "Balance after" of a rupee-anchored phrase ("Avl Bal: Rs ...")
+                    // is a rupee figure whatever the transaction's own currency
+                    // is; an Iranian ledger row's balance is in Rial like the row.
                     if (content.balanceMasked) {
-                        BalanceMask.mask(
-                            CurrencyCatalog.INR_CODE,
-                        )
+                        BalanceMask.mask(balanceCurrency)
                     } else {
-                        MoneyFormat.format(balance, CurrencyCatalog.INR_CODE)
+                        MoneyFormat.format(balance, balanceCurrency)
                     }
                 val line = stringResource(R.string.account_balance_after, balanceText)
                 val balanceColor = LocalSemanticAmountColors.current.balance

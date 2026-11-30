@@ -1,5 +1,6 @@
 package app.jubudu.domain.model
 
+import app.jubudu.domain.calendar.ShamsiText
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs
@@ -35,6 +36,7 @@ object MoneyFormat {
         currencyCode: String,
     ): String {
         val currency = CurrencyCatalog.of(currencyCode)
+        if (currency.code == CurrencyCatalog.IRR_CODE) return formatIran(value, iranDisplay.unit, iranDisplay.persianDigits)
         val sign = if (value < 0) "-" else ""
         return sign + currency.symbol + grouped(value, currency)
     }
@@ -46,6 +48,10 @@ object MoneyFormat {
         currencyCode: String,
     ): String {
         val currency = CurrencyCatalog.of(currencyCode)
+        if (currency.code == CurrencyCatalog.IRR_CODE) {
+            val magnitude = abs(value)
+            return formatIran(if (positive) magnitude else -magnitude, iranDisplay.unit, iranDisplay.persianDigits, signed = true)
+        }
         return (if (positive) "+" else "\u2212") + currency.symbol + grouped(value, currency)
     }
 
@@ -59,6 +65,8 @@ object MoneyFormat {
         currencyCode: String,
     ): String {
         val currency = CurrencyCatalog.of(currencyCode)
+        // Iranian amounts have no compact (lakh or million) form: the plain grouped Toman figure (decision 4).
+        if (currency.code == CurrencyCatalog.IRR_CODE) return formatIran(value, iranDisplay.unit, iranDisplay.persianDigits)
         val sign = if (value < 0) "-" else ""
         val v = abs(value)
         val symbol = currency.symbol
@@ -87,7 +95,45 @@ object MoneyFormat {
      * The placeholder shown instead of a hidden balance: the currency's
      * symbol and fixed-width dots that carry no magnitude information.
      */
-    fun mask(currencyCode: String): String = CurrencyCatalog.of(currencyCode).symbol + "\u00a0\u2022\u2022\u2022\u2022\u2022\u2022"
+    fun mask(currencyCode: String): String {
+        val currency = CurrencyCatalog.of(currencyCode)
+        val dots = "\u2022\u2022\u2022\u2022\u2022\u2022"
+        if (currency.code == CurrencyCatalog.IRR_CODE) return "$dots ${iranDisplay.unit.label}"
+        return currency.symbol + "\u00a0" + dots
+    }
+
+    /**
+     * How Iranian Rial amounts are shown, set from the settings (Toman or Rial; the digits follow the Shamsi digits
+     * setting). A process-wide value so every existing `format` call site shows the user's unit without per-site work.
+     */
+    @Volatile
+    var iranDisplay: IranDisplay = IranDisplay()
+
+    /**
+     * An Iranian amount stored in whole Rial, shown in [unit]. Toman is `rial / 10` rounded half away from zero to a
+     * whole number (the exact Rial figure belongs in the detail view); grouped by three, the unit word after the
+     * number. Persian digits use `\u066c` as the group mark. [signed] writes `+` or `\u2212` for every value; otherwise
+     * only a negative value carries `-`.
+     */
+    fun formatIran(
+        rial: Double,
+        unit: IranUnit,
+        persianDigits: Boolean,
+        signed: Boolean = false,
+    ): String {
+        val exact = BigDecimal(abs(rial))
+        val whole = (if (unit == IranUnit.TOMAN) exact.divide(BigDecimal.TEN) else exact).setScale(0, RoundingMode.HALF_UP)
+        val negative = rial < 0 && whole.signum() != 0
+        val sign =
+            when {
+                signed -> if (rial < 0) "\u2212" else "+"
+                negative -> "-"
+                else -> ""
+            }
+        val digits = threes(whole.toPlainString(), if (persianDigits) '\u066c' else ',')
+        val number = if (persianDigits) ShamsiText.toPersianDigits(digits) else digits
+        return "$sign$number ${unit.label}"
+    }
 
     /** Rounds to one decimal, dropping a trailing ".0" (1.0 → "1", 1.25 → "1.3"). */
     private fun oneDecimal(value: Double): String =
