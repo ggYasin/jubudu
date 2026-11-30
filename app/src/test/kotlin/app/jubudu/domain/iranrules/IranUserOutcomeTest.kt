@@ -15,9 +15,18 @@ class IranUserOutcomeTest {
         rel: Boolean = false,
         switches: ConversationSwitches = ConversationSwitches.DEFAULT,
     ): IranDecision {
-        val pack = IranPackMerge.merge(base, IranOverlay(switches = listOfNotNull(marketing?.let { FamilySwitchRow("marketing", true, it) })))
+        val pack =
+            IranPackMerge.merge(
+                base,
+                IranOverlay(switches = listOfNotNull(marketing?.let { FamilySwitchRow("marketing", true, it) })),
+            )
         val a = IranAnalyser(pack).analyse(body, sender, SenderNormalizer.normalize(sender, null), false)
-        return IranDecider.decide(a, pack, relationship = if (rel) RelationshipEvidence.PRESENT else RelationshipEvidence.NONE, switches = switches)
+        return IranDecider.decide(
+            a,
+            pack,
+            relationship = if (rel) RelationshipEvidence.PRESENT else RelationshipEvidence.NONE,
+            switches = switches,
+        )
     }
 
     @Test

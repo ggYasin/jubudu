@@ -63,9 +63,19 @@ class IranPackMergeTest {
                 ),
             )
         assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED)
-        assertThat(pack.overlayReport.dropped.single().phraseId).isEqualTo(second.id)
+        assertThat(
+            pack.overlayReport.dropped
+                .single()
+                .phraseId,
+        ).isEqualTo(second.id)
         // The added phrase is kept (its outcome column is ignored) and takes its family's outcome.
-        assertThat(pack.family("marketing")!!.phrases.last().userAdded).isTrue()
+        assertThat(
+            pack
+                .family("marketing")!!
+                .phrases
+                .last()
+                .userAdded,
+        ).isTrue()
     }
 
     @Test
