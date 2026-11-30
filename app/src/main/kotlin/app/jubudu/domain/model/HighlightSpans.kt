@@ -9,13 +9,14 @@ package app.jubudu.domain.model
  * is not an amount.
  */
 object HighlightSpans {
-    private const val NUM = "[0-9\\u06F0-\\u06F9\\u0660-\\u0669](?:[0-9\\u06F0-\\u06F9\\u0660-\\u0669,\\u066C\\u066B.\\u060C]*[0-9\\u06F0-\\u06F9\\u0660-\\u0669])?"
+    private const val D = "0-9\\u06F0-\\u06F9\\u0660-\\u0669"
+    private const val NUM = "[$D](?:[$D,\\u066C\\u066B.\\u060C]*[$D])?"
     private const val WORD_AFTER =
         "(?:\\s{0,2})(?:\\u0631\\u06CC\\u0627\\u0644|\\u062A\\u0648\\u0645\\u0627\\u0646|\\u062F\\u0644\\u0627\\u0631|" +
             "(?i:rials?|tomans?|toman|irr|irt|usd|eur|inr|gbp|dollars?|euros?|rs\\.?)(?![A-Za-z]))"
     private const val SYMBOL_BEFORE = "(?:[\\$\\u20AC\\u00A3\\u20B9]|(?i:rs\\.?|usd|eur|inr|gbp)(?![A-Za-z]))\\s?"
-    private val after = Regex("(?<![0-9\\u06F0-\\u06F9\\u0660-\\u0669.,])$NUM$WORD_AFTER")
-    private val before = Regex("$SYMBOL_BEFORE$NUM(?![0-9\\u06F0-\\u06F9\\u0660-\\u0669])")
+    private val after = Regex("(?<![$D.,])$NUM$WORD_AFTER")
+    private val before = Regex("$SYMBOL_BEFORE$NUM(?![$D])")
 
     /** Sorted, non-overlapping ranges (start inclusive, end exclusive). */
     fun find(
@@ -25,9 +26,8 @@ object HighlightSpans {
         val found = mutableListOf<IntRange>()
         for (m in after.findAll(body)) found += m.range.first until m.range.last + 1
         for (m in before.findAll(body)) found += m.range.first until m.range.last + 1
-        if (!code.isNullOrBlank()) findCode(body, code)?.let { r ->
-            if (found.none { it.first < r.last + 1 && r.first < it.last + 1 }) found += r
-        }
+        val codeRange = if (code.isNullOrBlank()) null else findCode(body, code)
+        if (codeRange != null && found.none { it.first <= codeRange.last && codeRange.first <= it.last }) found += codeRange
         return merge(found)
     }
 
@@ -55,11 +55,20 @@ object HighlightSpans {
             val at = norm.indexOf(target, from)
             if (at < 0) return null
             val end = at + target.length
-            val gluedBefore = at > 0 && (norm[at - 1].isLetterOrDigit() || norm[at - 1] == '.' && at > 1 && norm[at - 2].isDigit())
-            val gluedAfter = end < norm.length && (norm[end].isLetterOrDigit() || norm[end] == '.' && end + 1 < norm.length && norm[end + 1].isDigit())
-            if (!gluedBefore && !gluedAfter) return at until end
+            if (!glued(norm, at - 1, -1) && !glued(norm, end, 1)) return at until end
             from = at + 1
         }
+    }
+
+    /** True when the character at [i] (next to a candidate code, [dir] away from it) glues it to a longer token. */
+    private fun glued(
+        text: String,
+        i: Int,
+        dir: Int,
+    ): Boolean {
+        val c = text.getOrNull(i) ?: return false
+        if (c.isLetterOrDigit()) return true
+        return c == '.' && text.getOrNull(i + dir)?.isDigit() == true
     }
 
     private fun merge(ranges: List<IntRange>): List<IntRange> {

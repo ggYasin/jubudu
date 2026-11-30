@@ -7,10 +7,10 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
-import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.ui.common.UiPrefs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted

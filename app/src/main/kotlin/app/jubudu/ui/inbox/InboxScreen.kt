@@ -106,27 +106,27 @@ import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
 import app.jubudu.ui.common.ClockFormat
 import app.jubudu.ui.common.DeleteConfirmationText
-import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.common.UndoUiEvent
 import app.jubudu.ui.common.VerdictAction
+import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.components.AvatarDefaults
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
 import app.jubudu.ui.components.EmptyState
+import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.MutedIndicator
 import app.jubudu.ui.components.MutedIndicatorIcon
 import app.jubudu.ui.components.OtpBanner
 import app.jubudu.ui.components.PagedRowPlaceholder
 import app.jubudu.ui.components.SelectionState
-import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.SenderAvatar
-import app.jubudu.ui.components.highlighted
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.SwipeableMessageItem
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.awaitingFirstPage
 import app.jubudu.ui.components.defaultLabel
+import app.jubudu.ui.components.highlighted
 import app.jubudu.ui.components.labelRes
 import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions
@@ -136,6 +136,8 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
 
 /** Main inbox: OTP banner, category filter chips and latest-per-sender threads. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
@@ -1150,7 +1152,9 @@ private fun InboxRow(
         if (rowStyle.clockTime) {
             remember(message.timestamp, timeStrings) {
                 ClockFormat.clock(
-                    java.time.Instant.ofEpochMilli(message.timestamp).atZone(java.time.ZoneId.systemDefault()),
+                    Instant
+                        .ofEpochMilli(message.timestamp)
+                        .atZone(ZoneId.systemDefault()),
                     timeStrings.is24Hour,
                     timeStrings.locale,
                 )
