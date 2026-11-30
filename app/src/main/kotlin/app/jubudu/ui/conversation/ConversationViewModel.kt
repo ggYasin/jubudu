@@ -29,6 +29,7 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
 import app.jubudu.domain.model.sortTimestamp
@@ -95,6 +96,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /** One bubble in the conversation, mapped 1:1 from its persisted row. */
@@ -880,6 +882,32 @@ class ConversationViewModel
                 resolve(messageId)
             }
         }
+
+        /** The chosen sending delay in ms: the total the pending bar fills over. */
+        val sendDelayMs: StateFlow<Long> =
+            settings.delayedSendDelay
+                .map { it.millis }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, DelayedSendDelay.DEFAULT.millis)
+
+        /**
+         * "Send now" on a pending (delayed) bubble: dispatches at once and
+         * then watches the row like a plain send, so a failure still offers
+         * Retry.
+         */
+        fun sendDelayedNow(messageId: Long) {
+            // A second tap on the same bubble is ignored (one "Sent", not two).
+            if (!sendNowInFlight.add(messageId)) return
+            viewModelScope.launch(ioDispatcher) {
+                try {
+                    sendDispatcher.sendDelayedNow(messageId)
+                    resolve(messageId)
+                } finally {
+                    sendNowInFlight.remove(messageId)
+                }
+            }
+        }
+
+        private val sendNowInFlight: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
         /** Cancels a pending schedule (bubble disappears; nothing was sent). */
         fun cancelSchedule(messageId: Long) {

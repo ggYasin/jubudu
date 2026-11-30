@@ -217,6 +217,13 @@ android {
         }
         getByName("test") {
             kotlin.srcDir("src/test/kotlin")
+            // Code shared by the JVM and the instrumented tests (the code-extractor fixtures runner).
+            kotlin.srcDir("src/sharedTest/kotlin")
+        }
+        getByName("androidTest") {
+            kotlin.srcDir("src/sharedTest/kotlin")
+            // The invented fixture files of testdata/persian/codes, read from the test APK's assets.
+            assets.srcDir("$rootDir/testdata/persian/codes")
         }
     }
 }

@@ -18,6 +18,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -153,6 +154,7 @@ class SettingsBackupManagerTest {
         repo.setShowTransactionDetails(true)
         repo.setMessageSortOrder(MessageSortOrder.SENT)
         repo.setRecycleBinEnabled(true)
+        repo.setBinRetention(BinRetention.DAYS_90)
         repo.setMmsSendingEnabled(false)
         repo.setDelayedSendEnabled(true)
         repo.setDelayedSendDelay(DelayedSendDelay.SECONDS_30)
@@ -205,6 +207,7 @@ class SettingsBackupManagerTest {
         assertThat(repo.showTransactionDetails.first()).isTrue()
         assertThat(repo.messageSortOrder.first()).isEqualTo(MessageSortOrder.SENT)
         assertThat(repo.recycleBinEnabled.first()).isTrue()
+        assertThat(repo.binRetention.first()).isEqualTo(BinRetention.DAYS_90)
         assertThat(repo.delayedSendEnabled.first()).isTrue()
         assertThat(repo.delayedSendDelay.first()).isEqualTo(DelayedSendDelay.SECONDS_30)
         assertThat(repo.signature.first()).isEqualTo("Sent from Jubudu")
@@ -367,6 +370,7 @@ class SettingsBackupManagerTest {
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
             repo.setKeepProviderMessages(false)
+            repo.setOtpAutoDeleteLastCutoff(1_000L)
 
             val storedKeys =
                 dataStore.data
@@ -393,6 +397,7 @@ class SettingsBackupManagerTest {
             repo.setLastSortedVersionCode(3)
             repo.setDirectCall(true)
             repo.setKeepProviderMessages(false)
+            repo.setOtpAutoDeleteLastCutoff(1_000L)
 
             val settings = exportedSettings(export(dataStore))
             SettingsBackupCatalog.excludedKeys.forEach { key ->

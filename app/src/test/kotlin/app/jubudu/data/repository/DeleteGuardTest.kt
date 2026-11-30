@@ -285,7 +285,7 @@ class DeleteGuardTest {
         }
 
     @Test
-    fun `guard off - hard delete, blocked sender and old codes delete from the store`() =
+    fun `guard off - hard delete and manual old-code clean-up delete from the store, a blocked sender does not`() =
         runBlocking<Unit> {
             keep = false
             seed(1L)
@@ -296,7 +296,8 @@ class DeleteGuardTest {
             repository.deleteOtpOlderThan(cutoffMs = Long.MAX_VALUE)
             repository.ingestIncoming("BX-SPAMCO", "hello", 1_000L, systemSmsId = 42L)
 
-            assertThat(providerDeletes).containsExactly(101L, 102L, 42L)
+            // The blocked sender's message is an AUTOMATIC drop: the phone's copy (42) is never deleted.
+            assertThat(providerDeletes).containsExactly(101L, 102L)
         }
 
     // endregion

@@ -83,6 +83,7 @@
     <string name="send_failure_no_service">The phone had no mobile network when it tried to send this message.</string>
     <string name="send_failure_short_code_blocked">The phone did not send this: it treats this short code as possibly chargeable, and sending to it was not allowed. The carrier was never contacted.</string>
     <string name="send_failure_dispatch">The message could not be handed to the phone\'s messaging service.</string>
+    <string name="send_failure_app_stopped">Not sent: the phone was off or the app was stopped before the message went out.</string>
     <string name="send_failure_unknown">The phone reported that the send failed, without saying why.</string>
     <!-- Appended to send_failure_no_mms_network / send_failure_apn ONLY when
          the message went out on a SIM other than the phone's mobile-data
@@ -103,6 +104,7 @@
     <string name="conversation_not_sent_no_service">Not sent · no mobile network</string>
     <string name="conversation_not_sent_short_code_blocked">Not sent · blocked by phone</string>
     <string name="conversation_not_sent_dispatch">Not sent · could not start</string>
+    <string name="conversation_not_sent_app_stopped">Not sent · phone was off</string>
     <string name="conversation_delivered">Delivered</string>
 
     <!-- More details dialog (single selected message) -->
@@ -416,10 +418,9 @@
     <string name="settings_mms_sending">Send picture messages</string>
     <string name="settings_mms_sending_summary">Offer Photo, Camera and Any file in the compose bar\'s add menu so you can send pictures and files by MMS. Turn this off if your carrier no longer supports sending MMS - receiving is unaffected, and inserting a contact as text stays available</string>
     <string name="settings_delayed_send">Delay before sending</string>
-    <string name="settings_delayed_send_summary">Hold each message for a few seconds after you press Send, so you can cancel and fix a typo</string>
+    <string name="settings_delayed_send_summary">Hold each text message for a few seconds after you press Send in the conversation, so you can cancel and fix a typo. Messages with attachments, and replies from a notification, are sent at once.</string>
     <string name="settings_delayed_send_delay">Sending delay</string>
     <string name="settings_delayed_send_seconds">%1$d seconds</string>
-    <string name="delayed_send_pending">Sending in %1$d seconds</string>
     <string name="delayed_send_cancel">Cancel</string>
 
     <!-- Privacy: Show balance gate -->
@@ -746,12 +747,12 @@
     </plurals>
 
     <string name="settings_recycle_bin">Recycle bin</string>
-    <string name="settings_recycle_bin_summary_on">Deleted messages are kept here for 30 days. Tap to open.</string>
+    <string name="settings_recycle_bin_summary_on">Deleted messages are kept here for the period set below. Tap to open.</string>
     <string name="settings_recycle_bin_summary_off">Off - deleted messages are removed permanently. Tap to open.</string>
 
     <string name="bin_title">Recycle bin</string>
     <string name="bin_empty_title">Recycle bin is empty</string>
-    <string name="bin_empty_subtitle">Deleted messages rest here for 30 days before being removed forever</string>
+    <string name="bin_empty_subtitle">Deleted messages rest here until the retention period set in Settings ends</string>
     <string name="bin_restore">Restore</string>
     <string name="bin_delete_forever">Delete forever</string>
     <string name="bin_empty_bin">Empty bin</string>
@@ -782,17 +783,17 @@
 
     <!-- Bulk delete confirmations. Which body shows is decided in ONE place,
          ui/common/DeleteConfirmationText, from the recycle-bin setting:
-         with the bin on (the default) the rows rest in the bin for 30 days
+         with the bin on (the default) the rows rest in the bin for the chosen retention
          and can be restored, so the "permanent" wording would be false;
          with the bin off they are deleted outright, including from the
-         system SMS store. The "30 days" here must match
-         UndoManager.BIN_RETENTION_MS (DeleteConfirmationTextTest). -->
+         system SMS store. The wording is retention-neutral because the
+         retention is a setting (BinRetention). -->
     <string name="selection_delete_threads_title">Delete conversations?</string>
     <string name="selection_delete_threads_message">%1$d conversation(s) will be permanently deleted, including from the system SMS store. This can\'t be undone.</string>
-    <string name="selection_delete_threads_to_bin_message">%1$d conversation(s) will move to the recycle bin. You can restore them for 30 days; until then they are also gone from the phone\'s SMS store.</string>
+    <string name="selection_delete_threads_to_bin_message">%1$d conversation(s) will move to the recycle bin. You can restore them until the retention period set in Settings > Messages ends; until then they are also gone from the phone\'s SMS store.</string>
     <string name="selection_delete_messages_title">Delete messages?</string>
     <string name="selection_delete_messages_message">%1$d message(s) will be permanently deleted, including from the system SMS store. This can\'t be undone.</string>
-    <string name="selection_delete_messages_to_bin_message">%1$d message(s) will move to the recycle bin. You can restore them for 30 days; until then they are also gone from the phone\'s SMS store.</string>
+    <string name="selection_delete_messages_to_bin_message">%1$d message(s) will move to the recycle bin. You can restore them until the retention period set in Settings > Messages ends; until then they are also gone from the phone\'s SMS store.</string>
 
     <!-- Reply availability (RepliabilityText, GitHub #75). Each line says only
          what the app can know: a short code's acceptance is a guess ("may

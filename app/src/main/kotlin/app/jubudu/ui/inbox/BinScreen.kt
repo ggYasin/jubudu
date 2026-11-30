@@ -118,6 +118,7 @@ fun BinScreen(
             items(state.items, key = { it.message.id }) { item ->
                 BinRow(
                     item = item,
+                    purgeLabel = state.purgeLabels[item.message.id],
                     richAvatars = state.richAvatars,
                     onRestore = { viewModel.restore(item.message.id) },
                     onDeleteForever = { confirmDeleteForever = item.message.id },
@@ -218,6 +219,7 @@ fun BinScreen(
 @Composable
 private fun BinRow(
     item: InboxItem,
+    purgeLabel: String?,
     richAvatars: Boolean,
     onRestore: () -> Unit,
     onDeleteForever: () -> Unit,
@@ -258,6 +260,13 @@ private fun BinRow(
                 )
                 Spacer(Modifier.height(4.dp))
                 CategoryBadge(category = message.category)
+                if (purgeLabel != null) {
+                    Text(
+                        text = purgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         trailingContent = {

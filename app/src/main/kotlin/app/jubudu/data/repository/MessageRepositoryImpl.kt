@@ -285,7 +285,14 @@ class MessageRepositoryImpl(
 
     override suspend fun delete(messageId: Long) = deleteMessages(listOf(messageId))
 
-    override suspend fun deleteMessages(ids: List<Long>) {
+    override suspend fun deleteMessages(ids: List<Long>) = deleteMessagesCore(ids, touchProvider = true)
+
+    override suspend fun deleteMessagesKeepingProvider(ids: List<Long>) = deleteMessagesCore(ids, touchProvider = false)
+
+    private suspend fun deleteMessagesCore(
+        ids: List<Long>,
+        touchProvider: Boolean,
+    ) {
         if (ids.isEmpty()) return
         val chunks = SqliteChunker.chunk(ids)
         // Collect provider ids and delete our rows atomically; the provider
@@ -304,7 +311,9 @@ class MessageRepositoryImpl(
                 chunks.forEach { messageDao.deleteByIds(it) }
                 collectedSystem to collectedThreads
             }
-        releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
+        // The keep-provider variant leaves the phone's copy alone, so the
+        // tombstones written above stay for good.
+        if (touchProvider) releaseTombstonesIfDeleted(systemIds, deleteFromProvider(systemIds))
         deleteAttachmentFiles(ids)
         // A deleted message is no longer "new": its OTP / transaction / scam
         // notifications go with it (this is what makes the OTP auto-delete
@@ -439,6 +448,50 @@ class MessageRepositoryImpl(
     override suspend fun commitStagedDelete(
         ids: List<Long>,
         toBin: Boolean,
+    ) = commitStagedDeleteCore(ids, toBin, touchProvider = true)
+
+    override suspend fun autoDeleteMessages(
+        ids: List<Long>,
+        toBin: Boolean,
+    ): Int {
+        if (ids.isEmpty()) return 0
+        val chunks = SqliteChunker.chunk(ids)
+        // ONE transaction, no pending-delete staging: a staged row
+        // (providerDeletePending = 1) could be finished by the guard-following
+        // commit of a restart or a concurrent app start.
+        val (live, threadIds) =
+            database.withTransaction {
+                val liveIds = chunks.flatMap { messageDao.liveIds(it) }
+                val threads = chunks.flatMap { messageDao.threadIdsFor(it) }.distinct()
+                if (toBin) {
+                    val now = System.currentTimeMillis()
+                    SqliteChunker.chunk(liveIds).forEach { messageDao.binRows(it, now) }
+                }
+                liveIds to threads
+            }
+        if (toBin) {
+            readNotificationCanceler?.cancelFor(live)
+            cancelFullyReadThreadNotifications(threadIds)
+        } else {
+            deleteMessagesKeepingProvider(live)
+        }
+        return live.size
+    }
+
+    override suspend fun clearOtpOlderThan(
+        cutoffMs: Long,
+        toBin: Boolean,
+    ): Int {
+        if (!toBin) return deleteOtpOlderThan(cutoffMs)
+        val staged = stageDeleteMessages(messageDao.idsOlderThan(Category.OTP, cutoffMs))
+        commitStagedDeleteCore(staged, toBin = true, touchProvider = true)
+        return staged.size
+    }
+
+    private suspend fun commitStagedDeleteCore(
+        ids: List<Long>,
+        toBin: Boolean,
+        touchProvider: Boolean,
     ) {
         if (ids.isEmpty()) return
         val chunks = SqliteChunker.chunk(ids)
@@ -451,7 +504,7 @@ class MessageRepositoryImpl(
         // read of the guard (the setting could flip between two reads).
         // Nothing pending with a claim (e.g. a repeated commit of an already
         // binned row) means there is no claim to release either.
-        val releaseClaims = systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
+        val releaseClaims = touchProvider && systemIds.isNotEmpty() && deleteFromProvider(systemIds) >= systemIds.size
         database.withTransaction {
             if (toBin && !releaseClaims) {
                 // The provider copy STAYS (delete guard on, not the default
@@ -515,9 +568,11 @@ class MessageRepositoryImpl(
 
     override suspend fun purgeExpiredBin(cutoffMs: Long): Int {
         val expired = messageDao.expiredBinIds(cutoffMs)
-        deleteMessages(expired)
+        deleteMessagesKeepingProvider(expired)
         return expired.size
     }
+
+    override suspend fun countExpiredBin(cutoffMs: Long): Int = messageDao.countExpiredBin(cutoffMs)
 
     // endregion
 
@@ -870,8 +925,9 @@ class MessageRepositoryImpl(
                 updated
             }
         if (completed != null && blocked && !recycleBinEnabled()) {
-            // Bin off: dropped outright, mirroring the SMS path.
-            deleteMessages(listOf(completed.id))
+            // Bin off: dropped outright, mirroring the SMS path. An automatic
+            // drop never deletes the phone's copy (guard on or off).
+            deleteMessagesKeepingProvider(listOf(completed.id))
             return null
         }
         return completed
@@ -973,7 +1029,7 @@ class MessageRepositoryImpl(
                 row
             }
         if (stored != null && blocked && !recycleBinEnabled()) {
-            deleteMessages(listOf(stored.id))
+            deleteMessagesKeepingProvider(listOf(stored.id))
             return null
         }
         return stored
@@ -1047,13 +1103,9 @@ class MessageRepositoryImpl(
                 providerThreadId = ThreadIdentity.anchorFor(sender, providerThreadId),
             ).withClassification(enriched, json)
         if (!binned) {
-            // Dropped outright - exactly what a committed delete with the
-            // bin off does. The provider copy goes too.
-            val dropped = listOfNotNull(systemSmsId)
-            if (dropped.isNotEmpty()) {
-                database.withTransaction { tombstone(listOf(entity)) }
-                releaseTombstonesIfDeleted(dropped, deleteFromProvider(dropped))
-            }
+            // Dropped outright by an automatic block rule: the phone's copy
+            // is never deleted (guard on or off), so it is tombstoned for good.
+            if (systemSmsId != null) database.withTransaction { tombstone(listOf(entity)) }
             return MessageRepository.IncomingIngest(entity, duplicate = false)
         }
         val stored =
@@ -1076,9 +1128,9 @@ class MessageRepositoryImpl(
                     }
                 }
             }
-        // Same commit the undo-window delete performs: the provider row is
-        // deleted and the app row rests in the bin (pending flag cleared).
-        stored?.let { commitStagedDelete(listOf(it.id), toBin = true) }
+        // The app row rests in the bin (pending flag cleared); an automatic
+        // block never deletes the phone's copy (guard on or off).
+        stored?.let { commitStagedDeleteCore(listOf(it.id), toBin = true, touchProvider = false) }
         return MessageRepository.IncomingIngest(stored ?: entity, duplicate = false)
     }
 
@@ -1584,13 +1636,12 @@ class MessageRepositoryImpl(
         // Keyword- and sender-blocked rows follow the same delete semantics
         // as the live path: bin ON -> inserted born-deleted (resting in the
         // bin, no derived rows); bin OFF -> not inserted at all. Their
-        // provider copies are removed after the page commits. The blocklist
+        // provider copies are left alone (never deleted by a block). The blocklist
         // set is read (and normalized) ONCE per page.
         val keywords = blockedKeywords()
         val blockedEntries = blockedSenders()
         val isBlocked = SenderNormalizer.matcher(blockedEntries)
         val binEnabled = if (keywords.isEmpty() && blockedEntries.isEmpty()) false else recycleBinEnabled()
-        val droppedSystemIds = mutableListOf<Long>()
         val binnedIds = mutableListOf<Long>()
         val inserted =
             database.withTransaction {
@@ -1679,7 +1730,6 @@ class MessageRepositoryImpl(
                     entities.map { entity ->
                         if (entity.deletedAt != null && !binEnabled) {
                             // Bin off: the row is dropped, never inserted.
-                            entity.systemSmsId?.let { droppedSystemIds += it }
                             null
                         } else {
                             entity
@@ -1706,10 +1756,10 @@ class MessageRepositoryImpl(
                 }
                 insertedList
             }
-        // Provider copies of keyword-blocked rows are removed after the page
-        // commits - the same order the committed-delete path uses.
-        commitStagedDelete(binnedIds, toBin = true)
-        releaseTombstonesIfDeleted(droppedSystemIds, deleteFromProvider(droppedSystemIds))
+        // Blocked rows rest in the bin; the phone's copy is never deleted by
+        // an automatic block (guard on or off). Dropped rows (bin off) were
+        // tombstoned in the page transaction.
+        commitStagedDeleteCore(binnedIds, toBin = true, touchProvider = false)
         return inserted
     }
 

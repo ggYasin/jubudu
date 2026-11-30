@@ -20,6 +20,7 @@ import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.calendar.ShamsiDigits
 import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
+import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -77,9 +78,11 @@ data class SettingsUiState(
     val showTransactionDetails: Boolean = false,
     /** Conversations/messages ordered by received (default) or sent time. */
     val messageSortOrder: MessageSortOrder = MessageSortOrder.RECEIVED,
-    /** Recycle bin for deleted messages (30-day retention); default ON. */
+    /** Recycle bin for deleted messages (retention set separately); default ON. */
     val recycleBinEnabled: Boolean = true,
     val keepProviderMessages: Boolean = true,
+    /** How long the recycle bin keeps entries (F4). */
+    val binRetention: BinRetention = BinRetention.DEFAULT,
     val showRichAvatars: Boolean = true,
     /** Privacy gate: false masks Finance balances behind the device lock. */
     val showBalance: Boolean = true,
@@ -242,6 +245,12 @@ data class PendingOtpClear(
     val count: Int,
 )
 
+/** A requested-but-unconfirmed SHORTER bin retention: [count] entries would be removed for good at once. */
+data class PendingBinRetention(
+    val retention: BinRetention,
+    val count: Int,
+)
+
 @HiltViewModel
 class SettingsViewModel
     @Inject
@@ -272,6 +281,9 @@ class SettingsViewModel
 
         /** Non-null while the OTP-cleanup confirmation dialog should be showing. */
         private val pendingOtpClearFlow = MutableStateFlow<PendingOtpClear?>(null)
+
+        private val pendingBinRetentionFlow = MutableStateFlow<PendingBinRetention?>(null)
+        val pendingBinRetention: StateFlow<PendingBinRetention?> = pendingBinRetentionFlow
         val pendingOtpClear: StateFlow<PendingOtpClear?> = pendingOtpClearFlow
 
         // endregion
@@ -380,6 +392,8 @@ class SettingsViewModel
             val dateTapSwitchesCalendar: Boolean = true,
             /** Filled by the ninth combine stage (delete guard). */
             val keepProviderMessages: Boolean = true,
+            /** Filled by the tenth combine stage (F4). */
+            val binRetention: BinRetention = BinRetention.DEFAULT,
         )
 
         // region Notifications
@@ -440,6 +454,8 @@ class SettingsViewModel
                 appearance.copy(dateTapSwitchesCalendar = tapSwitches)
             }.combine(settings.keepProviderMessages) { appearance, keep ->
                 appearance.copy(keepProviderMessages = keep)
+            }.combine(settings.binRetention) { appearance, retention ->
+                appearance.copy(binRetention = retention)
             }
 
         // region Notifications
@@ -555,6 +571,7 @@ class SettingsViewModel
                     messageSortOrder = appearanceState.messageSortOrder,
                     recycleBinEnabled = appearanceState.recycleBinEnabled,
                     keepProviderMessages = appearanceState.keepProviderMessages,
+                    binRetention = appearanceState.binRetention,
                     showRichAvatars = appearanceState.showRichAvatars,
                     logoBackground = appearanceState.logoBackground,
                     messageTextSize = appearanceState.messageTextSize,
@@ -612,6 +629,36 @@ class SettingsViewModel
         fun setMessageSortOrder(value: MessageSortOrder) = launchIo { settings.setMessageSortOrder(value) }
 
         fun setRecycleBinEnabled(value: Boolean) = launchIo { settings.setRecycleBinEnabled(value) }
+
+        /**
+         * Saves a longer (or equal) retention at once. A SHORTER one that would
+         * purge entries already in the bin first asks, with the count, via
+         * [pendingBinRetention]; nothing is saved (so nothing is purged) until
+         * [confirmBinRetention].
+         */
+        fun setBinRetention(value: BinRetention) =
+            launchIo {
+                val current = settings.binRetention.first()
+                val shorter = value.days != null && (current.days == null || value.days < current.days)
+                val cutoff = if (shorter) value.cutoffMs(System.currentTimeMillis()) else null
+                val count = if (cutoff != null) messageRepository.countExpiredBin(cutoff) else 0
+                if (count > 0) {
+                    pendingBinRetentionFlow.value = PendingBinRetention(value, count)
+                } else {
+                    settings.setBinRetention(value)
+                }
+            }
+
+        fun confirmBinRetention() =
+            launchIo {
+                val pending = pendingBinRetentionFlow.value ?: return@launchIo
+                pendingBinRetentionFlow.value = null
+                settings.setBinRetention(pending.retention)
+            }
+
+        fun dismissBinRetention() {
+            pendingBinRetentionFlow.value = null
+        }
 
         fun setKeepProviderMessages(value: Boolean) = launchIo { settings.setKeepProviderMessages(value) }
 
@@ -1134,7 +1181,7 @@ class SettingsViewModel
             launchIo {
                 busy.value = true
                 try {
-                    val deleted = messageRepository.deleteOtpOlderThan(pending.cutoffMs)
+                    val deleted = messageRepository.clearOtpOlderThan(pending.cutoffMs, toBin = settings.recycleBinEnabled.first())
                     events.emit(SettingsEvent.OtpCleared(deleted))
                 } finally {
                     busy.value = false
