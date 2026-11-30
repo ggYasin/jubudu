@@ -74,6 +74,7 @@ import app.jubudu.ui.inbox.BinScreen
 import app.jubudu.ui.inbox.InboxScreen
 import app.jubudu.ui.onboarding.OnboardingScreen
 import app.jubudu.ui.restore.RestoreScreen
+import app.jubudu.ui.rules.IranRulesScreen
 import app.jubudu.ui.rules.RuleWizardScreen
 import app.jubudu.ui.rules.RulesScreen
 import app.jubudu.ui.search.SearchScreen
@@ -527,6 +528,7 @@ private fun MainScaffold(
                     ),
             ) {
                 ConversationScreen(
+                    onEditIranRule = { family -> navController.navigate(Routes.iranRules(family)) },
                     onBack = { navController.popBackStack() },
                     onCreateRule = { sender, body -> navController.navigate(Routes.ruleWizard(sender, body)) },
                     // Forward: the compose screen with the text prefilled,
@@ -635,6 +637,16 @@ private fun MainScaffold(
                     onEditRule = { ruleId -> navController.navigate(Routes.ruleWizardEdit(ruleId)) },
                     onDuplicateRule = { ruleId -> navController.navigate(Routes.ruleWizardDuplicate(ruleId)) },
                     onOpenSpamChoices = { navController.navigate(Routes.SPAM_CHOICES) },
+                    onOpenPersianRules = { navController.navigate(Routes.iranRules()) },
+                )
+            }
+            composable(
+                route = Routes.IRAN_RULES,
+                arguments = listOf(navArgument("family") { defaultValue = "" }),
+            ) { entry ->
+                IranRulesScreen(
+                    onBack = { navController.popBackStack() },
+                    initialFamily = entry.arguments?.getString("family")?.ifEmpty { null },
                 )
             }
             composable(Routes.SPAM_CHOICES) { VerdictInventoryScreen(onBack = { navController.popBackStack() }) }
