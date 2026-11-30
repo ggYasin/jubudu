@@ -64,7 +64,15 @@ class CategoryBehaviourRoutingTest {
             otpNotifier = OtpNotifier(context, resolver, iconFactory, gate, mutedGate),
             messageNotifier = MessageNotifier(context, resolver, iconFactory, gate, mutedGate),
             transactionNotifier =
-                TransactionNotifier(context, Json { ignoreUnknownKeys = true }, resolver, iconFactory, gate, mutedGate, GregorianCalendarProvider),
+                TransactionNotifier(
+                    context,
+                    Json { ignoreUnknownKeys = true },
+                    resolver,
+                    iconFactory,
+                    gate,
+                    mutedGate,
+                    GregorianCalendarProvider,
+                ),
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
             codeEffects = effects,
