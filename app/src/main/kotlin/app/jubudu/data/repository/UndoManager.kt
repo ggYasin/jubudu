@@ -1,5 +1,6 @@
 package app.jubudu.data.repository
 
+import app.jubudu.domain.model.BinRetention
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -30,6 +31,8 @@ class UndoManager(
     private val scope: CoroutineScope,
     /** Reads Settings → Messages → Recycle bin at commit time. */
     private val recycleBinEnabled: suspend () -> Boolean,
+    /** Reads Settings > Messages > "Keep deleted messages for" (F4). */
+    private val binRetention: suspend () -> BinRetention = { BinRetention.DEFAULT },
     private val undoWindowMs: Long = UNDO_WINDOW_MS,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
@@ -120,13 +123,13 @@ class UndoManager(
 
     /**
      * Startup recovery + bin maintenance: commits any staged deletion that
-     * survived process death, then purges bin rows past the 30-day
-     * retention.
+     * survived process death, then purges bin rows past the chosen
+     * retention (never the phone's own copy).
      */
     fun onAppStart() {
         scope.launch {
             repository.commitAllPendingDeletes(toBin = recycleBinEnabled())
-            repository.purgeExpiredBin(clock() - BIN_RETENTION_MS)
+            binRetention().cutoffMs(clock())?.let { repository.purgeExpiredBin(it) }
         }
     }
 
@@ -163,8 +166,5 @@ class UndoManager(
     companion object {
         /** Snackbar-length window, matching Gmail's transient undo. */
         const val UNDO_WINDOW_MS = 5_000L
-
-        /** Fixed recycle-bin retention: 30 days, stated in the settings row. */
-        const val BIN_RETENTION_MS = 30L * 24 * 60 * 60 * 1_000
     }
 }

@@ -233,6 +233,8 @@ class UndoManagerTest {
             return 0
         }
 
+        override suspend fun countExpiredBin(cutoffMs: Long): Int = 0
+
         // region unused
 
         override fun observeInbox(

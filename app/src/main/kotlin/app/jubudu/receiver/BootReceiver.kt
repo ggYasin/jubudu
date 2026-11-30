@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.jubudu.di.ApplicationScope
-import app.jubudu.work.MessageScheduler
 import app.jubudu.work.ReminderAlarmScheduler
+import app.jubudu.work.ScheduledSendRecovery
 import app.jubudu.work.WorkScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +30,7 @@ class BootReceiver : BroadcastReceiver() {
     lateinit var reminderAlarmScheduler: ReminderAlarmScheduler
 
     @Inject
-    lateinit var messageScheduler: MessageScheduler
+    lateinit var scheduledSendRecovery: ScheduledSendRecovery
 
     @Inject
     @ApplicationScope
@@ -47,7 +47,7 @@ class BootReceiver : BroadcastReceiver() {
                 applicationScope.launch {
                     try {
                         reminderAlarmScheduler.rescheduleAll()
-                        messageScheduler.rearmAll()
+                        scheduledSendRecovery.recover()
                     } finally {
                         pendingResult.finish()
                     }
@@ -58,7 +58,7 @@ class BootReceiver : BroadcastReceiver() {
                 val pendingResult = goAsync()
                 applicationScope.launch {
                     try {
-                        messageScheduler.rearmAll()
+                        scheduledSendRecovery.recover()
                     } finally {
                         pendingResult.finish()
                     }

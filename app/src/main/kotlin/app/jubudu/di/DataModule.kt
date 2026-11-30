@@ -360,6 +360,7 @@ object DataModule {
             repository = repository,
             scope = scope,
             recycleBinEnabled = { settings.recycleBinEnabled.first() },
+            binRetention = { settings.binRetention.first() },
         )
 
     @Provides

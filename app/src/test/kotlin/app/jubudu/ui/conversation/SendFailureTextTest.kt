@@ -37,6 +37,7 @@ class SendFailureTextTest {
             R.string.send_failure_no_service to "send_failure_no_service",
             R.string.send_failure_short_code_blocked to "send_failure_short_code_blocked",
             R.string.send_failure_dispatch to "send_failure_dispatch",
+            R.string.send_failure_app_stopped to "send_failure_app_stopped",
             R.string.send_failure_unknown to "send_failure_unknown",
             R.string.send_failure_data_sim_hint to "send_failure_data_sim_hint",
             R.string.conversation_not_sent to "conversation_not_sent",
@@ -51,6 +52,7 @@ class SendFailureTextTest {
             R.string.conversation_not_sent_no_service to "conversation_not_sent_no_service",
             R.string.conversation_not_sent_short_code_blocked to "conversation_not_sent_short_code_blocked",
             R.string.conversation_not_sent_dispatch to "conversation_not_sent_dispatch",
+            R.string.conversation_not_sent_app_stopped to "conversation_not_sent_app_stopped",
         )
 
     private fun explanation(reason: SendFailureReason?): String = string(resourceName.getValue(SendFailureText.explanationRes(reason)))

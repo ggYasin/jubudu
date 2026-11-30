@@ -31,13 +31,22 @@ class OtpAutoDeleteWorker
         override suspend fun doWork(): Result {
             val policy = settingsRepository.otpAutoDeletePolicy.first()
             val cutoff = cutoffFor(policy, System.currentTimeMillis()) ?: return Result.success()
-            val stale = messageDao.messagesOlderThan(Category.OTP, cutoff)
+            // Only codes since the last run's cutoff: a code the user restored
+            // from the bin has a timestamp below the watermark and is never
+            // picked again.
+            val last = settingsRepository.otpAutoDeleteLastCutoff.first()
+            val stale = messageDao.idsOlderThanSince(Category.OTP, last, cutoff)
             if (stale.isNotEmpty()) {
-                // Through the repository: its hard delete also tombstones the
-                // provider rows the delete guard keeps, so the catch-up import
-                // cannot bring an auto-deleted code back.
-                messageRepository.deleteMessages(stale.map { it.id })
+                // Automatic path: to the recycle bin when it is on (restorable
+                // until the retention ends), a hard delete otherwise - and in
+                // both cases the phone's own copy is left alone whatever the
+                // delete guard says. The repository tombstones the kept
+                // provider rows so the catch-up import cannot bring a code back.
+                messageRepository.autoDeleteMessages(stale, toBin = settingsRepository.recycleBinEnabled.first())
             }
+            // After the commit; never moves back (a wider policy must not make
+            // restored codes eligible again).
+            if (cutoff > last) settingsRepository.setOtpAutoDeleteLastCutoff(cutoff)
             return Result.success()
         }
 

@@ -144,6 +144,8 @@ class SettingsCatalogTest {
                 "Recycle bin",
                 // Delete guard: beside the recycle bin, the other delete switch.
                 "Keep the phone's SMS store untouched",
+                // F4: how long the recycle bin keeps an entry, with the other delete rows.
+                "Keep deleted messages for",
                 "Block & allow list",
                 // The gentler sibling of the block list, directly under it.
                 "Muted senders",
@@ -390,10 +392,12 @@ class SettingsCatalogTest {
                 "Shamsi digits",
                 // Messages: the delete guard (keep the phone's SMS store untouched).
                 "Keep the phone's SMS store untouched",
+                // Messages (F4): how long the recycle bin keeps an entry.
+                "Keep deleted messages for",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 35 additions = 67 rows.
+        // No row lost, none dropped: 32 survivors + 36 additions = 68 rows (F4 added "Keep deleted messages for").
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
