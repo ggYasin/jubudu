@@ -83,7 +83,7 @@ class IrFinanceExtractor(
         sender: String,
         lines: List<String>,
     ): Ctx? {
-        val senderKey = sender.trim().lowercase()
+        val senderKey = sender.trim().lowercase().let { if (it.length > 1 && it[0] == '+' && it.drop(1).all(Char::isDigit)) it.drop(1) else it }
         pack.bankBySender(senderKey)?.let { return Ctx(it.key, it, false) }
         pack.genericBySender(senderKey)?.let { return Ctx(it.key, pack.bankByKey(it.key), false) }
         val type = IranSenderType.of(sender)
