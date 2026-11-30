@@ -9,7 +9,6 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
 import app.jubudu.domain.categorizer.SenderIdLookup
-import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.mms.SendFailureReason
 import app.jubudu.notification.MessageNotifier
 import app.jubudu.notification.MutedSenderGate
@@ -117,7 +116,7 @@ class DelayedSendMarkerRecoveryTest {
         }
 
     @Test
-    fun `a clock set back keeps a pending send pending and short, not hours late`() =
+    fun `a marked row beyond the longest delay is a user schedule so the marker is cleared and the time kept`() =
         runBlocking<Unit> {
             val delayed = scheduler.schedule(phone, "undo me", null, now + 3_600_000L, delayedSend = true)
             val planned = scheduler.schedule(phone, "planned", null, now + 3_600_000L)
@@ -125,8 +124,8 @@ class DelayedSendMarkerRecoveryTest {
             scheduler.rearmAll(nowMs = now)
 
             val row = dao.getById(delayed)!!
-            assertThat(PendingSend.isPending(row)).isTrue()
-            assertThat(row.scheduledAt!!).isAtMost(now + DelayedSendDelay.entries.maxOf { it.millis })
+            assertThat(PendingSend.isPending(row)).isFalse()
+            assertThat(row.scheduledAt).isEqualTo(now + 3_600_000L)
             assertThat(dao.getById(planned)!!.scheduledAt).isEqualTo(now + 3_600_000L)
             assertThat(gateway.sends).isEmpty()
         }

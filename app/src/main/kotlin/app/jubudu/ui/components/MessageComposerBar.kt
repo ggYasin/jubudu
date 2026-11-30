@@ -408,6 +408,13 @@ fun MessageComposerBar(
                                     interactionSource = interactionSource,
                                     placeholder = { Text(stringResource(R.string.conversation_reply_hint)) },
                                     colors = colors,
+                                    // The expand toggle overlays the field's end corner (layout
+                                    // direction): reserve that space so text never runs under
+                                    // it, whether the text itself is LTR or RTL (RTL text
+                                    // starts at the toggle's edge). Constant, so the toggle
+                                    // fading in at the 1->2 line boundary re-wraps nothing.
+                                    contentPadding =
+                                        OutlinedTextFieldDefaults.contentPadding(end = ComposerToggleMetrics.TextEndReserve),
                                     container = {
                                         OutlinedTextFieldDefaults.Container(
                                             enabled = true,
@@ -635,6 +642,9 @@ internal object ComposerToggleMetrics {
 
     /** Padding that makes the box: (48 - 20) / 2 = 14dp per side. */
     val GlyphPadding = (TouchTarget - GlyphSize) / 2
+
+    /** Inner end padding of the text area: clears the 48dp toggle box that overlays its corner. */
+    val TextEndReserve = TouchTarget
 }
 
 /**
