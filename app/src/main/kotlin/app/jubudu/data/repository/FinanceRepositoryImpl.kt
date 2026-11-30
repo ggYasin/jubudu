@@ -19,6 +19,7 @@ class FinanceRepositoryImpl(
     private val transactionDao: TransactionDao,
     private val accountDao: AccountDao,
     private val reminderDao: ReminderDao,
+    private val corrections: FinanceCorrections? = null,
 ) : FinanceRepository {
     override fun observeTransactions(): Flow<List<TransactionEntity>> = transactionDao.observeAll()
 
@@ -92,4 +93,18 @@ class FinanceRepositoryImpl(
         transactionId: Long,
         note: String?,
     ) = transactionDao.setNote(transactionId, note)
+
+    override suspend fun correctTransaction(
+        transactionId: Long,
+        correction: FinanceCorrection,
+    ) {
+        corrections?.apply(transactionId, correction)
+    }
+
+    override suspend fun setAccountNickname(
+        accountId: Long,
+        nickname: String?,
+    ) {
+        corrections?.setNickname(accountId, nickname)
+    }
 }

@@ -67,4 +67,16 @@ interface FinanceRepository {
         transactionId: Long,
         note: String?,
     )
+
+    /** Applies a user correction to an Iranian finance row (spec 4.4); a no-op where corrections are not available. */
+    suspend fun correctTransaction(
+        transactionId: Long,
+        correction: FinanceCorrection,
+    ) {}
+
+    /** Names an account ("Salary"); null or blank clears the name. */
+    suspend fun setAccountNickname(
+        accountId: Long,
+        nickname: String?,
+    ) {}
 }

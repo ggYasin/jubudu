@@ -1,9 +1,12 @@
 package app.jubudu.ui.finance
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +26,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.db.TransactionFlags
+import app.jubudu.data.repository.FinanceCorrection
 import app.jubudu.domain.model.CurrencyCatalog
+import app.jubudu.domain.model.IranUnit
+import app.jubudu.domain.model.MerchantCategory
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.ui.components.BalanceMask
 import app.jubudu.ui.theme.LocalSemanticAmountColors
@@ -91,6 +98,8 @@ fun TransactionExpansionDetails(
     balancesRevealed: Boolean,
     onOpenMessage: () -> Unit,
     onAddNote: (() -> Unit)? = null,
+    /** User corrections of an Iranian row (finance-port-spec 4.4); null where the screen offers none. */
+    onCorrect: ((FinanceCorrection) -> Unit)? = null,
 ) {
     var smsBody by remember(tx.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(tx.id) {
@@ -145,6 +154,22 @@ fun TransactionExpansionDetails(
                 )
             }
         }
+        if (tx.currency == CurrencyCatalog.IRR_CODE && MoneyFormat.iranDisplay.unit == IranUnit.TOMAN) {
+            // Toman is rounded; the bank's exact figure is always one line away (finance-port-spec 6).
+            val exact = MoneyFormat.formatIran(tx.amount, IranUnit.RIAL, MoneyFormat.iranDisplay.persianDigits)
+            Text(
+                text = stringResource(R.string.finance_exact_rial, exact),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IranFinanceDisplay.uncertainReason(tx)?.let {
+            Text(
+                text = uncertainExplanation(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         content.referenceNumber?.let {
             Text(
                 text = stringResource(R.string.account_reference, it),
@@ -161,6 +186,7 @@ fun TransactionExpansionDetails(
             )
         }
         Row {
+            if (onCorrect != null && IranFinanceDisplay.isIranian(tx)) CorrectionMenu(tx, onCorrect)
             onAddNote?.let { addNote ->
                 TextButton(onClick = addNote) {
                     Text(stringResource(R.string.account_add_note))
@@ -170,5 +196,79 @@ fun TransactionExpansionDetails(
                 Text(stringResource(R.string.account_open_message))
             }
         }
+    }
+}
+
+/** The "Edit" menu of an Iranian row: rename, category, totals, own-transfer, not-a-transaction (spec 4.4). */
+@Composable
+private fun CorrectionMenu(
+    tx: TransactionEntity,
+    onCorrect: (FinanceCorrection) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var showCategories by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    val excluded = tx.flags and TransactionFlags.USER_EXCLUDED != 0
+    val own = tx.flags and TransactionFlags.OWN_TRANSFER != 0
+    Box {
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.action_edit)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.finance_edit_rename)) },
+                onClick = {
+                    open = false
+                    renaming = true
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.finance_edit_category)) },
+                onClick = {
+                    open = false
+                    showCategories = true
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (excluded) R.string.finance_edit_include else R.string.finance_edit_exclude)) },
+                onClick = {
+                    open = false
+                    onCorrect(FinanceCorrection.Excluded(!excluded))
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (own) R.string.finance_edit_not_own else R.string.finance_edit_own)) },
+                onClick = {
+                    open = false
+                    onCorrect(FinanceCorrection.OwnTransfer(!own))
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.finance_edit_not_transaction)) },
+                onClick = {
+                    open = false
+                    onCorrect(FinanceCorrection.NotTransaction)
+                },
+            )
+        }
+        DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
+            MerchantCategory.entries.forEach { category ->
+                DropdownMenuItem(
+                    text = { Text(merchantCategoryLabel(category)) },
+                    onClick = {
+                        showCategories = false
+                        onCorrect(FinanceCorrection.Category(category))
+                    },
+                )
+            }
+        }
+    }
+    if (renaming) {
+        RenameTransactionDialog(
+            initial = tx.merchantName.orEmpty(),
+            onDismiss = { renaming = false },
+            onConfirm = {
+                renaming = false
+                onCorrect(FinanceCorrection.Title(it))
+            },
+        )
     }
 }

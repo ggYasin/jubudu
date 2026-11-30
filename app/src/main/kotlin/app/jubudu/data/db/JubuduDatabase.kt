@@ -34,8 +34,9 @@ import java.time.ZoneId
         RuleOverlayEntity::class,
         FamilySwitchEntity::class,
         ConversationSettingsEntity::class,
+        FinanceOverrideEntity::class,
     ],
-    version = 28,
+    version = 29,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -173,6 +174,9 @@ import java.time.ZoneId
         // v27 -> v28: adds the conversation_settings table (per-conversation never-spam / always-spam / never-code / uses-company
         // switches and the future strictness level, keyed by normalized sender). Pure addition; no conversation has a switch set.
         AutoMigration(from = 27, to = 28),
+        // v28 -> v29: Iranian finance (finance-port-spec 4.2): transactions.kind / ruleId / merchantSourceSmsId / flags, accounts.nickname,
+        // reminders.currency and the finance_overrides table (user corrections). Pure additions; existing rows keep NULL / 0.
+        AutoMigration(from = 28, to = 29),
     ],
 )
 @TypeConverters(Converters::class)
@@ -202,6 +206,8 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun iranOverlayDao(): IranOverlayDao
 
     abstract fun conversationSettingsDao(): ConversationSettingsDao
+
+    abstract fun financeOverrideDao(): FinanceOverrideDao
 
     /**
      * The auto migration creates the empty `messages_fts` virtual table;

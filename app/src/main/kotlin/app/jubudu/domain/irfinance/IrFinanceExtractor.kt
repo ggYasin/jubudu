@@ -16,7 +16,7 @@ import java.util.regex.Pattern
  * Ledger or BalanceOnly result.
  */
 class IrFinanceExtractor(
-    private val pack: IrFinancePack,
+    val pack: IrFinancePack,
     private val codeExtractor: CodeExtractor? = null,
 ) {
     private class Ctx(

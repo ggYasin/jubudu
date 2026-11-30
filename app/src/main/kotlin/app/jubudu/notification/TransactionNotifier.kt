@@ -305,6 +305,8 @@ class TransactionNotifier
                 // along under "currency"; absent means rupees (the encoding
                 // every pre-v23 row uses).
                 val currency = details["currency"] ?: CurrencyCatalog.INR_CODE
+                // A dynamic password with a requested amount (Iranian bank) keeps its code notification: never a transaction one.
+                if (details.containsKey("otp_code") && details.containsKey(REQUESTED_AMOUNT_KEY)) return null
                 val amount = details["amount"]?.replace(",", "")?.toDoubleOrNull()
                 val type = details["type"]?.lowercase()
                 // Balances and bill figures carry the message's own currency

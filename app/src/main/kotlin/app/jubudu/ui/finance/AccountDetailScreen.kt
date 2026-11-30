@@ -47,6 +47,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.repository.FinanceCorrection
+import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.ui.common.AppCalendar
 import app.jubudu.ui.common.RelativeTime
@@ -70,6 +72,7 @@ fun AccountDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var noteDialogFor by remember { mutableStateOf<TransactionEntity?>(null) }
+    var nameDialog by remember { mutableStateOf(false) }
     // Single-expansion contract shared with the Finance tab's lists:
     // at most one row shows its inline details at a time.
     var expandedTxId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -107,7 +110,7 @@ fun AccountDetailScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            maskedAccountLabel(state.accountNumber)?.let { label ->
+                            maskedAccountLabel(state.accountNumber, state.account?.nickname)?.let { label ->
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -123,6 +126,11 @@ fun AccountDetailScreen(
                             Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
+                    }
+                },
+                actions = {
+                    if (state.account?.currency == CurrencyCatalog.IRR_CODE) {
+                        TextButton(onClick = { nameDialog = true }) { Text(stringResource(R.string.finance_edit_account_name)) }
                     }
                 },
                 // No per-screen reveal eye here: the transaction list (individual
@@ -226,6 +234,7 @@ fun AccountDetailScreen(
                         balancesRevealed = state.balancesRevealed,
                         onAddNote = { noteDialogFor = tx },
                         onOpenMessage = { openTransaction(tx) },
+                        onCorrect = { viewModel.correct(tx.id, it) },
                     )
                 }
             }
@@ -239,6 +248,17 @@ fun AccountDetailScreen(
         }
     }
 
+    if (nameDialog) {
+        val account = state.account
+        AccountNameDialog(
+            initial = account?.nickname.orEmpty(),
+            onDismiss = { nameDialog = false },
+            onConfirm = {
+                nameDialog = false
+                account?.let { a -> viewModel.setNickname(a.id, it) }
+            },
+        )
+    }
     noteDialogFor?.let { tx ->
         AddNoteDialog(
             initial = tx.note.orEmpty(),
@@ -261,6 +281,7 @@ private fun TransactionRow(
     balancesRevealed: Boolean,
     onAddNote: () -> Unit,
     onOpenMessage: () -> Unit,
+    onCorrect: (FinanceCorrection) -> Unit,
 ) {
     Card(
         modifier =
@@ -278,12 +299,7 @@ private fun TransactionRow(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = tx.merchantName ?: tx.bankName.ifBlank { stringResource(R.string.finance_transaction) },
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    TransactionTitleText(tx, style = MaterialTheme.typography.titleSmall)
                     Text(
                         text = RelativeTime.format(tx.timestamp, rememberRelativeTimeStrings()),
                         style = MaterialTheme.typography.labelMedium,
@@ -308,6 +324,7 @@ private fun TransactionRow(
                     balancesRevealed = balancesRevealed,
                     onOpenMessage = onOpenMessage,
                     onAddNote = onAddNote,
+                    onCorrect = onCorrect,
                 )
             }
         }
@@ -337,5 +354,28 @@ private fun AddNoteDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
+    )
+}
+
+@Composable
+private fun AccountNameDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.finance_edit_account_name)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.finance_edit_account_name_label)) },
+            )
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

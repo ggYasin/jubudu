@@ -3,8 +3,11 @@ package app.jubudu.ui.finance
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.db.TransactionFlags
 import app.jubudu.data.prefs.SettingsRepository
+import app.jubudu.data.repository.FinanceCorrection
 import app.jubudu.data.repository.FinanceRepository
 import app.jubudu.di.IoDispatcher
 import app.jubudu.domain.calendar.CalendarStyle
@@ -73,6 +76,8 @@ data class AccountDetailUiState(
     /** True when balances may render: setting ON, or unlocked this session. */
     val balancesRevealed: Boolean = true,
     val loaded: Boolean = false,
+    /** The account row (id and nickname), once it is known. */
+    val account: AccountEntity? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,8 +110,11 @@ class AccountDetailViewModel
                             financeRepository.observeTransactionsByAccount(accountNumber, bankName, limit),
                             filter,
                             settingsRepository.calendarStyle,
-                        ) { allTransactions, page, currentFilter, calendar ->
-                            buildState(allTransactions, page, currentFilter, calendar)
+                            financeRepository.observeAccounts(),
+                        ) { allTransactions, page, currentFilter, calendar, accounts ->
+                            buildState(allTransactions, page, currentFilter, calendar).copy(
+                                account = accounts.firstOrNull { it.accountNumber == accountNumber && it.bankName == bankName },
+                            )
                         }
                     }.onEach { state ->
                         if (state.loadedCount >= txLimit.value || !state.hasMoreTransactions) loadingMore.value = false
@@ -161,7 +169,8 @@ class AccountDetailViewModel
                         // a foreign-currency spend on the card is listed in its
                         // own currency and counted, never added into the header.
                         val currency = MonthSummary.dominantCurrency(allTransactions)
-                        val (inCurrency, other) = txs.partition { it.currency == currency }
+                        val (inCurrency, other) =
+                            txs.filter { it.flags and TransactionFlags.OUT_OF_TOTALS == 0 }.partition { it.currency == currency }
                         MonthGroup(
                             month = month,
                             credits = inCurrency.filter { it.type == TransactionType.CREDIT }.sumOf { it.amount },
@@ -185,6 +194,22 @@ class AccountDetailViewModel
 
         fun setFilter(value: TxFilter) {
             filter.value = value
+        }
+
+        /** Applies a user correction to an Iranian finance row (spec 4.4). */
+        fun correct(
+            transactionId: Long,
+            correction: FinanceCorrection,
+        ) {
+            viewModelScope.launch(ioDispatcher) { financeRepository.correctTransaction(transactionId, correction) }
+        }
+
+        /** Names an account; blank clears the name. */
+        fun setNickname(
+            accountId: Long,
+            nickname: String?,
+        ) {
+            viewModelScope.launch(ioDispatcher) { financeRepository.setAccountNickname(accountId, nickname) }
         }
 
         fun addNote(

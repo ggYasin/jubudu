@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,9 +44,11 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.repository.FinanceCorrection
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.MoneyFormat
 import app.jubudu.ui.common.RelativeTime
@@ -250,6 +254,7 @@ fun FinanceScreen(
                         onToggleExpanded = { expandedTxId = TransactionExpansion.toggle(expandedTxId, it) },
                         loadSms = viewModel::smsBodyFor,
                         onOpenTransaction = openTransaction,
+                        onCorrect = viewModel::correct,
                         onLoadMore = viewModel::loadMore,
                     )
                 }
@@ -261,6 +266,7 @@ fun FinanceScreen(
                         onToggleExpanded = { expandedTxId = TransactionExpansion.toggle(expandedTxId, it) },
                         loadSms = viewModel::smsBodyFor,
                         onOpenTransaction = openTransaction,
+                        onCorrect = viewModel::correct,
                     )
                 }
             }
@@ -408,7 +414,7 @@ private fun BankAccountCard(
                 Text(
                     text =
                         listOfNotNull(
-                            maskedAccountLabel(account.accountNumber),
+                            maskedAccountLabel(account.accountNumber, account.nickname),
                             stringResource(
                                 R.string.finance_updated,
                                 RelativeTime.format(account.lastUpdated, rememberRelativeTimeStrings()),
@@ -550,6 +556,7 @@ private fun LazyListScope.transactionsSection(
     onToggleExpanded: (Long) -> Unit,
     loadSms: suspend (rawSmsId: Long) -> String?,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (Long, FinanceCorrection) -> Unit,
     onLoadMore: () -> Unit,
 ) {
     if (state.latestTransactions.isEmpty()) {
@@ -566,6 +573,7 @@ private fun LazyListScope.transactionsSection(
             balanceGated = state.balanceGated,
             balancesRevealed = state.balancesRevealed,
             onOpenTransaction = onOpenTransaction,
+            onCorrect = { onCorrect(tx.id, it) },
         )
     }
     item(key = "tx_load_more") {
@@ -584,6 +592,7 @@ private fun LazyListScope.rechargesSection(
     onToggleExpanded: (Long) -> Unit,
     loadSms: suspend (rawSmsId: Long) -> String?,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (Long, FinanceCorrection) -> Unit,
 ) {
     if (state.rechargeTransactions.isEmpty()) {
         emptySectionItem()
@@ -599,6 +608,7 @@ private fun LazyListScope.rechargesSection(
             balanceGated = state.balanceGated,
             balancesRevealed = state.balancesRevealed,
             onOpenTransaction = onOpenTransaction,
+            onCorrect = { onCorrect(tx.id, it) },
         )
     }
 }
@@ -620,6 +630,7 @@ private fun TransactionRow(
     balanceGated: Boolean,
     balancesRevealed: Boolean,
     onOpenTransaction: (TransactionEntity) -> Unit,
+    onCorrect: (FinanceCorrection) -> Unit,
 ) {
     Column {
         ListItem(
@@ -643,16 +654,12 @@ private fun TransactionRow(
                 )
             },
             headlineContent = {
-                Text(
-                    text = tx.merchantName ?: tx.bankName.ifBlank { stringResource(R.string.finance_transaction) },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                TransactionTitleText(tx)
             },
             supportingContent = {
                 Text(
                     text =
-                        listOfNotNull(tx.bankName.takeIf { it.isNotBlank() }, tx.accountNumber.takeIf { it.isNotBlank() })
+                        listOfNotNull(tx.bankName.takeIf { it.isNotBlank() }, rowAccountText(tx))
                             .joinToString(" · ") + "  " + RelativeTime.format(tx.timestamp, rememberRelativeTimeStrings()),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -667,6 +674,7 @@ private fun TransactionRow(
                     balanceGated = balanceGated,
                     balancesRevealed = balancesRevealed,
                     onOpenMessage = { onOpenTransaction(tx) },
+                    onCorrect = onCorrect,
                 )
             }
         }
@@ -981,7 +989,7 @@ private fun CreditCardCard(
                         maxLines = FinanceRowLayout.MAX_NAME_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    maskedAccountLabel(card.account.accountNumber)?.let { label ->
+                    maskedAccountLabel(card.account.accountNumber, card.account.nickname)?.let { label ->
                         Text(
                             text = label,
                             style = MaterialTheme.typography.bodyMedium,
@@ -1075,4 +1083,21 @@ private fun CreditCardCard(
             }
         }
     }
+}
+
+/** Asks for the user's own name of a transaction (finance-port-spec 4.4). */
+@Composable
+fun RenameTransactionDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.finance_edit_rename_title)) },
+        text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
+        confirmButton = { TextButton(onClick = { onConfirm(text) }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

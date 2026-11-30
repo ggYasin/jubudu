@@ -2,6 +2,7 @@ package app.jubudu.ui.finance
 
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.TransactionEntity
+import app.jubudu.data.db.TransactionFlags
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.MerchantCategory
@@ -103,6 +104,8 @@ object MonthSummary {
         cards: CardIdentity,
     ): Boolean {
         if (tx.category == MerchantCategory.TRANSFER) return true
+        // Iranian rows: a paired own-account transfer and a row the user excluded (finance-port-spec 4.5, 4.4).
+        if (tx.flags and TransactionFlags.OUT_OF_TOTALS != 0) return true
         val onCard =
             tx.accountId?.let { it in cards.ids }
                 ?: (tx.accountNumber.isNotBlank() && (tx.accountNumber to tx.bankName) in cards.numberBankPairs)

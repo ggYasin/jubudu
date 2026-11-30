@@ -40,6 +40,9 @@ import app.jubudu.domain.iranrules.IranRegion
 import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.iranrules.IranRuntime
 import app.jubudu.domain.iranrules.IranSettings
+import app.jubudu.domain.irfinance.IrFinanceCategory
+import app.jubudu.domain.irfinance.IrFinanceExtractor
+import app.jubudu.domain.irfinance.IrFinanceResult
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CategorizationResult
 import app.jubudu.domain.model.Category
@@ -159,6 +162,7 @@ class MessageRepositoryImpl(
     private val accountDao get() = database.accountDao()
     private val transactionDao get() = database.transactionDao()
     private val reminderDao get() = database.reminderDao()
+    private val irFinancePersistence by lazy { IrFinancePersistence(database, json) }
     private val ruleDao get() = database.ruleDao()
     private val draftDao get() = database.draftDao()
     private val threadPinDao get() = database.threadPinDao()
@@ -1331,6 +1335,7 @@ class MessageRepositoryImpl(
             preservedNote = previousTx?.note,
             preservedDismissedAt = previousDismissedAt,
             touchedAccounts = touchedAccounts,
+            previousTx = previousTx,
         )
     }
 
@@ -2054,6 +2059,10 @@ class MessageRepositoryImpl(
         val balanceStatement: BalanceStatement? = null,
         /** Issuer-confirmed TOTAL limit: refreshes the card, never a transaction. */
         val totalLimit: TotalLimitStatement? = null,
+        /** The Iranian finance reading of the message (finance-port-spec 4.3), null when the pack does not apply. */
+        val irFinance: IrFinanceResult? = null,
+        /** The extractor that produced [irFinance]; the merchant join re-runs it on neighbouring messages. */
+        val irExtractor: IrFinanceExtractor? = null,
     )
 
     /** Runs categorizer + parsers and merges rule extracts with parser output. */
@@ -2084,7 +2093,13 @@ class MessageRepositoryImpl(
         // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
         // rule engine cuts shown text extracts from the original via the offset map).
         val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
-        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam, iran)
+        val categorized = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam, iran)
+        val irExtractor = iran?.runtime?.pack?.financeExtractor
+        val irFinance = irExtractor?.extract(sender, body, timestampMs)
+        // A bank message the Iranian extractor read (or rejected with a bank identified) owns its money meaning: the host
+        // parsers cannot be right on it (spec 4.3 step 1).
+        val irHandled = irFinance != null && (irFinance !is IrFinanceResult.NotFinance || irFinance.bank != null)
+        val result = IrFinanceCategory.lift(categorized, irFinance, iran?.switches?.spamOverride)
         val extracts = result.extracted
 
         // The code that is stored (and later copied / shown in the notification) is
@@ -2098,6 +2113,10 @@ class MessageRepositoryImpl(
         val parsedTx = transactionParser.parse(sender, evalBody)
         val transaction =
             when {
+                irHandled -> {
+                    null
+                }
+
                 // Statement/bill notices ("Statement is sent...", "Total of Rs X
                 // ... is due") describe money OWED - they must never become a
                 // transaction, whether from the parser or from rule extracts.
@@ -2193,7 +2212,7 @@ class MessageRepositoryImpl(
         // balance-carrying extract set or a parser match keeps unrelated
         // messages from ever refreshing an account.
         val balanceStatement =
-            if (transaction == null) {
+            if (transaction == null && !irHandled) {
                 balanceFromExtracts(sender, evalBody, extracts, result.typed)
                     ?: transactionParser.parseBalanceStatement(sender, evalBody)
             } else {
@@ -2203,7 +2222,7 @@ class MessageRepositoryImpl(
         // An issuer-confirmed total-limit statement ("changed from INR X to
         // INR Y", "Your new limit is ...") refreshes the card's total so
         // outstanding/utilization stay derivable without any manual entry.
-        val totalLimit = transactionParser.parseTotalLimit(sender, evalBody)
+        val totalLimit = if (irHandled) null else transactionParser.parseTotalLimit(sender, evalBody)
 
         val merged = LinkedHashMap<String, String>()
         transaction?.let { tx ->
@@ -2234,6 +2253,7 @@ class MessageRepositoryImpl(
             statement.bankName?.let { merged.putIfAbsent("bank", it) }
         }
         otpCode?.let { merged["otp_code"] = it }
+        irFinance?.let { merged.putAll(IrFinanceCategory.extractedKeys(it, irExtractor?.pack)) }
         // Rule-extracted values win over parser heuristics for shared keys.
         merged.putAll(extracts)
         // ...except the merchant: the transaction above already applied the
@@ -2280,6 +2300,8 @@ class MessageRepositoryImpl(
             delivery = delivery,
             balanceStatement = balanceStatement,
             totalLimit = totalLimit,
+            irFinance = irFinance,
+            irExtractor = irExtractor,
         )
     }
 
@@ -2306,7 +2328,14 @@ class MessageRepositoryImpl(
          * derived rows, so they cannot strand an account).
          */
         touchedAccounts: MutableSet<Long>? = null,
+        /** The row this message derived before (re-sort): the Iranian path keeps its merchant when the password is gone. */
+        previousTx: TransactionEntity? = null,
     ) {
+        val irFinance = enriched.irFinance
+        val irExtractor = enriched.irExtractor
+        if (irFinance != null && irExtractor != null) {
+            irFinancePersistence.persist(messageId, timestampMs, irFinance, irExtractor, previousTx, preservedNote, touchedAccounts)
+        }
         enriched.transaction?.let { tx ->
             val accountNumber = tx.accountLast4 ?: ""
             val canonicalBank = SenderNameResolver.canonicalize(tx.bankName).orEmpty()

@@ -163,6 +163,53 @@ interface TransactionDao {
         note: String?,
     )
 
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun findById(id: Long): TransactionEntity?
+
+    /** Iranian duplicate guard (spec 4.3.4): same bank, account key, direction and amount near [fromTs]..[toTs]. */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE ruleId IS NOT NULL AND bankName = :bankName AND accountNumber = :accountNumber
+          AND type = :type AND amount = :amount AND rawSmsId != :excludeRawSmsId
+          AND timestamp BETWEEN :fromTs AND :toTs
+        """,
+    )
+    suspend fun findIranNearby(
+        bankName: String,
+        accountNumber: String,
+        type: TransactionType,
+        amount: Double,
+        excludeRawSmsId: Long,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity>
+
+    /** Iranian ledger rows in a time window (own-transfer pairing looks both ways). */
+    @Query("SELECT * FROM transactions WHERE ruleId LIKE 'fin:%' AND timestamp BETWEEN :fromTs AND :toTs ORDER BY timestamp, id")
+    suspend fun iranBetween(
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity>
+
+    /** Debits of a bank still without a merchant source, bank-time window (late fix-up, spec 3.2). */
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE ruleId LIKE 'fin:%' AND bankName = :bankName AND type = 'DEBIT' AND merchantSourceSmsId IS NULL
+          AND timestamp BETWEEN :fromTs AND :toTs ORDER BY timestamp, id
+        """,
+    )
+    suspend fun unjoinedDebits(
+        bankName: String,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity>
+
+    /** Which of [ids] already serve as a merchant source (join exclusivity). */
+    @Query("SELECT merchantSourceSmsId FROM transactions WHERE merchantSourceSmsId IN (:ids)")
+    suspend fun usedMerchantSources(ids: List<Long>): List<Long>
+
     @Query("DELETE FROM transactions WHERE rawSmsId = :rawSmsId")
     suspend fun deleteByRawSmsId(rawSmsId: Long)
 

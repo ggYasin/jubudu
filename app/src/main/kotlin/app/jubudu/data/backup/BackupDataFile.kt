@@ -3,6 +3,7 @@ package app.jubudu.data.backup
 import androidx.room.withTransaction
 import app.jubudu.data.backup.xml.ExtrasKey
 import app.jubudu.data.db.JubuduDatabase
+import app.jubudu.data.repository.IrFinancePersistence
 import app.jubudu.data.rules.RuleSources
 import app.jubudu.data.rules.RulesRevision
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -29,6 +30,13 @@ data class DataFileReminder(
     val messageKey: String? = null,
 )
 
+/** A finance correction with the content key of the message it belongs to. */
+@Serializable
+data class DataFileOverride(
+    val row: FinanceOverrideBackup,
+    val messageKey: String? = null,
+)
+
 /**
  * The small `jubudu-data-<stamp>.json` written beside the XML backup: what the XML and the extras file
  * do not carry (accounts, transactions, reminders, pinned chats). It holds NO messages. Its [format] marker
@@ -46,6 +54,8 @@ data class DataFileDocument(
     val pins: List<PinBackup> = emptyList(),
     /** The user's own rules (bundled and community rules ship with the app and never travel). */
     val rules: List<RuleBackup> = emptyList(),
+    /** The user's finance corrections (finance-port-spec 4.4); absent in older files. */
+    val financeOverrides: List<DataFileOverride> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "jubudu-data"
@@ -107,6 +117,10 @@ class BackupDataFile
                     reminders = database.reminderDao().getAll().map { DataFileReminder(it.toBackup(), keyOf(it.rawSmsId)) },
                     pins = database.threadPinDao().getAll().map { it.toBackup() },
                     rules = database.ruleDao().getBySource(RuleSources.USER).map { it.toBackup() },
+                    financeOverrides =
+                        database.financeOverrideDao().getAll().mapNotNull { o ->
+                            keyOf(o.rawSmsId)?.let { DataFileOverride(o.toBackup(), it) }
+                        },
                 )
             json.encodeToStream(DataFileDocument.serializer(), doc, output)
         }
@@ -125,7 +139,7 @@ class BackupDataFile
             }
 
         fun countOf(doc: DataFileDocument): Int =
-            doc.accounts.size + doc.transactions.size + doc.reminders.size + doc.pins.size + doc.rules.size
+            doc.accounts.size + doc.transactions.size + doc.reminders.size + doc.pins.size + doc.rules.size + doc.financeOverrides.size
 
         suspend fun restore(
             doc: DataFileDocument,
@@ -154,6 +168,7 @@ class BackupDataFile
                             database.accountDao().update(
                                 found.copy(
                                     type = mine.type,
+                                    nickname = mine.nickname ?: found.nickname,
                                     creditLimit = mine.creditLimit ?: found.creditLimit,
                                 ),
                             )
@@ -209,6 +224,22 @@ class BackupDataFile
                     }
                     database.reminderDao().insert(r.row.toEntity(issues).copy(id = 0, rawSmsId = id))
                     reminders++
+                }
+                // Finance corrections: added where the message has none; on rows this run derived they are applied now.
+                val persistence = IrFinancePersistence(database, json)
+                for (o in doc.financeOverrides) {
+                    val id = messageIdOf(o.messageKey)
+                    if (id == null || database.financeOverrideDao().get(id) != null) {
+                        skipped++
+                        continue
+                    }
+                    database.financeOverrideDao().upsert(o.row.toEntity(id))
+                    if (thisRun != null && id in thisRun.messageIds) {
+                        database.transactionDao().findByRawSmsId(id)?.let {
+                            persistence.applyOverrides(it.id)
+                            edited++
+                        }
+                    }
                 }
                 // The user's rules: added where no rule has the id yet, never replaced.
                 for (rule in doc.rules) {

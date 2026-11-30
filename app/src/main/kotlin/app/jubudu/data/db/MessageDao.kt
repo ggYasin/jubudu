@@ -448,6 +448,22 @@ interface MessageDao {
         cutoffMs: Long,
     ): List<Long>
 
+    /** Live incoming messages of a time window not hand-marked Spam: the dynamic-password candidates of the merchant join. */
+    @Query(
+        "SELECT * FROM messages WHERE timestamp BETWEEN :fromTs AND :toTs AND isOutgoing = 0 AND deletedAt IS NULL " +
+            "AND (userCategory IS NULL OR userCategory != 'SPAM') ORDER BY timestamp, id",
+    )
+    suspend fun incomingBetween(
+        fromTs: Long,
+        toTs: Long,
+    ): List<MessageEntity>
+
+    @Query("UPDATE messages SET extractedDataJson = :json WHERE id = :id")
+    suspend fun setExtractedData(
+        id: Long,
+        json: String?,
+    )
+
     @Query("SELECT * FROM messages WHERE id = :id")
     suspend fun getById(id: Long): MessageEntity?
 

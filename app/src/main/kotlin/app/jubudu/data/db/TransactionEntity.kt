@@ -56,4 +56,25 @@ data class TransactionEntity(
     val rawSmsId: Long,
     /** Free-form note added by the user. */
     val note: String? = null,
+    /** Iranian operation kind (purchase, card-transfer, bill, own-transfer, ...); null for every other row. */
+    val kind: String? = null,
+    /** `fin:<bank>:<template>` or `fin:generic`; null for rows of the host parsers. */
+    val ruleId: String? = null,
+    /** `messages.id` of the dynamic password that gave the merchant (join exclusivity). */
+    val merchantSourceSmsId: Long? = null,
+    /** Bit set, see [TransactionFlags]. */
+    @ColumnInfo(defaultValue = "0") val flags: Int = 0,
 )
+
+/** Bits of [TransactionEntity.flags] (finance-port-spec 4.2; bit 5 is the user's "exclude from totals"). */
+object TransactionFlags {
+    const val MERCHANT_UNCERTAIN = 1
+    const val SENDER_UNVERIFIED = 1 shl 1
+    const val TIME_FROM_RECEIVE = 1 shl 2
+    const val OWN_TRANSFER = 1 shl 3
+    const val GENERIC_PARSE = 1 shl 4
+    const val USER_EXCLUDED = 1 shl 5
+
+    /** Rows with any of these bits leave the month totals (own-account pairs, user exclusions). */
+    const val OUT_OF_TOTALS = OWN_TRANSFER or USER_EXCLUDED
+}

@@ -244,6 +244,31 @@ private class FakeTransactionDao(
 
     override suspend fun findByRawSmsId(rawSmsId: Long): TransactionEntity? = transactions.find { it.rawSmsId == rawSmsId }
 
+    override suspend fun findById(id: Long): TransactionEntity? = transactions.find { it.id == id }
+
+    override suspend fun findIranNearby(
+        bankName: String,
+        accountNumber: String,
+        type: TransactionType,
+        amount: Double,
+        excludeRawSmsId: Long,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity> = emptyList()
+
+    override suspend fun iranBetween(
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity> = emptyList()
+
+    override suspend fun unjoinedDebits(
+        bankName: String,
+        fromTs: Long,
+        toTs: Long,
+    ): List<TransactionEntity> = emptyList()
+
+    override suspend fun usedMerchantSources(ids: List<Long>): List<Long> = emptyList()
+
     override suspend fun findByReference(
         normalizedReference: String,
         accountNumber: String,

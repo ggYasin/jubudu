@@ -32,4 +32,6 @@ data class ReminderEntity(
      * window - see [app.jubudu.data.repository.ReminderBucketing].
      */
     val dismissedAt: Long? = null,
+    /** ISO 4217 code of the amounts; null = INR (every row before v29). Used by Iranian bills. */
+    val currency: String? = null,
 )

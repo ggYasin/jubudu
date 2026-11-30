@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finance_uncertain_merchant">Merchant matched by amount and time</string>
+    <string name="finance_uncertain_generic">Read by the general procedure for this bank; check the message</string>
+    <string name="finance_exact_rial">Exact: %1$s</string>
+    <string name="action_edit">Edit</string>
+    <string name="finance_edit_rename">Rename</string>
+    <string name="finance_edit_rename_title">Name for this transaction</string>
+    <string name="finance_edit_category">Category</string>
+    <string name="finance_edit_exclude">Leave out of totals</string>
+    <string name="finance_edit_include">Count in totals</string>
+    <string name="finance_edit_own">Between my accounts</string>
+    <string name="finance_edit_not_own">Not between my accounts</string>
+    <string name="finance_edit_not_transaction">Not a transaction</string>
+    <string name="finance_edit_account_name">Name this account</string>
+    <string name="finance_edit_account_name_label">Account name</string>
+    <string name="finance_category_food">Food</string>
+    <string name="finance_category_shopping">Shopping</string>
+    <string name="finance_category_transportation">Transport</string>
+    <string name="finance_category_travel_hotel">Travel and hotels</string>
+    <string name="finance_category_entertainment">Entertainment</string>
+    <string name="finance_category_education">Education</string>
+    <string name="finance_category_hospital">Health</string>
+    <string name="finance_category_utility_bill">Bills and utilities</string>
+    <string name="finance_category_investment">Investment</string>
+    <string name="finance_category_transfer">Transfer</string>
+    <string name="finance_category_recharge">Recharge</string>
+    <string name="finance_category_other">Other</string>
+</resources>

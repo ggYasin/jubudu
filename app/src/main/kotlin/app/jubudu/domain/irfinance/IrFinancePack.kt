@@ -70,6 +70,20 @@ class IrFinancePack(
             )
         }
 
+    private val merchantPatterns: List<Pair<Pattern, String>> =
+        finance.merchants.mapNotNull { m ->
+            runCatching { Pattern.compile(m.regex) to m.category }.getOrNull()
+        }
+
+    /** The display name of a bank key: the data file `name`, else the brand's first name, else the key. */
+    fun displayName(key: String): String =
+        bankByKey(key)?.data?.name?.takeIf { it.isNotBlank() }
+            ?: genericBanks.firstOrNull { it.key == key }?.names?.firstOrNull()
+            ?: key
+
+    /** The `MerchantCategory` name of the first merchant phrase that matches [merchant] (spec 5.5), or null. */
+    fun merchantCategory(merchant: String): String? = merchantPatterns.firstOrNull { it.first.matcher(merchant).find() }?.second
+
     fun bankByKey(key: String): IrCompiledBank? = banks.firstOrNull { it.key == key }
 
     /** The data-file bank whose `ids` contain the trimmed, lower-cased sender. */
