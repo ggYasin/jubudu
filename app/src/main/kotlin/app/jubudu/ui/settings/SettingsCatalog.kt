@@ -316,7 +316,14 @@ data class SettingsVisibility(
     val delayedSendEnabled: Boolean,
     /** "When a code arrives" is Popup - gates the overlay permission row. */
     val popupSelected: Boolean = true,
-)
+) {
+    fun showsOther(item: SettingsItem): Boolean =
+        when (item) {
+            SettingsItem.DELAYED_SEND_DELAY -> delayedSendEnabled
+            SettingsItem.OTP_POPUP_PERMISSION -> popupSelected
+            else -> true
+        }
+}
 
 /**
  * The rows the settings screens render given the current toggles.
@@ -337,8 +344,7 @@ fun visibleSettingsItems(visibility: SettingsVisibility): List<SettingsItem> =
             SettingsSection.INBOX -> visibility.sections.inbox || item == SettingsItem.SHOW_INBOX_TAB
             SettingsSection.FINANCE -> visibility.sections.finance || item == SettingsItem.SHOW_FINANCE_TAB
             SettingsSection.ALERTS -> visibility.sections.alerts || item == SettingsItem.SHOW_ALERTS_TAB
-            else -> (item != SettingsItem.DELAYED_SEND_DELAY || visibility.delayedSendEnabled) &&
-                (item != SettingsItem.OTP_POPUP_PERMISSION || visibility.popupSelected)
+            else -> visibility.showsOther(item)
         }
     }
 
