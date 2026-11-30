@@ -48,22 +48,22 @@ import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.CategoryBehaviours
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.parser.CurrencyContext
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.mms.AttachmentStore
 import app.jubudu.notification.AndroidDeviceState
+import app.jubudu.notification.CategoryBehaviourSource
 import app.jubudu.notification.CodeDeliverySettings
 import app.jubudu.notification.CodeEffects
-import app.jubudu.domain.model.CategoryBehaviours
-import app.jubudu.notification.CategoryBehaviourSource
 import app.jubudu.notification.CodeSettingsSource
-import app.jubudu.notification.NeverRetrieveSource
 import app.jubudu.notification.ContactStatusChecker
 import app.jubudu.notification.DefaultCodeEffects
 import app.jubudu.notification.DeviceState
 import app.jubudu.notification.MessageNotifier
+import app.jubudu.notification.NeverRetrieveSource
 import app.jubudu.notification.NotificationDismisser
 import app.jubudu.notification.OtpNotifier
 import app.jubudu.notification.ProviderContactStatusChecker
@@ -446,7 +446,12 @@ object DataModule {
                     override suspend fun export() =
                         impl.conversationSettingsRows().map {
                             app.jubudu.data.backup.ConversationSettingsRow(
-                                it.senderKey, it.neverSpam, it.alwaysSpam, it.neverCode, it.usesCompany, it.strictness,
+                                senderKey = it.senderKey,
+                                neverSpam = it.neverSpam,
+                                alwaysSpam = it.alwaysSpam,
+                                neverCode = it.neverCode,
+                                usesCompany = it.usesCompany,
+                                strictness = it.strictness,
                             )
                         }
 
@@ -454,8 +459,13 @@ object DataModule {
                         impl.restoreConversationSettings(
                             rows.map {
                                 app.jubudu.data.db.ConversationSettingsEntity(
-                                    it.senderKey, it.neverSpam, it.alwaysSpam && !it.neverSpam, it.neverCode, it.usesCompany,
-                                    it.strictness, System.currentTimeMillis(),
+                                    senderKey = it.senderKey,
+                                    neverSpam = it.neverSpam,
+                                    alwaysSpam = it.alwaysSpam && !it.neverSpam,
+                                    neverCode = it.neverCode,
+                                    usesCompany = it.usesCompany,
+                                    strictness = it.strictness,
+                                    updatedAt = System.currentTimeMillis(),
                                 )
                             },
                         )

@@ -7,6 +7,7 @@ import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.AccountEntity
 import app.jubudu.data.db.AttachmentEntity
 import app.jubudu.data.db.CategoryUnreadCount
+import app.jubudu.data.db.ConversationSettingsEntity
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.DraftEntity
 import app.jubudu.data.db.InboxThreadRow
@@ -32,6 +33,7 @@ import app.jubudu.diagnostics.DiagField
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.iranrules.CodeKind
 import app.jubudu.domain.iranrules.CodeResult
+import app.jubudu.domain.iranrules.ConversationSwitches
 import app.jubudu.domain.iranrules.IranCodeSignal
 import app.jubudu.domain.iranrules.IranInput
 import app.jubudu.domain.iranrules.IranRegion
@@ -39,8 +41,6 @@ import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.iranrules.IranRuntime
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CategorizationResult
-import app.jubudu.data.db.ConversationSettingsEntity
-import app.jubudu.domain.iranrules.ConversationSwitches
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.CategoryBehaviour
 import app.jubudu.domain.model.CategoryBehaviours
@@ -1559,7 +1559,8 @@ class MessageRepositoryImpl(
     ) {
         for (row in database.conversationSettingsDao().getAll()) {
             if (!row.usesCompany) continue
-            recordUsesCompany(runtime, into, row.senderKey, messageDao.liveMessagesBySenderCore(row.senderKey).filter { it.normalizedSender == row.senderKey })
+            val own = messageDao.liveMessagesBySenderCore(row.senderKey).filter { it.normalizedSender == row.senderKey }
+            recordUsesCompany(runtime, into, row.senderKey, own)
         }
     }
 

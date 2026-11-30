@@ -365,7 +365,8 @@ class SettingsBackupManager(
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
                 iranOverlay?.let { put("iranOverlay", json.encodeToJsonElement(IranOverlayBackup.serializer(), it.export())) }
                 conversationSettings?.let { store ->
-                    put("conversationSettings", json.encodeToJsonElement(ListSerializer(ConversationSettingsRow.serializer()), store.export()))
+                    val rows = store.export()
+                    put("conversationSettings", json.encodeToJsonElement(ListSerializer(ConversationSettingsRow.serializer()), rows))
                 }
                 // Choices re-attach after a restore by (sender key, timestamp, body hash).
                 verdicts?.let { store -> put("verdicts", JsonArray(store.records().map { it.toJson() })) }

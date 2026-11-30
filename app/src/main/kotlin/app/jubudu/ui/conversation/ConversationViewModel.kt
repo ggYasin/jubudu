@@ -17,7 +17,6 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
-import app.jubudu.domain.model.ConversationSettings
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.di.ApplicationScope
@@ -30,6 +29,7 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.ConversationSettings
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.TimeFormat
