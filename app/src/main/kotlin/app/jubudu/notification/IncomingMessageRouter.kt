@@ -65,7 +65,7 @@ class IncomingMessageRouter
         private val deviceState: DeviceState = AndroidDeviceState(context),
         private val codeEffects: CodeEffects =
             DefaultCodeEffects(context, otpNotifier, messageNotifier, applicationScope) { },
-        private val clock: () -> Long = System::currentTimeMillis,
+        private val clock: WallClock = WallClock { System.currentTimeMillis() },
     ) {
         /** Routes [entity] to its notification (or to silence). */
         suspend fun route(entity: MessageEntity) {
@@ -244,7 +244,7 @@ class IncomingMessageRouter
                         neverRetrieveFromConversation = false,
                         appShowingConversation = deviceState.isShowingConversation(entity.threadId),
                         deviceLocked = deviceState.isLocked(),
-                        messageAgeMs = clock() - entity.timestamp,
+                        messageAgeMs = clock.nowMs() - entity.timestamp,
                         canPostCodeNotification = canPost,
                     ),
                 )

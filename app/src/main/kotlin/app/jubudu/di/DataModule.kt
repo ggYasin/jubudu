@@ -63,6 +63,7 @@ import app.jubudu.notification.MessageNotifier
 import app.jubudu.notification.NotificationDismisser
 import app.jubudu.notification.OtpNotifier
 import app.jubudu.notification.ProviderContactStatusChecker
+import app.jubudu.notification.WallClock
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
 import app.jubudu.sms.ContactsSource
@@ -454,6 +455,10 @@ object DataModule {
         val gate = hotGate(appScope, combined, CodeDeliverySettings(), CODE_SETTINGS_WAIT_MS)
         return CodeSettingsSource { gate() }
     }
+
+    @Provides
+    @Singleton
+    fun provideWallClock(): WallClock = WallClock { System.currentTimeMillis() }
 
     @Provides
     @Singleton

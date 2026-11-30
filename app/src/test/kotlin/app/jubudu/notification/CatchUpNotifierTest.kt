@@ -79,7 +79,7 @@ class CatchUpNotifierTest {
                 ),
             mutedSenderGate = MutedSenderGate(settings),
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
-            clock = { now },
+            clock = WallClock { now },
         )
     private val notifier = CatchUpNotifier(context, router, NotificationSectionGate(FakeSettingsRepository()))
 

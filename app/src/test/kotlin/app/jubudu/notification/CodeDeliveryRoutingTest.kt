@@ -114,7 +114,7 @@ class CodeDeliveryRoutingTest {
                     override fun isShowingConversation(threadId: Long) = false
                 },
             codeEffects = effects,
-            clock = { now },
+            clock = WallClock { now },
         )
 
     private fun otp(
@@ -253,7 +253,7 @@ class CodeDeliveryRoutingTest {
                 contactChecker = { ContactStatus.NO },
                 deviceState = AndroidDeviceState(context),
                 codeEffects = real,
-                clock = { now },
+                clock = WallClock { now },
             )
         runBlocking { deliver.route(message) }
         val clip = clipboard.primaryClip

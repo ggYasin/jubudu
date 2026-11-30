@@ -73,7 +73,7 @@ class OtpAutoCopyRoutingTest {
                 ),
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
-            clock = { 60_000L },
+            clock = WallClock { 60_000L },
         )
 
     private fun otpMessage(otp: String) =
