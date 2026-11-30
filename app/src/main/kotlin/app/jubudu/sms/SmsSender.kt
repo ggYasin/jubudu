@@ -103,9 +103,11 @@ class SmsSender
                 // text twice in other SMS apps. Only when the row is gone
                 // (never written, removed elsewhere) is a fresh one written.
                 val providerUri =
-                    message.systemSmsId?.let(telephonyWriter::markSent)
+                    message.systemSmsId?.let { telephonyWriter.markSent(it, message.sender, message.body, message.timestamp) }
                         ?: telephonyWriter.writeSent(message.sender, message.body, message.timestamp)
-                messageDao.resetForResend(messageId, providerUri?.lastPathSegment?.toLongOrNull())
+                val newSystemId = providerUri?.lastPathSegment?.toLongOrNull()
+                newSystemId?.let { messageDao.releaseSystemSmsIdClaim(it, messageId) }
+                messageDao.resetForResend(messageId, newSystemId)
                 dispatch(messageId, message.sender, message.body, providerUri?.toString(), message.subscriptionId)
             }
         }
@@ -135,7 +137,9 @@ class SmsSender
                 val claimed = messageDao.markDispatchedFromSchedule(messageId, now, null)
                 if (claimed == 0) return@withContext false
                 val providerUri = telephonyWriter.writeSent(message.sender, message.body, now)
-                messageDao.setSystemSmsId(messageId, providerUri?.lastPathSegment?.toLongOrNull())
+                val newSystemId = providerUri?.lastPathSegment?.toLongOrNull()
+                newSystemId?.let { messageDao.releaseSystemSmsIdClaim(it, messageId) }
+                messageDao.setSystemSmsId(messageId, newSystemId)
                 // The row was threaded by sender key when scheduled (no
                 // provider row existed); record the platform's thread now so
                 // later messages of this person can anchor to it.
@@ -231,7 +235,9 @@ class SmsSender
         ): Long {
             val normalized = SenderNormalizer.normalize(destination)
             val threadId = ThreadIdentity.resolve(messageDao, destination, normalized, providerThreadId)
-            return messageDao.insert(
+            // A stale claim on a reused provider id is released, never replaced away.
+            systemSmsId?.let { messageDao.releaseSystemSmsIdClaim(it, 0L) }
+            val entity =
                 MessageEntity(
                     threadId = threadId,
                     sender = destination,
@@ -246,8 +252,10 @@ class SmsSender
                     deliveryStatus = DeliveryStatus.SENDING,
                     subscriptionId = subscriptionId,
                     providerThreadId = ThreadIdentity.anchorFor(destination, providerThreadId),
-                ),
-            )
+                )
+            val id = messageDao.insertIgnore(entity)
+            // Only a lost race can still collide; keep the message without the claim then.
+            return if (id > 0L) id else messageDao.insertIgnore(entity.copy(systemSmsId = null))
         }
 
         private fun partPendingIntent(

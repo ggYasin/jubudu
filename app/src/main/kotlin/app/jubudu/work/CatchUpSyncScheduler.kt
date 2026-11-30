@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Telephony
 import androidx.work.WorkManager
 import app.jubudu.data.db.MessageDao
+import app.jubudu.data.repository.ProviderTombstones
 import app.jubudu.di.IoDispatcher
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
@@ -88,6 +89,15 @@ class CatchUpSyncScheduler
                     InitialSyncWorker.enqueue(workManager)
                     return@withContext
                 }
+                // L1: a tombstone can outlive its provider row (crash window, a delete by another
+                // app), and then the provider REUSES that id: the maxima agree and nothing would
+                // import the new row. Compare the provider row with the tombstone; on a mismatch
+                // drop the tombstone, rewind the checkpoint to just before the id and import.
+                if (providerMax != null && reusedSmsTombstoneId(providerMax)) {
+                    Diag.i(TAG, "gap probe: stale sms tombstone on a reused id, scheduling catch-up", count("providerMaxId", providerMax))
+                    InitialSyncWorker.enqueue(workManager)
+                    return@withContext
+                }
                 // The same probe for MMS, against its own provider and its
                 // own column. Needed on its own terms: the SMS probe above
                 // can never notice missing MMS, so without this an existing
@@ -104,6 +114,11 @@ class CatchUpSyncScheduler
                         count("providerMaxMmsId", providerMmsMax),
                         count("localMaxMmsId", localMmsMax),
                     )
+                    InitialSyncWorker.enqueue(workManager)
+                    return@withContext
+                }
+                if (providerMmsMax != null && reusedMmsTombstoneId(providerMmsMax)) {
+                    Diag.i(TAG, "gap probe: stale mms tombstone on a reused id, scheduling catch-up", count("providerMaxMmsId", providerMmsMax))
                     InitialSyncWorker.enqueue(workManager)
                     return@withContext
                 }
@@ -166,6 +181,55 @@ class CatchUpSyncScheduler
                 Diag.w(TAG, "cannot probe the system MMS provider", e)
                 null
             }
+
+        /** True (after dropping the tombstone and rewinding the SMS checkpoint) when [id]'s tombstone no longer matches its provider row. */
+        private suspend fun reusedSmsTombstoneId(id: Long): Boolean {
+            val stone = messageDao.smsTombstoneFor(id) ?: return false
+            if (messageDao.countBySystemSmsId(id) > 0) return false
+            val row =
+                try {
+                    context.contentResolver
+                        .query(
+                            Telephony.Sms.CONTENT_URI,
+                            arrayOf(Telephony.Sms.BODY, Telephony.Sms.DATE),
+                            "${Telephony.Sms._ID} = ?",
+                            arrayOf(id.toString()),
+                            null,
+                        )?.use { if (it.moveToFirst()) (it.getString(0) ?: "") to it.getLong(1) else null }
+                } catch (e: Exception) {
+                    Diag.w(TAG, "cannot read the provider row for the tombstone check", e)
+                    null
+                } ?: return false
+            if (row.second == stone.timestamp && ProviderTombstones.bodyHash(row.first) == stone.bodyHash) return false
+            messageDao.deleteSmsTombstone(id)
+            val checkpoint = checkpointStore.get()
+            if (checkpoint.lastSystemSmsId >= id) checkpointStore.set(checkpoint.copy(lastSystemSmsId = id - 1))
+            return true
+        }
+
+        /** The MMS counterpart; the cheap content check is the provider date (seconds) against the tombstone timestamp. */
+        private suspend fun reusedMmsTombstoneId(id: Long): Boolean {
+            val stone = messageDao.mmsTombstoneFor(id) ?: return false
+            if (messageDao.countBySystemMmsId(id) > 0) return false
+            val dateMs =
+                try {
+                    context.contentResolver
+                        .query(
+                            Telephony.Mms.CONTENT_URI,
+                            arrayOf(Telephony.Mms.DATE),
+                            "${Telephony.Mms._ID} = ?",
+                            arrayOf(id.toString()),
+                            null,
+                        )?.use { if (it.moveToFirst()) it.getLong(0) * 1000L else null }
+                } catch (e: Exception) {
+                    Diag.w(TAG, "cannot read the provider mms row for the tombstone check", e)
+                    null
+                } ?: return false
+            if (dateMs == stone.timestamp) return false
+            messageDao.deleteMmsTombstone(id)
+            if (checkpointStore.lastSystemMmsId() >= id) checkpointStore.setLastSystemMmsId(id - 1)
+            return true
+        }
 
         private companion object {
             const val TAG = "CatchUpSyncScheduler"

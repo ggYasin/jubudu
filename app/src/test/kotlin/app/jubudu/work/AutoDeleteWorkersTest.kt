@@ -13,6 +13,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
+import app.jubudu.data.repository.TombstonePruner
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.domain.categorizer.ContactLookup
@@ -118,7 +119,11 @@ class AutoDeleteWorkersTest {
     private fun runPurge(): ListenableWorker.Result =
         runBlocking {
             TestListenableWorkerBuilder<BinPurgeWorker>(context)
-                .setWorkerFactory(factory { c, p -> BinPurgeWorker(c, p, repository, settings) })
+                .setWorkerFactory(
+                    factory { c, p ->
+                        BinPurgeWorker(c, p, repository, settings, TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao()))
+                    },
+                )
                 .build()
                 .doWork()
         }

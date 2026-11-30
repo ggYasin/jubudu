@@ -23,6 +23,7 @@ import java.time.ZoneId
         MessageFtsEntity::class,
         MessageSearchFtsEntity::class,
         ProviderTombstoneEntity::class,
+        ProviderMmsTombstoneEntity::class,
         AccountEntity::class,
         TransactionEntity::class,
         RuleEntity::class,
@@ -33,7 +34,7 @@ import java.time.ZoneId
         RuleOverlayEntity::class,
         FamilySwitchEntity::class,
     ],
-    version = 26,
+    version = 27,
     exportSchema = true,
     autoMigrations = [
         // v1 -> v2: adds the (threadId, timestamp) index for paged queries.
@@ -165,6 +166,9 @@ import java.time.ZoneId
         // phrases, keyed by family and phrase id) and the family_switch table (per-family
         // enabled flag and outcome override). Pure additions; nothing is edited yet.
         AutoMigration(from = 25, to = 26),
+        // v26 -> v27: adds the provider_mms_tombstones table (hard-deleted imported MMS, keyed by
+        // the MMS provider id, so a restarted MMS import cannot bring them back). Pure addition.
+        AutoMigration(from = 26, to = 27),
     ],
 )
 @TypeConverters(Converters::class)
@@ -186,6 +190,8 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun attachmentDao(): AttachmentDao
 
     abstract fun providerTombstoneDao(): ProviderTombstoneDao
+
+    abstract fun providerMmsTombstoneDao(): ProviderMmsTombstoneDao
 
     abstract fun iranOverlayDao(): IranOverlayDao
 

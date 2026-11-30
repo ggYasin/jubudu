@@ -13,6 +13,7 @@ import app.jubudu.data.db.InboxThreadRow
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.MmsStatus
+import app.jubudu.data.db.ProviderMmsTombstoneEntity
 import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.ThreadAnchor
@@ -301,7 +302,7 @@ class MessageRepositoryImpl(
         // systemSmsId re-import, the reverse would not.
         val (systemIds, threadIds) =
             database.withTransaction {
-                val backed = chunks.flatMap { messageDao.getByIds(it) }.filter { it.systemSmsId != null }
+                val backed = chunks.flatMap { messageDao.getByIds(it) }.filter { it.systemSmsId != null || it.systemMmsId != null }
                 val collectedSystem = backed.mapNotNull { it.systemSmsId }
                 val collectedThreads = chunks.flatMap { messageDao.threadIdsFor(it) }.distinct()
                 // Tombstone first, in this same transaction: if the provider
@@ -377,9 +378,28 @@ class MessageRepositoryImpl(
             rows.mapNotNull { r ->
                 r.systemSmsId?.let { ProviderTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), r.timestamp, now) }
             }
-        if (stones.isEmpty()) return
-        tombstoneDao.deleteByIds(stones.map { it.systemSmsId })
-        tombstoneDao.insertAll(stones)
+        if (stones.isNotEmpty()) {
+            tombstoneDao.deleteByIds(stones.map { it.systemSmsId })
+            tombstoneDao.insertAll(stones)
+        }
+        tombstoneMms(rows, now)
+    }
+
+    private val mmsTombstoneDao get() = database.providerMmsTombstoneDao()
+
+    /**
+     * Same for imported MMS ([rows] with a `systemMmsId`). Always written: the app never
+     * deletes from the MMS provider, so the provider row always stays.
+     */
+    private suspend fun tombstoneMms(
+        rows: List<MessageEntity>,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        val stones =
+            rows.mapNotNull { r ->
+                r.systemMmsId?.let { ProviderMmsTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), r.timestamp, now) }
+            }
+        if (stones.isNotEmpty()) mmsTombstoneDao.insertAll(stones)
     }
 
     /**
@@ -520,7 +540,8 @@ class MessageRepositoryImpl(
                 chunks.forEach { messageDao.clearProviderPendingAndSystemId(it) }
             } else {
                 // Hard delete. If the provider copy stays, remember it.
-                if (!releaseClaims) tombstone(chunks.flatMap { messageDao.getByIds(it) }.filter { it.systemSmsId != null })
+                val rows = chunks.flatMap { messageDao.getByIds(it) }
+                if (!releaseClaims) tombstone(rows.filter { it.systemSmsId != null }) else tombstoneMms(rows)
                 chunks.forEach { attachmentDao.deleteForMessages(it) }
                 chunks.forEach { messageDao.deleteByIds(it) }
             }
@@ -1010,6 +1031,16 @@ class MessageRepositoryImpl(
                 // IGNORE on conflict: a re-run of the same page hits the
                 // unique systemMmsId index and returns -1, which is the
                 // signal that this message is already stored.
+                // A hard-deleted MMS must not come back: same id and same content key
+                // (body hash and timestamp) is skipped; a different MMS reusing the id
+                // is imported and the stale tombstone goes.
+                val stone = mmsTombstoneDao.byIds(listOf(systemMmsId)).firstOrNull()
+                if (stone != null) {
+                    if (stone.timestamp == timestampMs && stone.bodyHash == ProviderTombstones.bodyHash(body)) {
+                        return@withTransaction null
+                    }
+                    mmsTombstoneDao.deleteByIds(listOf(systemMmsId))
+                }
                 val id = messageDao.insertIgnore(entity)
                 if (id <= 0L) return@withTransaction null
                 if (attachments.isNotEmpty()) {

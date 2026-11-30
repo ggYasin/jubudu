@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
+import app.jubudu.data.repository.TombstonePruner
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -24,8 +25,11 @@ class BinPurgeWorker
         @Assisted params: WorkerParameters,
         private val messageRepository: MessageRepository,
         private val settingsRepository: SettingsRepository,
+        private val tombstonePruner: TombstonePruner,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
+            // Maintenance: forget tombstones whose provider row is gone (bounded per run).
+            runCatching { tombstonePruner.prune() }
             val cutoff = settingsRepository.binRetention.first().cutoffMs(System.currentTimeMillis()) ?: return Result.success()
             messageRepository.purgeExpiredBin(cutoff)
             return Result.success()

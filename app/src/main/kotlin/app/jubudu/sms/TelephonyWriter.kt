@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.provider.Telephony
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.repository.SqliteChunker
 import app.jubudu.data.repository.SystemSmsDeleter
 import app.jubudu.data.repository.SystemSmsReadWriter
@@ -180,10 +181,27 @@ class TelephonyWriter
          * row's uri, or null when the row no longer exists / not the default
          * app / the provider refused - the caller then writes a fresh row.
          */
-        fun markSent(systemId: Long): Uri? {
+        fun markSent(
+            systemId: Long,
+            recipient: String,
+            body: String,
+            timestampMs: Long,
+        ): Uri? {
             if (!DefaultSmsAppHelper.isDefaultSmsApp(context)) return null
             val uri = Uri.withAppendedPath(Telephony.Sms.CONTENT_URI, systemId.toString())
             return try {
+                // Provider ids are reusable: only touch the row when it is still THIS
+                // message (same normalised address, same body, date inside a small window).
+                val isOurRow =
+                    context.contentResolver
+                        .query(uri, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE), null, null, null)
+                        ?.use { c ->
+                            c.moveToFirst() &&
+                                SenderNormalizer.normalize(c.getString(0).orEmpty()) == SenderNormalizer.normalize(recipient) &&
+                                c.getString(1) == body &&
+                                kotlin.math.abs(c.getLong(2) - timestampMs) <= MARK_SENT_DATE_WINDOW_MS
+                        } ?: false
+                if (!isOurRow) return null
                 val values =
                     ContentValues().apply {
                         put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_SENT)
@@ -309,5 +327,8 @@ class TelephonyWriter
 
         private companion object {
             const val TAG = "TelephonyWriter"
+
+            /** How far a provider row's DATE may differ from the message's timestamp and still be that message. */
+            const val MARK_SENT_DATE_WINDOW_MS = 2_000L
         }
     }
