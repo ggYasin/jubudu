@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.jubudu.data.backup.BackupManager
+import app.jubudu.data.backup.restore.LegacyBackupReader
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.rules.BundledRuleLoader
@@ -167,42 +168,28 @@ class ManualVerdictSafetyTest {
         }
 
     @Test
-    fun `the full app backup round trip keeps the choice and an old file still imports`() =
+    fun `the full app backup keeps the choice and an old file still reads with no choice`() =
         guarded {
             val m = repository.insertIncoming(sender, promo, 1_000L)
             repository.setVerdict(listOf(m.id), Category.SPAM)
             val at = row(m.id)!!.userCategoryAt
             val bytes = ByteArrayOutputStream().also { BackupManager(db, json).exportTo(it) }.toByteArray()
 
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val target =
-                Room
-                    .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
-                    .allowMainThreadQueries()
-                    .build()
-            try {
-                BackupManager(target, json).importFrom(ByteArrayInputStream(bytes))
-                val restored = target.messageDao().getAll().single()
-                assertThat(restored.userCategory).isEqualTo(Category.SPAM)
-                assertThat(restored.userCategoryAt).isEqualTo(at)
+            // The old full JSON is restored ADD-ONLY (see XmlBackupRestorerTest); here its content is read back.
+            val doc = LegacyBackupReader.read(ByteArrayInputStream(bytes), json)
+            assertThat(doc.messages.single().userCategory).isEqualTo("SPAM")
+            assertThat(doc.messages.single().userCategoryAt).isEqualTo(at)
+            assertThat(LegacyBackupReader.toExtras(doc.messages.single()).userCategory).isEqualTo("SPAM")
 
-                // An old file (no choice fields) imports with no choice.
-                val stripped = String(bytes).replace(Regex("\"userCategory\":\"SPAM\",?"), "")
-                val old = stripped.replace(Regex("\"userCategoryAt\":\\d+,?"), "")
-                val target2 =
-                    Room
-                        .inMemoryDatabaseBuilder(context, JubuduDatabase::class.java)
-                        .allowMainThreadQueries()
-                        .build()
-                try {
-                    BackupManager(target2, json).importFrom(ByteArrayInputStream(old.toByteArray()))
-                    val oldRows = target2.messageDao().getAll()
-                    assertThat(oldRows.single().userCategory).isNull()
-                } finally {
-                    target2.close()
-                }
-            } finally {
-                target.close()
-            }
+            // An old file (no choice fields) reads with no choice.
+            val stripped = String(bytes).replace(Regex("\"userCategory\":\"SPAM\",?"), "")
+            val old = stripped.replace(Regex("\"userCategoryAt\":\\d+,?"), "")
+            assertThat(
+                LegacyBackupReader
+                    .read(ByteArrayInputStream(old.toByteArray()), json)
+                    .messages
+                    .single()
+                    .userCategory,
+            ).isNull()
         }
 }

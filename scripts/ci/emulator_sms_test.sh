@@ -167,9 +167,9 @@ fi
 wfiles=$(adb shell "run-as $package ls files/debug-backup-worker" | tr -d '\r')
 echo "Worker backup folder: $wfiles"
 wxml=$(grep -E '^jubudu-sms-[0-9]{14}\.xml$' <<< "$wfiles" | head -n 1)
-wjson=$(grep -E '^jubudu-backup-messages-[0-9]{12}\.json$' <<< "$wfiles" | head -n 1)
+wjson=$(grep -E '^jubudu-data-[0-9]{12}\.json$' <<< "$wfiles" | head -n 1)
 if [ -z "$wxml" ] || [ -z "$wjson" ] || grep -q '\.tmp$' <<< "$wfiles"; then
-  echo "FAIL: expected a finished xml, the old-format json and no temporary file from the worker" >&2
+  echo "FAIL: expected a finished xml, the data file (jubudu-data) and no temporary file from the worker" >&2
   exit 1
 fi
 adb exec-out "run-as $package cat files/debug-backup-worker/$wxml" > build/emulator/worker-backup.xml
@@ -185,12 +185,111 @@ records = [e for e in root if e.tag in ("sms", "mms")]
 declared = int(root.get("count"))
 assert declared == len(records) and declared >= 2, "count %d, records %d" % (declared, len(records))
 doc = json.load(open(sys.argv[2], encoding="utf-8"))
-assert "messages" in doc and "accounts" in doc, "old-format json is not a backup document"
+assert doc.get("format") == "jubudu-data" and "accounts" in doc and "messages" not in doc, "not a data file"
 print("worker backup parsed: count=%d" % declared)
 PY
 echo "OK: worker backup finished, process alive, file parsed"
 
-# 7. F20 delayed send, driven through the debug receiver (same dispatcher as the conversation and the
+# 7. Restore (right after the worker backup it restores; the F20 step below does not depend on app rows): hash (date, address, body) of the APP database, wipe the APP database only (debug entry, emulator only,
+# never the phone's SMS store), restore the worker's backup, compare counts and hash; then run the restore again
+# and expect nothing added (idempotent).
+restore_log() { adb logcat -d -s RestoreNow:V | tr -d '\r'; }
+restore_wait() {
+  local pattern="$1" deadline=$((SECONDS + 180))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if restore_log | grep -E "$pattern" > /dev/null; then return 0; fi
+    if restore_log | grep -E 'failed' > /dev/null; then return 1; fi
+    sleep 2
+  done
+  return 1
+}
+restore_step() {
+  adb logcat -c
+  # $3 (optional): extra arguments for the broadcast, e.g. the wipe confirmation.
+  # shellcheck disable=SC2086
+  adb shell am broadcast -n "$package/app.jubudu.debug.RestoreNowReceiver" -a "$1" ${3:-} > /dev/null
+  if ! restore_wait "$2"; then
+    echo "FAIL: restore step $1 did not finish" >&2
+    restore_log >&2
+    exit 1
+  fi
+}
+# The phone's own SMS store (the debug app is the default SMS app here): snapshot of its rows before and after.
+provider_snapshot() {
+  adb shell "content query --uri content://sms --projection date:address:body" | tr -d '\r' | grep '^Row:' |
+    sed 's/^Row: [0-9]* //' | sort > "$1"
+}
+provider_snapshot /tmp/provider_before.txt
+provider_before=$(wc -l < /tmp/provider_before.txt)
+echo "Phone store rows before: $provider_before"
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+before=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database before:$before"
+restore_step app.jubudu.debug.RESTORE_WIPE_APP_DB 'wipe done' '--es confirm WIPE_APP_DB'
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+wiped=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database after wipe:$wiped"
+if ! grep -q 'count=0' <<< "$wiped"; then
+  echo "FAIL: the wipe did not empty the app database" >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
+restore_log | grep 'restore-now done' | tail -n 1
+provider_snapshot /tmp/provider_first.txt
+echo "Phone store rows after the first restore: $(wc -l < /tmp/provider_first.txt)"
+# Only the app database was wiped, so the phone store holds every message the app had EXCEPT the app-only ones (rows
+# the app has and the phone store lacks). The FIRST restore must link everything else and copy only those: if linking
+# failed on the real provider (address or date stored in another form), it would copy every message a second time.
+app_count=$(sed -n 's/.*count=\([0-9]*\).*/\1/p' <<< "$before" | head -n 1)
+expected_new=$((app_count - provider_before))
+if [ "$expected_new" -lt 0 ]; then expected_new=0; fi
+first_phone=$(restore_log | grep 'restore-now done' | tail -n 1 | sed -n 's/.*phoneStore=\([0-9]*\).*/\1/p')
+provider_first_rows=$(wc -l < /tmp/provider_first.txt)
+echo "App messages: $app_count, phone store before: $provider_before, expected new rows: $expected_new, written: $first_phone"
+if [ "$first_phone" != "$expected_new" ] || [ "$provider_first_rows" != "$((provider_before + expected_new))" ]; then
+  echo "FAIL: the first restore wrote $first_phone rows (phone store now $provider_first_rows); expected exactly $expected_new new ones" >&2
+  restore_log >&2
+  exit 1
+fi
+if [ "$expected_new" = 0 ] && ! cmp -s /tmp/provider_before.txt /tmp/provider_first.txt; then
+  echo "FAIL: the first restore changed the phone's SMS store although it already held every message" >&2
+  exit 1
+fi
+echo "OK: the first restore linked what the phone store had and wrote only the app-only messages"
+# Restore only adds to the phone's store: every row that was there is still there, unchanged.
+if [ -n "$(comm -23 /tmp/provider_before.txt /tmp/provider_first.txt)" ]; then
+  echo "FAIL: a row of the phone's SMS store disappeared or changed during the restore" >&2
+  comm -23 /tmp/provider_before.txt /tmp/provider_first.txt | sed 's/body=.*/body=<hidden>/' >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+after=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+echo "App database after restore:$after"
+if [ "$before" != "$after" ]; then
+  echo "FAIL: count and (date, address, body) hash differ after restore" >&2
+  exit 1
+fi
+restore_step app.jubudu.debug.RESTORE_NOW 'restore-now done'
+if ! restore_log | grep 'restore-now done' | tail -n 1 | grep -q 'added=0'; then
+  echo "FAIL: a second restore added messages (not idempotent)" >&2
+  restore_log >&2
+  exit 1
+fi
+provider_snapshot /tmp/provider_second.txt
+if ! cmp -s /tmp/provider_first.txt /tmp/provider_second.txt; then
+  echo "FAIL: the second restore changed the phone's SMS store (rows were added)" >&2
+  exit 1
+fi
+echo "OK: the phone's SMS store kept every row, and the second restore added none"
+restore_step app.jubudu.debug.RESTORE_HASH 'db-hash'
+again=$(restore_log | grep 'db-hash' | tail -n 1 | sed 's/.*db-hash//')
+if [ "$before" != "$again" ]; then
+  echo "FAIL: the second restore changed the database" >&2
+  exit 1
+fi
+echo "OK: restore after wipe gives the same count and hash; a second restore adds nothing"
+
+# 8. F20 delayed send, driven through the debug receiver (same dispatcher as the conversation and the
 # notification reply): a 5-second delay; send then Cancel -> nothing reaches the phone's SMS store;
 # send again then Send now -> exactly one sent row, and still exactly one after the original delay ran out.
 cancel_marker=MARKCANCEL$RANDOM

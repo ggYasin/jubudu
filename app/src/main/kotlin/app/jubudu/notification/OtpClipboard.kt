@@ -1,5 +1,6 @@
 package app.jubudu.notification
 
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -19,9 +20,13 @@ import kotlinx.coroutines.launch
  * - On API 33+ every clip is flagged [ClipDescription.EXTRA_IS_SENSITIVE] so
  *   the system preview masks the code and clipboard-history keyboards can
  *   honor it.
- * - On API 28+ the clip is cleared after [CLEAR_AFTER_MS] (best effort: the
- *   timer dies with the process) - but only if the clipboard still holds this
- *   app's OTP clip, so a value the user copied in the meantime is never wiped.
+ * - The delayed clear must READ the clipboard first (to leave a clip the user copied
+ *   meanwhile alone), and since Android 10 only the focused app or the default keyboard
+ *   may read it, so a clear from the background silently does nothing. Android 13+ also
+ *   expires the clip itself (about an hour, and the sensitive flag keeps it out of
+ *   previews). So the app clears only on Android 9-12 and only while its own UI is in the
+ *   foreground; everywhere else it does not schedule a clear that cannot work
+ *   ([canClearAfterDelay]). The user-facing text never promises a clear.
  *
  * Logging convention (applies to the whole codebase): message bodies, OTP
  * codes, amounts, account numbers and phone numbers must NEVER be logged -
@@ -43,6 +48,7 @@ object OtpClipboard {
         otp: String,
         clearScope: CoroutineScope,
         sdkInt: Int = Build.VERSION.SDK_INT,
+        appInForeground: () -> Boolean = { isAppInForeground() },
     ) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
         val label = context.getString(R.string.otp_clip_label)
@@ -54,10 +60,11 @@ object OtpClipboard {
                 }
         }
         clipboard.setPrimaryClip(clip)
-        if (atLeast(sdkInt, Build.VERSION_CODES.P)) {
+        if (canClearAfterDelay(sdkInt, appInForeground())) {
             clearScope.launch {
                 delay(CLEAR_AFTER_MS)
-                clearIfStillOurs(clipboard, label, sdkInt)
+                // Re-check: the user may have left the app meanwhile, and then the read below cannot work.
+                if (canClearAfterDelay(sdkInt, appInForeground())) clearIfStillOurs(clipboard, label, sdkInt)
             }
         }
     }
@@ -68,9 +75,27 @@ object OtpClipboard {
         label: String,
         sdkInt: Int = Build.VERSION.SDK_INT,
     ) {
+        // The direct check is what lint's NewApi follows for clearPrimaryClip (API 28).
         if (!atLeast(sdkInt, Build.VERSION_CODES.P)) return
+        if (!canClearAfterDelay(sdkInt, appInForeground = true)) return
         if (!shouldClear(clipboard.primaryClipDescription?.label?.toString(), label)) return
         runCatching { clipboard.clearPrimaryClip() }
+    }
+
+    /**
+     * Whether a delayed clear can work: Android 9-12 (13+ expires the clip itself and the
+     * background read is not allowed from 10) and the app in the foreground (it may read the clipboard then).
+     */
+    internal fun canClearAfterDelay(
+        sdkInt: Int,
+        appInForeground: Boolean,
+    ): Boolean = appInForeground && atLeast(sdkInt, Build.VERSION_CODES.P) && !atLeast(sdkInt, Build.VERSION_CODES.TIRAMISU)
+
+    /** True while this process shows UI the user can see (the clipboard may be read then). */
+    private fun isAppInForeground(): Boolean {
+        val info = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(info)
+        return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
     }
 
     /**

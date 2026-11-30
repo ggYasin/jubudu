@@ -48,12 +48,26 @@ import app.jubudu.domain.calendar.CalendarStyleProvider
 import app.jubudu.domain.categorizer.ContactLookup
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.categorizer.SenderIdLookup
+import app.jubudu.domain.model.CodeArrivalMode
+import app.jubudu.domain.model.OtpDisplaySize
 import app.jubudu.domain.parser.CurrencyContext
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.mms.AttachmentStore
+import app.jubudu.notification.AndroidDeviceState
+import app.jubudu.notification.CodeDeliverySettings
+import app.jubudu.notification.CodeEffects
+import app.jubudu.notification.CodeSettingsSource
+import app.jubudu.notification.ContactStatusChecker
+import app.jubudu.notification.DefaultCodeEffects
+import app.jubudu.notification.DeviceState
+import app.jubudu.notification.MessageNotifier
 import app.jubudu.notification.NotificationDismisser
+import app.jubudu.notification.OtpNotifier
+import app.jubudu.notification.ProviderContactStatusChecker
+import app.jubudu.notification.WallClock
 import app.jubudu.receiver.DefaultSendReportSideEffects
 import app.jubudu.receiver.SendReportSideEffects
+import app.jubudu.sms.ContactsSource
 import app.jubudu.sms.ProviderDeleteGuard
 import app.jubudu.sms.ProviderSentTimeSource
 import app.jubudu.sms.ProviderSimSource
@@ -78,6 +92,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -421,13 +436,68 @@ object DataModule {
             iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
         )
 
+    /**
+     * Code-delivery settings on the receive path: ONE warm cache per setting
+     * ([hotGate]), never a DataStore read per incoming message.
+     */
+    @Provides
+    @Singleton
+    fun provideCodeSettingsSource(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CodeSettingsSource {
+        // ONE combined warm source with ONE short bounded wait; if it is not warm in time the receive path
+        // uses the safe defaults (copy and notify, never from contacts on, mark read off) instead of blocking.
+        val combined =
+            combine(
+                settingsRepository.codeArrivalMode,
+                settingsRepository.neverCodesFromContacts,
+                settingsRepository.markCodeMessagesRead,
+                settingsRepository.otpDisplaySize,
+                settingsRepository.notificationActions,
+            ) { mode, never, markRead, size, actions -> CodeDeliverySettings(mode, never, markRead, size, actions) }
+        val gate = hotGate(appScope, combined, CodeDeliverySettings(), CODE_SETTINGS_WAIT_MS)
+        return CodeSettingsSource { gate() }
+    }
+
+    @Provides
+    @Singleton
+    fun provideWallClock(): WallClock = WallClock { System.currentTimeMillis() }
+
+    @Provides
+    @Singleton
+    fun provideContactStatusChecker(
+        @ApplicationContext context: Context,
+        contacts: ContactsSource,
+    ): ContactStatusChecker = ProviderContactStatusChecker(context, contacts)
+
+    @Provides
+    @Singleton
+    fun provideDeviceState(
+        @ApplicationContext context: Context,
+    ): DeviceState = AndroidDeviceState(context)
+
+    @Provides
+    @Singleton
+    fun provideCodeEffects(
+        @ApplicationContext context: Context,
+        otpNotifier: OtpNotifier,
+        messageNotifier: MessageNotifier,
+        @ApplicationScope appScope: CoroutineScope,
+        messageRepository: dagger.Lazy<MessageRepository>,
+    ): CodeEffects = DefaultCodeEffects(context, otpNotifier, messageNotifier, appScope) { messageRepository.get().markRead(it) }
+
+    /** The receive path never waits longer than this for the code settings; then it uses the defaults. */
+    private const val CODE_SETTINGS_WAIT_MS = 500L
+
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */
     @androidx.annotation.VisibleForTesting
     fun <T> hotGateForTest(
         scope: CoroutineScope,
         source: Flow<T>,
         initial: T,
-    ): suspend () -> T = hotGate(scope, source, initial)
+        waitMs: Long = 2_000,
+    ): suspend () -> T = hotGate(scope, source, initial, waitMs)
 
     /**
      * Bridges a DataStore-backed settings flow to a suspend getter that can
@@ -444,6 +514,7 @@ object DataModule {
         scope: CoroutineScope,
         source: Flow<T>,
         initial: T,
+        waitMs: Long = 2_000,
     ): suspend () -> T {
         val ready = CompletableDeferred<Unit>()
         val state =
@@ -451,7 +522,7 @@ object DataModule {
                 .onEach { if (!ready.isCompleted) ready.complete(Unit) }
                 .stateIn(scope, SharingStarted.Eagerly, initial)
         return {
-            withTimeoutOrNull(2_000) { ready.await() }
+            withTimeoutOrNull(waitMs) { ready.await() }
             state.value
         }
     }

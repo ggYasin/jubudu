@@ -128,6 +128,7 @@ class NotificationDeepLinkTest {
                     kotlinx.coroutines.CoroutineScope(
                         kotlinx.coroutines.Dispatchers.Unconfined + kotlinx.coroutines.SupervisorJob(),
                     ),
+                clock = WallClock { 60_000L },
             )
         val notifier = CatchUpNotifier(context, router, sectionGate)
         kotlinx.coroutines.runBlocking { notifier.notifyFresh(emptyList(), CatchUpNotifier.MAX_INDIVIDUAL + 1) }

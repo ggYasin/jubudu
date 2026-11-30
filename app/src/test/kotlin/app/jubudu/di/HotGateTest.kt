@@ -55,6 +55,15 @@ class HotGateTest {
         }
 
     @Test
+    fun `the wait bound is configurable - the code settings gate never waits longer than it`() =
+        runTest {
+            val never: Flow<Set<String>> = flow { CompletableDeferred<Unit>().await() }
+            val gate = DataModule.hotGateForTest(backgroundScope, never, setOf("DEFAULT"), waitMs = 500)
+            assertThat(gate()).containsExactly("DEFAULT")
+            assertThat(testScheduler.currentTime).isEqualTo(500L)
+        }
+
+    @Test
     fun `many concurrent reads share one collector`() =
         runTest {
             var collections = 0

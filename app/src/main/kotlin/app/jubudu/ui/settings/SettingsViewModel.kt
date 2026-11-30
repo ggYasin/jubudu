@@ -6,8 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import app.jubudu.data.backup.BackupManager
-import app.jubudu.data.backup.RestoreResult
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.backup.SettingsRestoreResult
 import app.jubudu.data.prefs.SettingsRepository
@@ -24,6 +22,7 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -136,7 +135,9 @@ data class SettingsUiState(
     val financeCurrency: String? = null,
     // endregion
     // region Otp
-    val otpAutoCopy: Boolean = true,
+    val codeArrivalMode: CodeArrivalMode = CodeArrivalMode.DEFAULT,
+    val neverCodesFromContacts: Boolean = true,
+    val markCodeMessagesRead: Boolean = false,
     val otpAutoDeletePolicy: OtpAutoDeletePolicy = OtpAutoDeletePolicy.NEVER,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
     // endregion
@@ -183,16 +184,6 @@ sealed interface SettingsEvent {
 
     /** Directory picker cancelled while enabling a frequency: automatic backups stay off. */
     data object BackupDirectoryDeclined : SettingsEvent
-
-    /** Restore succeeded; carries per-table counts and any defaulted/skipped tallies. */
-    data class RestoreDone(
-        val result: RestoreResult,
-    ) : SettingsEvent
-
-    /** Restore failed; [reason] is a human-readable cause when known. */
-    data class RestoreFailed(
-        val reason: String? = null,
-    ) : SettingsEvent
 
     data object SettingsBackupDone : SettingsEvent
 
@@ -274,7 +265,6 @@ class SettingsViewModel
         private val senderBlocker: SenderBlocker,
         private val senderMuter: SenderMuter,
         private val contactSuggestions: ContactSuggestions,
-        private val backupManager: BackupManager,
         private val settingsBackupManager: SettingsBackupManager,
         private val workManager: WorkManager,
         private val balanceVisibility: BalanceVisibility,
@@ -512,8 +502,16 @@ class SettingsViewModel
             }
 
         // region Otp
+        private val codeDelivery =
+            combine(
+                settings.codeArrivalMode,
+                settings.neverCodesFromContacts,
+                settings.markCodeMessagesRead,
+                ::Triple,
+            )
+
         private val otp =
-            combine(settings.otpAutoCopy, settings.otpAutoDeletePolicy, settings.otpDisplaySize, ::Triple)
+            combine(settings.otpAutoDeletePolicy, settings.otpDisplaySize, codeDelivery, ::Triple)
 
         // endregion
 
@@ -573,7 +571,7 @@ class SettingsViewModel
             ) {
                 (appearanceState, gestures),
                 notificationState,
-                (autoCopy, autoDelete, size),
+                (autoDelete, size, delivery),
                 otherState,
                 (sortState, isBusy),
                 ->
@@ -610,7 +608,9 @@ class SettingsViewModel
                     defaultInboxFilter = gestures.inboxFilter,
                     defaultFinanceFilter = gestures.financeFilter,
                     financeCurrency = gestures.financeCurrency,
-                    otpAutoCopy = autoCopy,
+                    codeArrivalMode = delivery.first,
+                    neverCodesFromContacts = delivery.second,
+                    markCodeMessagesRead = delivery.third,
                     otpAutoDeletePolicy = autoDelete,
                     otpDisplaySize = size,
                     signature = otherState.signature,
@@ -931,7 +931,11 @@ class SettingsViewModel
         // endregion
 
         // region Otp
-        fun setOtpAutoCopy(value: Boolean) = launchIo { settings.setOtpAutoCopy(value) }
+        fun setCodeArrivalMode(value: CodeArrivalMode) = launchIo { settings.setCodeArrivalMode(value) }
+
+        fun setNeverCodesFromContacts(value: Boolean) = launchIo { settings.setNeverCodesFromContacts(value) }
+
+        fun setMarkCodeMessagesRead(value: Boolean) = launchIo { settings.setMarkCodeMessagesRead(value) }
 
         fun setOtpAutoDeletePolicy(value: OtpAutoDeletePolicy) = launchIo { settings.setOtpAutoDeletePolicy(value) }
 
@@ -1105,29 +1109,6 @@ class SettingsViewModel
         fun setBackupIncludeAttachments(value: Boolean) = launchIo { settings.setBackupIncludeAttachments(value) }
 
         fun setBackupIncludeBin(value: Boolean) = launchIo { settings.setBackupIncludeBin(value) }
-
-        fun restoreFrom(uri: Uri) {
-            launchIo {
-                busy.value = true
-                try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
-                    if (result != null) {
-                        events.emit(SettingsEvent.RestoreDone(result))
-                    } else {
-                        events.emit(SettingsEvent.RestoreFailed())
-                    }
-                } catch (e: IllegalArgumentException) {
-                    // Validation failures (bad file, newer format) carry a reason.
-                    events.emit(SettingsEvent.RestoreFailed(e.message))
-                } catch (e: Exception) {
-                    Diag.e(TAG, "restore failed", e, flag("settings", false))
-                    events.emit(SettingsEvent.RestoreFailed())
-                } finally {
-                    busy.value = false
-                }
-            }
-        }
 
         /** Settings → Backup & restore → Back up settings. */
         fun backupSettingsTo(uri: Uri) {

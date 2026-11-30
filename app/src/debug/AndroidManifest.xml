@@ -43,6 +43,30 @@
             </intent-filter>
         </receiver>
 
+        <!-- Test-build-only: hash, wipe (APP database only) and restore for the emulator test of restore. Same guard. -->
+        <receiver
+            android:name="app.jubudu.debug.RestoreNowReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="app.jubudu.debug.RESTORE_HASH" />
+                <action android:name="app.jubudu.debug.RESTORE_WIPE_APP_DB" />
+                <action android:name="app.jubudu.debug.RESTORE_NOW" />
+            </intent-filter>
+        </receiver>
+        <!--
+            Test-build-only: sets the code-delivery settings (scripts/ci/emulator_code_delivery_test.sh).
+            Same guard as above.
+        -->
+        <receiver
+            android:name="app.jubudu.debug.CodeSettingsReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="app.jubudu.debug.SET_CODE_SETTINGS" />
+            </intent-filter>
+        </receiver>
+
         <!--
             Test-build-only (F20): drives the delayed send without a UI so the emulator script can cancel one
             pending send and "Send now" another. Same guard as above.

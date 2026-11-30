@@ -391,6 +391,7 @@ internal fun <T> RadioDialog(
     selected: T,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    note: String? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -398,6 +399,13 @@ internal fun <T> RadioDialog(
         text = {
             // Scrollable: the currency picker lists a few dozen options.
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 options.forEach { (value, label) ->
                     Row(
                         modifier =

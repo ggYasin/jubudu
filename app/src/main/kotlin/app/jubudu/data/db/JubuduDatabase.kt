@@ -192,6 +192,7 @@ abstract class JubuduDatabase : RoomDatabase() {
     abstract fun providerTombstoneDao(): ProviderTombstoneDao
 
     abstract fun providerMmsTombstoneDao(): ProviderMmsTombstoneDao
+    abstract fun restoreDao(): RestoreDao
 
     abstract fun iranOverlayDao(): IranOverlayDao
 

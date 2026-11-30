@@ -70,18 +70,17 @@ object BackupFileNames {
         return if (xmlBaseOf(xmlFile(base)) != null) base else null
     }
 
-    /**
-     * TRANSITIONAL: the old-format JSON that belongs to the XML backup [xmlName] (same minute),
-     * named like the old automatic message backups so the existing Restore and pruning keep working.
-     */
-    fun legacyJsonFor(xmlName: String): String {
+    /** The small finance and pins file written beside each XML backup: `jubudu-data-<yyyyMMddHHmm>.json`. */
+    const val DATA_PREFIX = "jubudu-data"
+
+    /** Name of the data file that belongs to the XML backup [xmlName] (same minute). */
+    fun dataFor(xmlName: String): String {
         val stamp = xmlName.removePrefix("$XML_PREFIX-").take(PATTERN.length)
-        return "$AUTO_MESSAGES_PREFIX-$stamp.json"
+        return "$DATA_PREFIX-$stamp.json"
     }
 
-    /** True for a leftover temporary old-format JSON. */
-    fun isLegacyJsonTemp(fileName: String): Boolean =
-        fileName.startsWith("$AUTO_MESSAGES_PREFIX-") && fileName.endsWith(".json$TEMP_SUFFIX")
+    /** True for a leftover temporary data file. */
+    fun isDataTemp(fileName: String): Boolean = fileName.startsWith("$DATA_PREFIX-") && fileName.endsWith(".json$TEMP_SUFFIX")
 
     /** True for a leftover temporary document of an XML backup. */
     fun isXmlTemp(fileName: String): Boolean = fileName.startsWith("$XML_PREFIX-") && fileName.endsWith(TEMP_SUFFIX)
