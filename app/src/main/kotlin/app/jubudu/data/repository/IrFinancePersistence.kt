@@ -178,7 +178,8 @@ internal class IrFinancePersistence(
     ): String? {
         val fromRule = row.ruleId?.removePrefix("fin:")?.substringBefore(':')
         if (fromRule != null && fromRule != "generic") return fromRule
-        return extractor.pack.banks.firstOrNull { it.data.name == row.bankName }?.key
+        val banks = extractor.pack.banks
+        return banks.firstOrNull { it.data.name == row.bankName }?.key
     }
 
     private fun joinDebit(
