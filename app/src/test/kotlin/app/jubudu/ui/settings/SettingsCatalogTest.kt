@@ -229,7 +229,15 @@ class SettingsCatalogTest {
         // Finance and Alerts get the Inbox's pill visibility, right under
         // the pill order it refines - the same presentation on all three.
         assertThat(bySection["Finance"])
-            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Show balance", "Default Finance filter", "Currency", "Iranian amounts shown in")
+            .containsExactly(
+                "Show Finance tab",
+                "Pill order",
+                "Visible pills",
+                "Show balance",
+                "Default Finance filter",
+                "Currency",
+                "Iranian amounts shown in",
+            )
             .inOrder()
         assertThat(bySection["Alerts"]).containsExactly("Show Alerts tab", "Pill order", "Visible pills").inOrder()
         assertThat(bySection["Startup"]).containsExactly("Default screen")
