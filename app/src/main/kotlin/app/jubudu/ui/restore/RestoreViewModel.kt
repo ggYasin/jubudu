@@ -184,7 +184,7 @@ class RestoreViewModel
             val names = store.listFileNames()
             val out = ArrayList<FoundBackup>()
             for (name in names) {
-                val xmlBase = BackupFileNames.xmlBaseOf(name)
+                val xmlBase = BackupFileNames.xmlBaseOf(name) ?: BackupFileNames.originalXmlBaseOf(name)
                 val kind =
                     when {
                         xmlBase != null -> BackupFileKind.XML

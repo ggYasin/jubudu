@@ -46,6 +46,8 @@ class RestoredMessage(
     val mmsContentKey: String? = null,
     /** Reasons the record should not be restored as is (for example a missing date); empty when fine. */
     val problems: List<String> = emptyList(),
+    /** SMS only: the raw provider `type` of the record (4 outbox, 5 failed, 6 queued are restored as failed, never sent). */
+    val providerType: Int? = null,
 ) {
     /** First address, or "" when none. */
     val address: String get() = addresses.firstOrNull() ?: ""

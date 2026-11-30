@@ -241,6 +241,11 @@ echo "Phone store rows after the first restore: $(wc -l < /tmp/provider_first.tx
 # the app has and the phone store lacks). The FIRST restore must link everything else and copy only those: if linking
 # failed on the real provider (address or date stored in another form), it would copy every message a second time.
 app_count=$(sed -n 's/.*count=\([0-9]*\).*/\1/p' <<< "$before" | head -n 1)
+# With an empty phone store the check below would hold even if linking were broken (nothing to link): fail instead.
+if [ "${provider_before:-0}" -le 0 ]; then
+  echo "FAIL: the phone store held no messages before the restore, so the linking check would prove nothing" >&2
+  exit 1
+fi
 expected_new=$((app_count - provider_before))
 if [ "$expected_new" -lt 0 ]; then expected_new=0; fi
 first_phone=$(restore_log | grep 'restore-now done' | tail -n 1 | sed -n 's/.*phoneStore=\([0-9]*\).*/\1/p')

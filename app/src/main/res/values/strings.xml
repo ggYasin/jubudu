@@ -883,4 +883,5 @@
     <string name="extract_key_tracking_id">Tracking ID</string>
     <string name="transaction_type_debit">Debit</string>
     <string name="transaction_type_credit">Credit</string>
+    <string name="conversation_direction_unknown">Direction unknown</string>
 </resources>

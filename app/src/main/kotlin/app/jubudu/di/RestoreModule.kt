@@ -3,6 +3,7 @@ package app.jubudu.di
 import androidx.room.withTransaction
 import app.jubudu.data.backup.restore.RestoreEngine
 import app.jubudu.data.backup.restore.RestoreLauncher
+import app.jubudu.data.backup.restore.RestoreRunner
 import app.jubudu.data.backup.restore.RestoreScheduleSink
 import app.jubudu.data.backup.restore.RestoredDraftCleaner
 import app.jubudu.data.backup.restore.XmlBackupRestorer
@@ -25,6 +26,9 @@ object RestoreModule {
 
     @Provides
     fun provideRestoreEngine(restorer: XmlBackupRestorer): RestoreEngine = restorer
+
+    @Provides
+    fun provideRestoreRunner(restorer: XmlBackupRestorer): RestoreRunner = restorer
 
     @Provides
     fun provideRestoreLauncher(impl: WorkManagerRestoreLauncher): RestoreLauncher = impl

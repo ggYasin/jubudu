@@ -31,3 +31,12 @@ interface RestoreEngine {
         onProgress: suspend (RestoreProgress) -> Unit = {},
     ): RestoreReport
 }
+
+/** What [app.jubudu.work.RestoreWorker] needs of the restorer: the real run (a seam for tests). */
+interface RestoreRunner {
+    suspend fun restore(
+        source: RestoreSource,
+        nowMs: Long = System.currentTimeMillis(),
+        onProgress: suspend (RestoreProgress) -> Unit = {},
+    ): RestoreReport
+}

@@ -76,6 +76,9 @@ class BackupExportSettingsTest {
         assertThat(BackupFileNames.extrasBaseOf(extras + BackupFileNames.TEMP_SUFFIX)).isNull()
         assertThat(BackupFileNames.isXmlTemp(xml + BackupFileNames.TEMP_SUFFIX)).isTrue()
         assertThat(BackupFileNames.isXmlTemp(xml)).isFalse()
+        assertThat(BackupFileNames.xmlBaseOf("sms-20260101123456.xml")).isNull()
+        assertThat(BackupFileNames.originalXmlBaseOf("sms-20260101123456.xml")).isEqualTo("sms-20260101123456")
+        assertThat(BackupFileNames.originalXmlBaseOf("sms-2026.xml")).isNull()
         assertThat(BackupFileNames.xmlBaseOf("jubudu-sms-2026.xml")).isNull()
         assertThat(BackupFileNames.xmlBaseOf("jubudu-backup-202608091011.json")).isNull()
     }

@@ -755,6 +755,9 @@ class RestoreReviewFixesTest {
             assertThat(row.systemSmsId).isLessThan(0L)
             assertThat(row.isOutgoing).isFalse()
             assertThat(report.directionUnknown).isEqualTo(1)
+            assertThat(report.oldFormat).isTrue()
+            assertThat(DirectionUnknownMarks.contains(context, row.systemSmsId)).isTrue()
+            assertThat(row.extractedOtp).isNull()
             assertThat(report.withProblems).isEqualTo(1)
             assertThat(report.problems.joinToString()).contains("scheduled")
         }
@@ -762,6 +765,33 @@ class RestoreReviewFixesTest {
     // endregion
 
     // region second review medium: marks of the restore's provider inserts, import waiting
+
+    @Test
+    fun `failed and outbox messages are restored as failed, never as sent`() =
+        timed {
+            StoreSmsProvider.install(context)
+            val env = Env("unsent-types")
+
+            env.restorer.restore(
+                source(
+                    xml(
+                        smsXml(1_700_000_001_000L, "+989000000001", "sent ok", type = 2),
+                        smsXml(1_700_000_002_000L, "+989000000001", "failed one", type = 5),
+                        smsXml(1_700_000_003_000L, "+989000000001", "outbox one", type = 4),
+                        smsXml(1_700_000_004_000L, "+989000000001", "queued one", type = 6),
+                    ),
+                ),
+                now,
+            )
+
+            assertThat(StoreSmsProvider.rows.associate { it.body to it.type })
+                .containsExactly("sent ok", 2, "failed one", 5, "outbox one", 5, "queued one", 5)
+            val byBody = env.db.messageDao().getAll().associateBy { it.body }
+            assertThat(byBody.getValue("failed one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
+            assertThat(byBody.getValue("outbox one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
+            assertThat(byBody.getValue("queued one").deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
+            assertThat(byBody.getValue("sent ok").deliveryStatus).isNotEqualTo(DeliveryStatus.FAILED)
+        }
 
     @Test
     fun `provider rows the restore wrote are marked while it runs and the marks are cleared when it completes`() =

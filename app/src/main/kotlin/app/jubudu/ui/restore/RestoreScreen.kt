@@ -117,6 +117,9 @@ fun RestoreScreen(
                     Text(phase.label, style = MaterialTheme.typography.bodySmall)
                     ModeNote(phase.report.mode)
                     Counts(phase.report, preview = true)
+                    if (phase.report.oldFormat) {
+                        Text(stringResource(R.string.restore_preview_old_format), style = MaterialTheme.typography.bodySmall)
+                    }
                     if (!phase.hasExtras) Text(stringResource(R.string.restore_no_extras), style = MaterialTheme.typography.bodySmall)
                     Problems(phase.report)
                     if (state.otherJobRunning) Text(stringResource(R.string.restore_busy_other), color = MaterialTheme.colorScheme.error)

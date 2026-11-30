@@ -149,6 +149,7 @@ class TelephonyWriter
             outgoing: Boolean,
             read: Boolean,
             subscriptionId: Int?,
+            failed: Boolean = false,
         ): Long? =
             insert(
                 Telephony.Sms.CONTENT_URI,
@@ -159,7 +160,11 @@ class TelephonyWriter
                     if (dateSentMs != null && dateSentMs > 0L) put(Telephony.Sms.DATE_SENT, dateSentMs)
                     put(
                         Telephony.Sms.TYPE,
-                        if (outgoing) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_INBOX,
+                        when {
+                            outgoing && failed -> Telephony.Sms.MESSAGE_TYPE_FAILED
+                            outgoing -> Telephony.Sms.MESSAGE_TYPE_SENT
+                            else -> Telephony.Sms.MESSAGE_TYPE_INBOX
+                        },
                     )
                     put(Telephony.Sms.READ, if (read || outgoing) 1 else 0)
                     put(Telephony.Sms.SEEN, 1)
