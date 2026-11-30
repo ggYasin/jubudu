@@ -130,10 +130,14 @@ object CodeDelivery {
         val notification =
             when {
                 input.appShowingConversation -> CodeNotificationStyle.NONE
+
                 mode == CodeArrivalMode.COPY_SILENT -> if (input.senderMuted) CodeNotificationStyle.NONE else CodeNotificationStyle.NORMAL
+
                 mode == CodeArrivalMode.COPY_AND_NOTIFY -> CodeNotificationStyle.CODE
+
                 // Popup mode: the card is the notification; the heads-up is only the fallback when it cannot show.
                 wantsPopup && input.popupAvailable -> CodeNotificationStyle.NONE
+
                 else -> CodeNotificationStyle.HEADS_UP
             }
         // "Shown" for mark read: copied, or a code notification that can really be posted. The popup flag does

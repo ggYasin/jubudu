@@ -120,7 +120,6 @@ import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.LocalViewOptions
-import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.MutedIndicator
 import app.jubudu.ui.components.MutedIndicatorIcon
@@ -137,6 +136,7 @@ import app.jubudu.ui.components.categorySwipe
 import app.jubudu.ui.components.displayLabel
 import app.jubudu.ui.components.highlighted
 import app.jubudu.ui.components.labelRes
+import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.vector
 import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions

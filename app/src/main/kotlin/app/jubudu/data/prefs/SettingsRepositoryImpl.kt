@@ -205,7 +205,10 @@ class SettingsRepositoryImpl(
 
     override suspend fun setOnboardingComplete(value: Boolean) {
         dataStore.edit {
-            if (value && it[KEY_ALERTS_SECTION_ENABLED] == null && it[KEY_ONBOARDING_COMPLETE] != true) it[KEY_ALERTS_SECTION_ENABLED] = false
+            val firstCompletion = value && it[KEY_ONBOARDING_COMPLETE] != true
+            if (firstCompletion && it[KEY_ALERTS_SECTION_ENABLED] == null) {
+                it[KEY_ALERTS_SECTION_ENABLED] = false
+            }
             it[KEY_ONBOARDING_COMPLETE] = value
         }
     }

@@ -44,10 +44,10 @@ import app.jubudu.R
 import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.LocalViewOptions
-import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
+import app.jubudu.ui.components.rowTimeText
 
 /**
  * Recycle bin: deleted messages resting for 30 days. Reached from

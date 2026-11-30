@@ -57,10 +57,10 @@ import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.DeleteConfirmationDialog
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.LocalViewOptions
-import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
+import app.jubudu.ui.components.rowTimeText
 
 /**
  * Archived conversations, with per-row and multi-select unarchive / delete.

@@ -34,6 +34,8 @@ import app.jubudu.domain.model.HighlightSpans
 import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.RowTimeStyle
 import app.jubudu.domain.model.ViewOptions
+import app.jubudu.ui.common.RelativeTime
+import app.jubudu.ui.common.rememberRelativeTimeStrings
 
 /** The user's list and conversation view options (F21), provided at the app root. */
 val LocalViewOptions = staticCompositionLocalOf { ViewOptions() }
@@ -162,15 +164,15 @@ private fun Toggle(
 }
 
 /** The time text of a list row: the relative label, or with "Clock time" the clock (today) or a date (older). */
-@androidx.compose.runtime.Composable
+@Composable
 fun rowTimeText(
     timestampMs: Long,
     relativeLabel: String,
 ): String {
     val clock = LocalViewOptions.current.rowStyle().clockTime
-    val strings = app.jubudu.ui.common.rememberRelativeTimeStrings()
+    val strings = rememberRelativeTimeStrings()
     return if (clock) {
-        androidx.compose.runtime.remember(timestampMs, strings) { app.jubudu.ui.common.RelativeTime.clockOrDate(timestampMs, strings) }
+        remember(timestampMs, strings) { RelativeTime.clockOrDate(timestampMs, strings) }
     } else {
         relativeLabel
     }
