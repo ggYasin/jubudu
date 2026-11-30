@@ -120,7 +120,7 @@ class MmsDiagnosticsContractTest {
         // The WAP push receiver reads the SIM the way the SMS receiver does.
         val wap = source("receiver/MmsWapPushReceiver.kt")
         assertThat(wap).contains("SmsReceiver.extractSubscriptionId { key, def -> intent.getIntExtra(key, def) }")
-        assertThat(wap).contains("mmsInbound.onNotification(pdu, subscriptionId = subscriptionId)")
+        assertThat(wap).contains("mmsInbound.onNotification(pdu, timestampMs = receivedAtMs, subscriptionId = subscriptionId)")
         // The result intent says which SIM it rode, the send path's convention.
         assertThat(downloader).contains("MmsDownloadReceiver.EXTRA_SUBSCRIPTION_ID")
         assertThat(downloader).contains("subscriptionId ?: SubscriptionManager.INVALID_SUBSCRIPTION_ID")
