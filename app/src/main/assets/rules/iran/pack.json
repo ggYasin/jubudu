@@ -2,7 +2,7 @@
  "id": "ir",
  "version": "2.2.0",
  "format": 2,
- "fingerprint": "551c90aa62af4a0fad8dc7c0dd91e7eea6ba1d0f2be7fd774a84e2f787495c71",
+ "fingerprint": "674b6b3ec26a03b4602129e54d4aa39b5aae4467c67cdeb3cc4ec480955729f4",
  "families": [
   {
    "file": "codes/cleanup.txt",
@@ -4874,7 +4874,9 @@
     "tejaratbank.ir"
    ],
    "ids": [
-    "tejaratbank"
+    "tejaratbank",
+    "50001080",
+    "98200070"
    ]
   },
   {
@@ -4910,7 +4912,11 @@
     "bmi.ir"
    ],
    "ids": [
-    "bank melli"
+    "bank melli",
+    "9830009417",
+    "9820004000",
+    "98200080",
+    "981000800"
    ]
   },
   {
@@ -4972,7 +4978,9 @@
    "domains": [
     "bsi.ir"
    ],
-   "ids": []
+   "ids": [
+    "9820004008"
+   ]
   },
   {
    "key": "maskan",
@@ -5005,7 +5013,8 @@
     "karafarinbank.ir"
    ],
    "ids": [
-    "b.karafarin"
+    "b.karafarin",
+    "98200004321"
    ]
   },
   {
@@ -5025,7 +5034,8 @@
     "parsian-bank.ir"
    ],
    "ids": [
-    "parsianbank"
+    "parsianbank",
+    "50001099"
    ]
   },
   {

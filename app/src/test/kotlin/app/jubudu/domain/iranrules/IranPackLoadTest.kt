@@ -72,7 +72,7 @@ class IranPackLoadTest {
     @Test
     fun brandSenderIdsAreKeyedAsTheNormalizerKeysARealSender() {
         val ids = pack.brands.flatMap { it.senderIds }
-        assertThat(ids).hasSize(54)
+        assertThat(ids).hasSize(63)
         for (id in ids) assertThat(SenderNormalizer.normalize(id, null)).isEqualTo(id)
         val notPlain = ids.filterNot { Regex("[A-Z0-9]+").matches(it) }
         assertThat(notPlain)
