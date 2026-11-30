@@ -260,6 +260,7 @@ class SystemSmsImporterTest {
             assertThat(result.inserted).isEqualTo(2)
             assertThat(result.freshCount).isEqualTo(1)
             assertThat(result.freshMessages.map { it.systemSmsId }).containsExactly(10L)
+            Unit
         }
 
     @Test
