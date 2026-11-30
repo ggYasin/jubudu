@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -254,7 +252,7 @@ private fun CorrectionMenu(
         DropdownMenu(expanded = showCategories, onDismissRequest = { showCategories = false }) {
             MerchantCategory.entries.forEach { category ->
                 DropdownMenuItem(
-                    text = { Text(IranFinanceDisplay.categoryLabel(category)) },
+                    text = { Text(merchantCategoryLabel(category)) },
                     onClick = {
                         showCategories = false
                         onCorrect(FinanceCorrection.Category(category))
@@ -264,20 +262,13 @@ private fun CorrectionMenu(
         }
     }
     if (renaming) {
-        var text by remember { mutableStateOf(tx.merchantName.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { renaming = false },
-            title = { Text(stringResource(R.string.finance_edit_rename_title)) },
-            text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        renaming = false
-                        onCorrect(FinanceCorrection.Title(text))
-                    },
-                ) { Text(stringResource(R.string.action_save)) }
+        RenameTransactionDialog(
+            initial = tx.merchantName.orEmpty(),
+            onDismiss = { renaming = false },
+            onConfirm = {
+                renaming = false
+                onCorrect(FinanceCorrection.Title(it))
             },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

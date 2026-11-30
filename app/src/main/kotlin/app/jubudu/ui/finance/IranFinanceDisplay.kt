@@ -109,12 +109,6 @@ object IranFinanceDisplay {
         return merchant
     }
 
-    /** A readable name of a category (`TRAVEL_HOTEL` -> `Travel hotel`). */
-    fun categoryLabel(category: MerchantCategory): String {
-        val words = category.name.lowercase().replace('_', ' ')
-        return words.replaceFirstChar { it.uppercase() }
-    }
-
     fun uncertainReason(tx: TransactionEntity): UncertainReason? =
         when {
             tx.flags and TransactionFlags.MERCHANT_UNCERTAIN != 0 -> UncertainReason.MERCHANT_MATCH
@@ -203,3 +197,23 @@ fun rowAccountText(tx: TransactionEntity): String? =
     } else {
         tx.accountNumber.takeIf { it.isNotBlank() }
     }
+
+/** The display name of a spending category. */
+@Composable
+fun merchantCategoryLabel(category: MerchantCategory): String =
+    stringResource(
+        when (category) {
+            MerchantCategory.FOOD -> R.string.finance_category_food
+            MerchantCategory.SHOPPING -> R.string.finance_category_shopping
+            MerchantCategory.TRANSPORTATION -> R.string.finance_category_transportation
+            MerchantCategory.TRAVEL_HOTEL -> R.string.finance_category_travel_hotel
+            MerchantCategory.ENTERTAINMENT -> R.string.finance_category_entertainment
+            MerchantCategory.EDUCATION -> R.string.finance_category_education
+            MerchantCategory.HOSPITAL -> R.string.finance_category_hospital
+            MerchantCategory.UTILITY_BILL -> R.string.finance_category_utility_bill
+            MerchantCategory.INVESTMENT -> R.string.finance_category_investment
+            MerchantCategory.TRANSFER -> R.string.finance_category_transfer
+            MerchantCategory.RECHARGE -> R.string.finance_category_recharge
+            MerchantCategory.OTHER -> R.string.finance_category_other
+        },
+    )
