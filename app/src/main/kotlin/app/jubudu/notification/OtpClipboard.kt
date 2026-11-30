@@ -75,6 +75,8 @@ object OtpClipboard {
         label: String,
         sdkInt: Int = Build.VERSION.SDK_INT,
     ) {
+        // The direct check is what lint's NewApi follows for clearPrimaryClip (API 28).
+        if (!atLeast(sdkInt, Build.VERSION_CODES.P)) return
         if (!canClearAfterDelay(sdkInt, appInForeground = true)) return
         if (!shouldClear(clipboard.primaryClipDescription?.label?.toString(), label)) return
         runCatching { clipboard.clearPrimaryClip() }
