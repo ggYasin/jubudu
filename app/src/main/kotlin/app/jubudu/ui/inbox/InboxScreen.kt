@@ -105,6 +105,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import app.jubudu.R
+import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.PillIcon
@@ -1319,7 +1320,7 @@ private fun InboxRow(
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                 } else {
-                    val snippet = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: message.body
+                    val snippet = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: MissedCallDisplay.previewText(message.body)
                     Text(
                         // MMS rows may have no body text: the shared snippet
                         // helper labels image-only messages ("📷 Photo") and

@@ -9,6 +9,7 @@ import androidx.core.content.LocusIdCompat
 import app.jubudu.ConversationDeepLink
 import app.jubudu.R
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.mms.MmsSnippet
@@ -120,7 +121,7 @@ class MessageNotifier
             val resolved = senderResolver.resolve(message.sender)
             // An image-only MMS has no body text; the shared snippet helper
             // labels it ("📷 Photo") the same way the inbox row does.
-            val displayBody = MmsSnippet.overrideRes(message)?.let(context::getString) ?: message.body
+            val displayBody = MmsSnippet.overrideRes(message)?.let(context::getString) ?: MissedCallDisplay.previewText(message.body)
             val sender =
                 Person
                     .Builder()
