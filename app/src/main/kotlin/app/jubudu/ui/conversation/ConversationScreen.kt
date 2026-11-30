@@ -1,5 +1,6 @@
 package app.jubudu.ui.conversation
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
@@ -78,6 +79,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -449,9 +451,26 @@ fun ConversationScreen(
         }
     }
 
-    // Sending a reply pins the list back to the bottom once the row lands.
+    // Sending a reply pins the list back to the bottom once the row lands:
+    // the request usually arrives before the paged list reloads, and an
+    // inserted row at index 0 would otherwise sit below the fold (the list
+    // keeps the previous newest row in place). See NewestMessagePin.
+    val newestPin = remember { NewestMessagePin() }
     LaunchedEffect(Unit) {
-        viewModel.scrollToBottom.collect { listState.animateScrollToItem(0) }
+        viewModel.scrollToBottom.collect {
+            newestPin.request(SystemClock.uptimeMillis())
+            listState.animateScrollToItem(0)
+        }
+    }
+    val newestId = if (items.itemCount > 0) items.peek(0)?.id else null
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val atBottom = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+            atBottom to (if (items.itemCount > 0) items.peek(0)?.id else null)
+        }.collect { (atBottom, id) -> newestPin.onScrollState(atBottom, id) }
+    }
+    LaunchedEffect(newestId) {
+        if (newestPin.onNewest(newestId, SystemClock.uptimeMillis())) listState.animateScrollToItem(0)
     }
 
     // Tap-to-reveal metadata: at most ONE message is expanded at a time
