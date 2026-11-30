@@ -12,7 +12,11 @@
     <string name="finance_edit_own">Between my accounts</string>
     <string name="finance_edit_not_own">Not between my accounts</string>
     <string name="finance_edit_not_transaction">Not a transaction</string>
-    <string name="finance_edit_account_name">Name this account</string>
+    <string name="finance_edit_account">Edit account</string>
+    <string name="finance_edit_account_icon">Icon</string>
+    <string name="finance_edit_account_color">Colour</string>
+    <string name="finance_edit_account_auto">Auto</string>
+    <string name="finance_edit_account_name">Edit account</string>
     <string name="finance_edit_account_name_label">Account name</string>
     <string name="finance_category_food">Food</string>
     <string name="finance_category_shopping">Shopping</string>

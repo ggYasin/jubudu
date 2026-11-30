@@ -30,6 +30,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.jubudu.R
 import app.jubudu.domain.model.LogoBackground
+import app.jubudu.ui.finance.BankKeyTile
+import app.jubudu.ui.finance.IranBankIcons
 import app.jubudu.ui.theme.JubuduTheme
 import coil3.compose.SubcomposeAsyncImage
 import kotlin.math.roundToInt
@@ -93,6 +95,21 @@ fun SenderAvatar(
     }
     val bundledKeys by BundledLogos.keys.collectAsStateWithLifecycle()
     val bundledKey = brand?.key?.takeIf { richAvatars && it in bundledKeys }
+    // Our own tile for an Iranian bank sender (no official logo); a contact photo always wins.
+    val bank =
+        remember(name, sender, richAvatars, photoUri) {
+            if (richAvatars && photoUri == null) {
+                IranBankIcons.byKey(IranBankIcons.keyFor(sender) ?: IranBankIcons.keyFor(name))
+            } else {
+                null
+            }
+        }
+    if (bank != null) {
+        Box(modifier = modifier.size(size)) {
+            BankKeyTile(bank, size = size)
+        }
+        return
+    }
 
     val style =
         avatarStyleFor(
