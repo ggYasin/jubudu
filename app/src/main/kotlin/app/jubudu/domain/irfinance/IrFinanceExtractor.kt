@@ -86,8 +86,11 @@ class IrFinanceExtractor(
         val raw = sender.trim().lowercase()
         val plusNumber = raw.length > 1 && raw[0] == '+' && raw.drop(1).all(Char::isDigit)
         val senderKey = if (plusNumber) raw.drop(1) else raw
-        pack.bankBySender(senderKey)?.let { return Ctx(it.key, it, false) }
-        pack.genericBySender(senderKey)?.let { return Ctx(it.key, pack.bankByKey(it.key), false) }
+        // Ids are listed in either form (with or without a leading plus): try the sender as written first.
+        for (key in listOf(raw, senderKey).distinct()) {
+            pack.bankBySender(key)?.let { return Ctx(it.key, it, false) }
+            pack.genericBySender(key)?.let { return Ctx(it.key, pack.bankByKey(it.key), false) }
+        }
         val type = IranSenderType.of(sender)
         if (type != IranSenderType.ALPHA && type != IranSenderType.SHORT) return null
         val first = lines.firstOrNull().orEmpty()
