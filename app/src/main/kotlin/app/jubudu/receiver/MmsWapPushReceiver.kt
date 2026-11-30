@@ -4,16 +4,20 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import app.jubudu.di.ApplicationScope
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.mms.MmsInbound
-import dagger.hilt.android.AndroidEntryPoint
+import app.jubudu.mms.PendingPushStore
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Handles `WAP_PUSH_DELIVER` (incoming MMS notification for the default
@@ -29,14 +33,13 @@ import javax.inject.Inject
  * A PDU that fails to parse is dropped (logged content-free): a hostile or
  * corrupt push must never crash the default SMS app.
  */
-@AndroidEntryPoint
 class MmsWapPushReceiver : BroadcastReceiver() {
-    @Inject
-    lateinit var mmsInbound: MmsInbound
-
-    @Inject
-    @ApplicationScope
-    lateinit var applicationScope: CoroutineScope
+    /** Not an `@AndroidEntryPoint`: the raw push is spooled to a file before the Hilt graph is touched (A3). */
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Deps {
+        fun mmsInbound(): MmsInbound
+    }
 
     override fun onReceive(
         context: Context,
@@ -63,10 +66,15 @@ class MmsWapPushReceiver : BroadcastReceiver() {
         // The SIM the push arrived on, stamped by the platform exactly as on
         // SMS_DELIVER (same extras, same precedence): the retrieve rides it.
         val subscriptionId = SmsReceiver.extractSubscriptionId { key, def -> intent.getIntExtra(key, def) }
+        val receivedAtMs = System.currentTimeMillis()
+        val spooled = PendingPushStore.save(context, pdu, receivedAtMs, subscriptionId)
         val pendingResult = goAsync()
-        applicationScope.launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
-                val stored = mmsInbound.onNotification(pdu, subscriptionId = subscriptionId)
+                val mmsInbound = EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java).mmsInbound()
+                val stored = mmsInbound.onNotification(pdu, timestampMs = receivedAtMs, subscriptionId = subscriptionId)
+                // Stored (or unparseable junk): the spool has done its job; a failure above keeps it for the startup retry.
+                spooled?.delete()
                 if (stored == null) {
                     Diag.w(TAG, "undecodable mms notification dropped", null, count("pduBytes", pdu.size))
                 } else {

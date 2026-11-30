@@ -82,10 +82,22 @@ class CatchUpSyncScheduler
                 return
             }
             withContext(ioDispatcher) {
-                val providerMax = providerMaxId()
+                val recentIds = providerRecentIds()
+                val providerMax = recentIds.firstOrNull()
                 val localMax = messageDao.maxSystemSmsId() ?: 0L
                 if (providerMax != null && providerMax > localMax) {
                     Diag.i(TAG, "gap probe scheduling catch-up", count("providerMaxId", providerMax), count("localMaxId", localMax))
+                    InitialSyncWorker.enqueue(workManager)
+                    return@withContext
+                }
+                // A1: the maxima can agree while an EARLIER recent row failed to ingest (a throwing message
+                // followed by a good one). Set difference over the newest provider ids: any that is neither
+                // a row nor a tombstone rewinds the checkpoint to just before it.
+                val missing = recentMissingSmsId(recentIds)
+                if (missing != null) {
+                    Diag.i(TAG, "gap probe: recent provider row missing locally", count("providerId", missing))
+                    val checkpoint = checkpointStore.get()
+                    if (checkpoint.lastSystemSmsId >= missing) checkpointStore.set(checkpoint.copy(lastSystemSmsId = missing - 1))
                     InitialSyncWorker.enqueue(workManager)
                     return@withContext
                 }
@@ -138,6 +150,13 @@ class CatchUpSyncScheduler
             }
         }
 
+        /** The lowest of [ids] (the newest provider ids) that has neither a local row nor a tombstone, or null. */
+        private suspend fun recentMissingSmsId(ids: List<Long>): Long? {
+            if (ids.isEmpty()) return null
+            val known = messageDao.knownSmsIds(ids).toHashSet()
+            return ids.filter { it !in known }.minOrNull()
+        }
+
         /**
          * Highest importable (inbox or sent) `_id` in the system SMS
          * provider, or null when unreadable/empty. Restricted to the types
@@ -146,7 +165,7 @@ class CatchUpSyncScheduler
          * keep the probe firing on every resume (issue #153: each such run
          * flashed "Importing your messages" for nothing).
          */
-        private fun providerMaxId(): Long? =
+        private fun providerRecentIds(): List<Long> =
             try {
                 context.contentResolver
                     .query(
@@ -154,11 +173,12 @@ class CatchUpSyncScheduler
                         arrayOf(Telephony.Sms._ID),
                         SystemSmsImporter.IMPORTED_TYPES_SELECTION,
                         null,
-                        "${Telephony.Sms._ID} DESC LIMIT 1",
-                    )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+                        "${Telephony.Sms._ID} DESC LIMIT $RECENT_WINDOW",
+                    )?.use { c -> generateSequence { if (c.moveToNext()) c.getLong(0) else null }.toList() }
+                    .orEmpty()
             } catch (e: Exception) {
                 Diag.w(TAG, "cannot probe the system SMS provider", e)
-                null
+                emptyList()
             }
 
         /**
@@ -230,6 +250,7 @@ class CatchUpSyncScheduler
         }
 
         private companion object {
+            const val RECENT_WINDOW = 50
             const val TAG = "CatchUpSyncScheduler"
         }
     }

@@ -1,21 +1,29 @@
 package app.jubudu.receiver
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
-import app.jubudu.di.ApplicationScope
+import androidx.core.app.NotificationCompat
+import app.jubudu.R
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.sender
 import app.jubudu.domain.model.sentTimestampOrNull
+import app.jubudu.notification.Channels
+import app.jubudu.notification.NotificationIds
 import app.jubudu.sms.IncomingSmsPipeline
-import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
-import javax.inject.Inject
 
 /**
  * Handles `SMS_DELIVER` - the broadcast the platform sends only to the
@@ -26,14 +34,17 @@ import javax.inject.Inject
  * SMS provider, run through the categorization pipeline, and then routed to
  * the appropriate notification - all by [IncomingSmsPipeline].
  */
-@AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
-    @Inject
-    lateinit var incomingSmsPipeline: IncomingSmsPipeline
-
-    @Inject
-    @ApplicationScope
-    lateinit var applicationScope: CoroutineScope
+    /**
+     * Not an `@AndroidEntryPoint`: Hilt would build the whole graph BEFORE [onReceive] runs, and a failure there would lose the
+     * message (the platform deletes the PDU after delivery). The phone-store write happens first, from a bare Context; the
+     * pipeline is looked up afterwards.
+     */
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Deps {
+        fun pipeline(): IncomingSmsPipeline
+    }
 
     override fun onReceive(
         context: Context,
@@ -61,11 +72,15 @@ class SmsReceiver : BroadcastReceiver() {
         val parts = extractParts(intent, receivedAtMs = receivedAtMs)
         if (parts.isEmpty()) return
 
+        // A2: the phone-store write first, needing nothing but the Context (no Hilt graph, no rule pack).
+        val merged = mergeParts(parts)
+        val uris = merged.map { IncomingSmsPipeline.writeInboxEarly(context, it, subscriptionId) }
         val pendingResult = goAsync()
-        applicationScope.launch {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
+                val incomingSmsPipeline = EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java).pipeline()
                 processIsolating(
-                    mergeParts(parts),
+                    merged,
                     onError = { part, e ->
                         // Structured fields only: the sender passes through the
                         // logger's phone-number drop; the body never reaches it.
@@ -77,8 +92,21 @@ class SmsReceiver : BroadcastReceiver() {
                             count("delivery", delivery),
                             count("parts", parts.size),
                         )
+                        postFallbackNotification(context, part)
                     },
-                ) { merged -> incomingSmsPipeline.deliver(merged, subscriptionId, delivery = delivery, receivedAtMs = receivedAtMs) }
+                ) { part ->
+                    incomingSmsPipeline.deliver(
+                        part,
+                        subscriptionId,
+                        earlyUri = uris[merged.indexOfFirst { it === part }],
+                        delivery = delivery,
+                        receivedAtMs = receivedAtMs,
+                    )
+                }
+            } catch (e: Exception) {
+                // The pipeline could not even be built: the phone store already has the rows; at least show them.
+                Diag.e(TAG, "pipeline unavailable", e, count("delivery", delivery))
+                merged.forEach { postFallbackNotification(context, it) }
             } finally {
                 pendingResult.finish()
             }
@@ -105,6 +133,29 @@ class SmsReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "SmsReceiver"
+
+        /** Plain notification (sender and body) when ingest failed, so an arrival is never silent. */
+        private fun postFallbackNotification(
+            context: Context,
+            part: Part,
+        ) {
+            try {
+                Channels.ensureCreated(context)
+                val manager = context.getSystemService(NotificationManager::class.java) ?: return
+                val notification =
+                    NotificationCompat
+                        .Builder(context, Channels.MESSAGES)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(part.sender)
+                        .setContentText(part.body)
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(part.body))
+                        .setAutoCancel(true)
+                        .build()
+                manager.notify(NotificationIds.MESSAGE_THREAD_BASE + (part.timestampMs % 10_000).toInt(), notification)
+            } catch (e: Exception) {
+                Diag.e(TAG, "fallback notification failed", e)
+            }
+        }
 
         /**
          * Process-local sequence pairing a "deliver received" line with its

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 30,
-    "identityHash": "05bf9772a23752014c9e3c89796d22bb",
+    "identityHash": "b471f86349bd911743e9f09a9f7db9fe",
     "entities": [
       {
         "tableName": "messages",
@@ -503,8 +503,7 @@
           {
             "fieldPath": "nickname",
             "columnName": "nickname",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -613,20 +612,17 @@
           {
             "fieldPath": "kind",
             "columnName": "kind",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "ruleId",
             "columnName": "ruleId",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "merchantSourceSmsId",
             "columnName": "merchantSourceSmsId",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "flags",
@@ -843,8 +839,7 @@
           {
             "fieldPath": "currency",
             "columnName": "currency",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1137,20 +1132,17 @@
           {
             "fieldPath": "title",
             "columnName": "title",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "category",
             "columnName": "category",
-            "affinity": "TEXT",
-            "notNull": false
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "excluded",
             "columnName": "excluded",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "notFinance",
@@ -1162,8 +1154,7 @@
           {
             "fieldPath": "ownTransfer",
             "columnName": "ownTransfer",
-            "affinity": "INTEGER",
-            "notNull": false
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "updatedAt",
@@ -1244,7 +1235,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '05bf9772a23752014c9e3c89796d22bb')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b471f86349bd911743e9f09a9f7db9fe')"
     ]
   }
 }

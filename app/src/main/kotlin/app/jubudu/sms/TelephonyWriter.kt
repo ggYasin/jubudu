@@ -46,6 +46,7 @@ class TelephonyWriter
             body: String,
             timestampMs: Long,
             dateSentMs: Long? = null,
+            subscriptionId: Int? = null,
         ): Uri? =
             insert(
                 Telephony.Sms.Inbox.CONTENT_URI,
@@ -54,6 +55,8 @@ class TelephonyWriter
                     put(Telephony.Sms.BODY, body)
                     put(Telephony.Sms.DATE, timestampMs)
                     if (dateSentMs != null) put(Telephony.Sms.DATE_SENT, dateSentMs)
+                    // A6: which SIM received it, for other apps and a later reinstall.
+                    if (subscriptionId != null) put("sub_id", subscriptionId)
                     put(Telephony.Sms.READ, 0)
                     put(Telephony.Sms.SEEN, 0)
                 },

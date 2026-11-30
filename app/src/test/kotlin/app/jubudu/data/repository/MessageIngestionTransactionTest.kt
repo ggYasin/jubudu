@@ -135,6 +135,41 @@ class MessageIngestionTransactionTest {
             assertThat(db.transactionDao().getAll()).hasSize(1)
         }
 
+    @Test
+    fun `a page with one throwing message still imports every message`() =
+        runBlocking {
+            repository.classifyFailpointForTest = { body -> if (body.contains("POISON")) throw StackOverflowError() }
+            val snapshot = repository.rulesSnapshot()
+            val bodies = listOf("hello one", "POISON body", "hello three")
+            val page =
+                bodies.mapIndexed { i, b ->
+                    ImportedSmsRow(
+                        systemSmsId = 100L + i,
+                        sender = "+98900000000$i",
+                        body = b,
+                        timestampMs = 1_000L + i,
+                        isRead = true,
+                        enriched = repository.classify(snapshot, "+98900000000$i", b, 1_000L + i),
+                    )
+                }
+
+            val inserted = repository.persistImportedPage(page)
+
+            assertThat(inserted).hasSize(3)
+            assertThat(db.messageDao().getAll()).hasSize(3)
+        }
+
+    @Test
+    fun `a throwing message arriving live is still inserted`() =
+        runBlocking {
+            repository.classifyFailpointForTest = { throw IllegalStateException("boom") }
+
+            val inserted = repository.insertIncoming("+989000000009", "anything", 1_000L)
+
+            assertThat(inserted.id).isGreaterThan(0L)
+            assertThat(db.messageDao().getAll()).hasSize(1)
+        }
+
     private object NoopDataStore : DataStore<Preferences> {
         override val data: Flow<Preferences> = flowOf(emptyPreferences())
 

@@ -41,7 +41,10 @@ class ReceiveTraceContractTest {
         assertThat(trace).isLessThan(src.indexOfOrFail("goAsync()"))
         assertThat(trace).isLessThan(src.indexOfOrFail("incomingSmsPipeline.deliver("))
         // The delivery number and receive time must reach the pipeline (its defaults must not hide a dropped argument).
-        assertThat(src).contains("incomingSmsPipeline.deliver(merged, subscriptionId, delivery = delivery, receivedAtMs = receivedAtMs)")
+        assertThat(src).contains("delivery = delivery,")
+        assertThat(src).contains("receivedAtMs = receivedAtMs,")
+        // A2: the phone-store write precedes goAsync and the pipeline lookup.
+        assertThat(src.indexOfOrFail("writeInboxEarly(")).isLessThan(src.indexOfOrFail("goAsync()"))
         // The action check is the only thing allowed before it.
         assertThat(src.indexOfOrFail("if (intent.action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return")).isLessThan(trace)
         // Content-free by construction: a PDU count and a SIM flag, no PDU.

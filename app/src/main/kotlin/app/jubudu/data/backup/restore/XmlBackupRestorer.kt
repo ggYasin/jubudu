@@ -231,6 +231,9 @@ class XmlBackupRestorer
             /** Old JSON record with no phone-store match: shown as received, but flagged (no classification, no extraction). */
             var directionUnknown = false
 
+            /** A5: the phone's store still has this message live, so a backup "in bin" must not bin the app row. */
+            var liveInStore = false
+
             fun isOutgoing(): Boolean = outgoing ?: (message.box == RestoredBox.SENT)
         }
 
@@ -642,6 +645,7 @@ class XmlBackupRestorer
                     // Already in the phone's store (not yet in the app): link to that row, never write a second copy.
                     val match = providerRows.findRow(m.date, m.body, m.address)
                     systemId = match?.id
+                    if (match != null && binned) p.liveInStore = true
                     // The old JSON has no direction: the phone-store row, when there is one, tells.
                     if (legacy) p.outgoing = match?.outgoing ?: false
                     if (legacy && match == null) {
@@ -716,7 +720,7 @@ class XmlBackupRestorer
                     val ins = repository.persistImportedPage(rows)
                     for (entity in ins) {
                         val p = byId[entity.systemSmsId] ?: continue
-                        applyExtras(entity.id, p.message, p.isOutgoing(), p.extras, tally, verdicts)
+                        applyExtras(entity.id, p.message, p.isOutgoing(), p.extras.keepingLive(p.liveInStore), tally, verdicts)
                     }
                     ins
                 }
@@ -733,6 +737,9 @@ class XmlBackupRestorer
         // endregion
 
         // region extras
+
+        /** A5: the store's live copy wins over "in bin" from the backup. */
+        private fun MessageExtras?.keepingLive(live: Boolean): MessageExtras? = if (live && this != null) copy(deletedAt = null) else this
 
         /**
          * Re-attaches what the side file carries to ONE just-inserted row. The manual spam choice is NOT written here:

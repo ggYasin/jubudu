@@ -49,8 +49,31 @@ jobs:
       - name: Iranian rules pack checks and asset are up to date
         run: python3 -I scripts/build_iran_rules.py --check
 
+      # A4: Room keeps an existing JSON whose structure matches (even with another identity hash), so the current version's
+      # file is removed first and the diff check below sees exactly what Room generates.
+      - name: Drop the committed current-version schema so Room regenerates it
+        run: |
+          v=$(grep -oP '^\s*version = \K[0-9]+' app/src/main/kotlin/app/jubudu/data/db/JubuduDatabase.kt | head -1)
+          [ -n "$v" ] || exit 1
+          rm -f app/schemas/*/$v.json
+          ./gradlew :app:kspDebugKotlin --no-build-cache
+
       - name: ktlint, Android Lint, unit tests
         run: ./gradlew ktlintCheck lintDebug testDebugUnitTest
+
+      # A4: Room re-exports the schema JSON of the current version during the build above. A committed file that differs
+      # from what Room generates would make the NEXT schema bump emit a wrong migration, so it fails here; the generated
+      # files are in the uploaded artifact to commit.
+      - name: Committed Room schemas equal the generated ones
+        run: git diff --exit-code -- app/schemas
+
+      - name: Upload generated Room schemas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-room-schemas
+          path: app/schemas/
+          retention-days: 7
 
       - name: Upload test & lint reports
         if: failure()
@@ -156,6 +179,13 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # A8: an unsigned release must never be produced silently. Forks (no secrets by design) may still build unsigned.
+      - name: Require the release signing secrets
+        if: env.HAS_SIGNING_SECRETS != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: |
+          echo "::error::a release signing secret is missing; refusing to build an unsigned release"
+          exit 1
+
       - name: Decode release keystore
         if: env.HAS_SIGNING_SECRETS == 'true'
         env:
@@ -213,3 +243,32 @@ jobs:
           files: app/build/outputs/apk/release/Jubudu.apk
           body_path: release-notes.md
           generate_release_notes: true
+
+  release-smoke:
+    name: Release APK smoke (emulator)
+    needs: release
+    # Unsigned fork builds cannot be installed meaningfully; same-repo runs and main always run.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: jubudu-release
+          path: release-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and launch the release APK
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          script: bash scripts/ci/emulator_release_smoke.sh release-apk/Jubudu.apk

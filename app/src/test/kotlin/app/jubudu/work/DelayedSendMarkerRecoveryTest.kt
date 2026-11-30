@@ -164,13 +164,24 @@ class DelayedSendMarkerRecoveryTest {
         }
 
     @Test
-    fun `an overdue PLANNED schedule still fires however late (unchanged)`() =
+    fun `an overdue PLANNED schedule more than an hour late is not sent (A7)`() =
         runBlocking<Unit> {
-            scheduler.schedule(phone, "planned for the morning", null, now - 8 * 3_600_000L)
+            val id = scheduler.schedule(phone, "planned for the morning", null, now - 8 * 3_600_000L)
+
+            assertThat(scheduler.rearmAll(nowMs = now).map { it.id }).containsExactly(id)
+
+            assertThat(gateway.sends).isEmpty()
+            assertThat(dao.getById(id)!!.deliveryStatus).isEqualTo(DeliveryStatus.FAILED)
+        }
+
+    @Test
+    fun `an overdue PLANNED schedule within the hour still fires`() =
+        runBlocking<Unit> {
+            scheduler.schedule(phone, "planned a bit ago", null, now - 30 * 60_000L)
 
             assertThat(scheduler.rearmAll(nowMs = now)).isEmpty()
 
-            assertThat(gateway.sends.map { it.parts }).containsExactly(listOf("planned for the morning"))
+            assertThat(gateway.sends.map { it.parts }).containsExactly(listOf("planned a bit ago"))
         }
 
     @Test

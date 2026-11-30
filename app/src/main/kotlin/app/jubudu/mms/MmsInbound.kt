@@ -1,5 +1,7 @@
 package app.jubudu.mms
 
+import android.content.Context
+import app.jubudu.data.db.MmsStatus
 import app.jubudu.data.repository.MessageRepository
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
@@ -67,8 +69,23 @@ class MmsInbound
             // The retrieve rides the SIM the notification arrived on (issue
             // #135: the download once used the default manager while the
             // send path chose its SIM - the same drift as the grant bug).
-            downloader.download(entity.id, notification.contentLocation, attempt = 0, subscriptionId = subscriptionId)
+            // A replayed push whose row is already past PENDING needs no second download.
+            if (entity.mmsStatus == MmsStatus.PENDING) {
+                downloader.download(entity.id, notification.contentLocation, attempt = 0, subscriptionId = subscriptionId)
+            }
             return entity.id
+        }
+
+        /** A3: re-ingests the raw pushes that were spooled but never stored (the process died or the insert failed). */
+        suspend fun retryPending(context: Context) {
+            for (item in PendingPushStore.pending(context)) {
+                try {
+                    onNotification(item.pdu, timestampMs = item.timestampMs, subscriptionId = item.subscriptionId)
+                    item.file.delete()
+                } catch (e: Exception) {
+                    Diag.w(TAG, "spooled mms notification retry failed", e)
+                }
+            }
         }
 
         /**

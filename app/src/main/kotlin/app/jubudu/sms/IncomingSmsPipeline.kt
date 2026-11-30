@@ -1,5 +1,6 @@
 package app.jubudu.sms
 
+import android.content.Context
 import android.net.Uri
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.MessageEntity
@@ -119,6 +120,7 @@ class IncomingSmsPipeline internal constructor(
         merged: Part,
         subscriptionId: Int?,
         writeProvider: Boolean = true,
+        earlyUri: Uri? = null,
         delivery: Long = 0L,
         receivedAtMs: Long = System.currentTimeMillis(),
     ) {
@@ -127,7 +129,7 @@ class IncomingSmsPipeline internal constructor(
         // A failed provider write (null) degrades to a Room-only row - the
         // message MUST stay visible in the app either way.
         val providerUri =
-            if (writeProvider) steps.writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs) else null
+            earlyUri ?: if (writeProvider) steps.writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs) else null
         val systemSmsId = providerUri?.lastPathSegment?.toLongOrNull()
         // The platform's conversation id for the row - the primary thread
         // anchor (issue #42); null degrades to the sender key.
@@ -173,7 +175,24 @@ class IncomingSmsPipeline internal constructor(
         steps.route(entity)
     }
 
-    private companion object {
+    companion object {
         private const val TAG = "SmsReceiver"
+
+        /**
+         * A2: the phone-store write with NO dependency on the Hilt graph or the rule pack (only a [Context]), called by the
+         * receiver before anything else is built. Returns the row uri, or null (not the default app, or the write failed).
+         */
+        fun writeInboxEarly(
+            context: Context,
+            merged: Part,
+            subscriptionId: Int?,
+        ): Uri? =
+            try {
+                TelephonyWriter(context.applicationContext)
+                    .writeInbox(merged.sender, merged.body, merged.timestampMs, merged.sentAtMs, subscriptionId)
+            } catch (e: Exception) {
+                Diag.e(TAG, "early provider write failed", e)
+                null
+            }
     }
 }
