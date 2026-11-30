@@ -664,7 +664,12 @@ class XmlBackupRestorer
                         // At once: from here on any retry finds this row and links to it.
                         if (systemId != null) {
                             RestoredProviderMarks.record(context, systemId)
-                            val rowType = if (!p.isOutgoing()) 1 else if (m.providerType in UNSENT_TYPES) 5 else 2
+                            val rowType =
+                                when {
+                                    !p.isOutgoing() -> 1
+                                    m.providerType in UNSENT_TYPES -> 5
+                                    else -> 2
+                                }
                             providerRows.add(systemId, m.date, m.body, m.address, rowType)
                             tally.phone++
                         }
