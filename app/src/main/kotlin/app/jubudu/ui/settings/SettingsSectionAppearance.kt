@@ -10,6 +10,7 @@ import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
+import app.jubudu.ui.components.ViewOptionsDialog
 
 /** Rows of the Appearance section (see [SettingsContext.settingsRowEntries]). */
 @Composable
@@ -65,6 +66,12 @@ internal fun SettingsContext.appearanceRow(
                 stringResource(R.string.settings_message_text_size_summary, messageTextSizeLabel(state.messageTextSize)),
             ) {
                 openDialog(SettingsDialog.MESSAGE_TEXT_SIZE)
+            }
+        }
+
+        SettingsItem.VIEW_OPTIONS -> {
+            row(section, title, stringResource(R.string.view_options_summary)) {
+                openDialog(SettingsDialog.VIEW_OPTIONS)
             }
         }
 
@@ -156,6 +163,16 @@ internal fun SettingsContext.appearanceDialogs(which: SettingsDialog) {
                     viewModel.setMessageTextSize(it)
                     dialog = null
                 },
+                onDismiss = { dialog = null },
+            )
+        }
+
+        SettingsDialog.VIEW_OPTIONS -> {
+            ViewOptionsDialog(
+                options = state.viewOptions,
+                textSizeLabel = messageTextSizeLabel(state.messageTextSize),
+                onChange = viewModel::setViewOptions,
+                onOpenTextSize = { dialog = SettingsDialog.MESSAGE_TEXT_SIZE },
                 onDismiss = { dialog = null },
             )
         }

@@ -170,6 +170,9 @@ enum class SettingsItem(
     // Android's own font-size setting (every sp size already honours that).
     MESSAGE_TEXT_SIZE(SettingsSection.APPEARANCE, R.string.settings_message_text_size),
 
+    // Appearance (F21): list density, preview lines, avatars, tags, bold amounts and codes.
+    VIEW_OPTIONS(SettingsSection.APPEARANCE, R.string.settings_view_options),
+
     // Appearance (GitHub #158): 12/24-hour clock for every time the app
     // writes; the default follows the phone.
     TIME_FORMAT(SettingsSection.APPEARANCE, R.string.settings_time_format),

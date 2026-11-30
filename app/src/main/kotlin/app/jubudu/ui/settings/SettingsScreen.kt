@@ -53,6 +53,7 @@ internal enum class SettingsDialog {
     ALERTS_VISIBLE_PILLS,
     LOGO_BACKGROUND,
     MESSAGE_TEXT_SIZE,
+    VIEW_OPTIONS,
     TIME_FORMAT,
     CALENDAR_SYSTEM,
     SHAMSI_MONTH_NAMES,
