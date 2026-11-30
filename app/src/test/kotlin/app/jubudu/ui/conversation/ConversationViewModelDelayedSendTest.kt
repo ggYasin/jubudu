@@ -520,7 +520,11 @@ class ConversationViewModelDelayedSendTest {
         vm.send("first")
         awaitUntil { dao.scheduledMessages().size == 1 }
         vm.send("second")
-        awaitUntil { vm.pendingBatch.value?.ids?.size == 2 }
+        awaitUntil {
+            vm.pendingBatch.value
+                ?.ids
+                ?.size == 2
+        }
     }
 
     @Test
@@ -553,7 +557,10 @@ class ConversationViewModelDelayedSendTest {
         runBlocking<Unit> {
             val vm = viewModel()
             twoPending(vm)
-            val oldest = vm.pendingBatch.value!!.ids.first()
+            val oldest =
+                vm.pendingBatch.value!!
+                    .ids
+                    .first()
             assertThat(smsSender.sendScheduled(oldest)).isTrue()
 
             vm.undoPendingBatch()
