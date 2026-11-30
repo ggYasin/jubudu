@@ -7,6 +7,7 @@ import app.jubudu.domain.calendar.CalendarStyle
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageTextSize
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.ThemeMode
 import app.jubudu.domain.model.TimeFormat
@@ -32,6 +33,7 @@ data class AppUiState(
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
     /** In-app multiplier for bubble text, on top of the system font scale (#157). */
     val messageTextSize: MessageTextSize = MessageTextSize.DEFAULT,
+    val viewOptions: ViewOptions = ViewOptions(),
     /** Calendar of every date the app writes (F13). */
     val calendarStyle: CalendarStyle = CalendarStyle(),
 )
@@ -80,5 +82,7 @@ class AppViewModel
                     messageTextSize = display.messageTextSize,
                     calendarStyle = display.calendarStyle,
                 )
+            }.combine(settings.viewOptions) { state, options ->
+                state.copy(viewOptions = options)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
     }

@@ -15,6 +15,7 @@ import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
@@ -356,6 +357,12 @@ interface SettingsRepository {
     val messageTextSize: Flow<MessageTextSize>
 
     suspend fun setMessageTextSize(value: MessageTextSize)
+
+    /** List and conversation view options (F21); one value, six stored keys. */
+    val viewOptions: Flow<ViewOptions>
+        get() = kotlinx.coroutines.flow.flowOf(ViewOptions())
+
+    suspend fun setViewOptions(value: ViewOptions) = Unit
 
     /**
      * 12/24-hour clock for every time the app writes (#158). Defaults to

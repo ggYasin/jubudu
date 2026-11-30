@@ -15,6 +15,7 @@ import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.MessageTextSize
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
@@ -251,6 +252,12 @@ open class FakeSettingsRepository : SettingsRepository {
     override val logoBackground = MutableStateFlow(LogoBackground.WHITE)
 
     override suspend fun setLogoBackground(value: LogoBackground) = Unit
+
+    override val viewOptions = MutableStateFlow(ViewOptions())
+
+    override suspend fun setViewOptions(value: ViewOptions) {
+        viewOptions.value = value
+    }
 
     override val messageTextSize = MutableStateFlow(MessageTextSize.DEFAULT)
 

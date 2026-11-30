@@ -104,7 +104,9 @@ import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.mms.MmsSnippet
 import app.jubudu.sms.DefaultSmsAppHelper
+import app.jubudu.ui.common.ClockFormat
 import app.jubudu.ui.common.DeleteConfirmationText
+import app.jubudu.ui.common.rememberRelativeTimeStrings
 import app.jubudu.ui.common.UndoUiEvent
 import app.jubudu.ui.common.VerdictAction
 import app.jubudu.ui.components.AvatarDefaults
@@ -117,7 +119,9 @@ import app.jubudu.ui.components.MutedIndicatorIcon
 import app.jubudu.ui.components.OtpBanner
 import app.jubudu.ui.components.PagedRowPlaceholder
 import app.jubudu.ui.components.SelectionState
+import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.SenderAvatar
+import app.jubudu.ui.components.highlighted
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.SwipeableMessageItem
 import app.jubudu.ui.components.TooltipIconButton
@@ -1140,6 +1144,20 @@ private fun InboxRow(
 ) {
     val message = item.message
     val unread = !message.isRead
+    val rowStyle = LocalViewOptions.current.rowStyle()
+    val timeStrings = rememberRelativeTimeStrings()
+    val timeText =
+        if (rowStyle.clockTime) {
+            remember(message.timestamp, timeStrings) {
+                ClockFormat.clock(
+                    java.time.Instant.ofEpochMilli(message.timestamp).atZone(java.time.ZoneId.systemDefault()),
+                    timeStrings.is24Hour,
+                    timeStrings.locale,
+                )
+            }
+        } else {
+            item.timeLabel
+        }
     ListItem(
         modifier =
             Modifier.combinedClickable(
@@ -1159,8 +1177,9 @@ private fun InboxRow(
         leadingContent = {
             if (selected) {
                 SelectedCheckAvatar()
-            } else {
+            } else if (rowStyle.showAvatar) {
                 SenderAvatar(
+                    size = rowStyle.avatarSizeDp.dp,
                     name = item.display.name,
                     richAvatars = richAvatars,
                     photoUri = item.display.photoUri,
@@ -1194,20 +1213,21 @@ private fun InboxRow(
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                 } else {
+                    val snippet = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: message.body
                     Text(
                         // MMS rows may have no body text: the shared snippet
                         // helper labels image-only messages ("📷 Photo") and
                         // pending/failed downloads.
-                        text = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: message.body,
+                        text = highlighted(snippet, message.extractedOtp, rowStyle.highlight),
                         // The snippet reads in its own direction (GitHub #139).
                         style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                         fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 2,
+                        maxLines = rowStyle.previewMaxLines,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (showCategoryTag) {
+                if (showCategoryTag && rowStyle.showCategoryTag) {
                     Spacer(Modifier.height(4.dp))
                     CategoryBadge(category = message.category)
                 }
@@ -1233,7 +1253,7 @@ private fun InboxRow(
                         Spacer(Modifier.width(4.dp))
                     }
                     Text(
-                        text = item.timeLabel,
+                        text = timeText,
                         style = MaterialTheme.typography.labelMedium,
                         color =
                             if (unread) {

@@ -64,6 +64,7 @@ import app.jubudu.ui.common.LocalCalendarStyle
 import app.jubudu.ui.common.LocalTimeFormat
 import app.jubudu.ui.components.LocalLogoBackground
 import app.jubudu.ui.components.LocalMessageTextScale
+import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.composemsg.ComposeMessageScreen
 import app.jubudu.ui.conversation.ConversationScreen
 import app.jubudu.ui.diagnostics.DiagnosticsScreen
@@ -144,6 +145,7 @@ fun JubuduApp(
             // ...and the bubble-text multiplier (#157), applied to one style,
             // never to LocalDensity.
             LocalMessageTextScale provides state.messageTextSize.scale,
+            LocalViewOptions provides state.viewOptions,
         ) {
             when (state.onboardingComplete) {
                 null -> {

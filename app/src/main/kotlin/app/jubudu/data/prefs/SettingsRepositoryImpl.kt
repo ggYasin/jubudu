@@ -22,7 +22,10 @@ import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
+import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.MessageTextSize
+import app.jubudu.domain.model.RowTimeStyle
+import app.jubudu.domain.model.ViewOptions
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
@@ -396,6 +399,30 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_MESSAGE_TEXT_SIZE] = value.name }
     }
 
+    override val viewOptions: Flow<ViewOptions> =
+        dataStore.data.map {
+            val d = ViewOptions()
+            ViewOptions(
+                density = it[KEY_VIEW_DENSITY].toEnum(d.density),
+                previewLines = (it[KEY_VIEW_PREVIEW_LINES]?.toIntOrNull() ?: d.previewLines).coerceIn(1, 2),
+                showAvatars = it[KEY_VIEW_AVATARS] ?: d.showAvatars,
+                showCategoryTag = it[KEY_VIEW_CATEGORY_TAG] ?: d.showCategoryTag,
+                highlight = it[KEY_VIEW_HIGHLIGHT] ?: d.highlight,
+                timeStyle = it[KEY_VIEW_TIME_STYLE].toEnum(d.timeStyle),
+            )
+        }
+
+    override suspend fun setViewOptions(value: ViewOptions) {
+        dataStore.edit {
+            it[KEY_VIEW_DENSITY] = value.density.name
+            it[KEY_VIEW_PREVIEW_LINES] = value.previewLines.coerceIn(1, 2).toString()
+            it[KEY_VIEW_AVATARS] = value.showAvatars
+            it[KEY_VIEW_CATEGORY_TAG] = value.showCategoryTag
+            it[KEY_VIEW_HIGHLIGHT] = value.highlight
+            it[KEY_VIEW_TIME_STYLE] = value.timeStyle.name
+        }
+    }
+
     override val timeFormat: Flow<TimeFormat> =
         dataStore.data.map { it[KEY_TIME_FORMAT].toEnum(TimeFormat.SYSTEM) }
 
@@ -729,6 +756,12 @@ class SettingsRepositoryImpl(
         // region Appearance
         val KEY_LOGO_BACKGROUND = stringPreferencesKey("logo_background")
         val KEY_MESSAGE_TEXT_SIZE = stringPreferencesKey("message_text_size")
+        val KEY_VIEW_DENSITY = stringPreferencesKey("view_density")
+        val KEY_VIEW_PREVIEW_LINES = stringPreferencesKey("view_preview_lines")
+        val KEY_VIEW_AVATARS = booleanPreferencesKey("view_show_avatars")
+        val KEY_VIEW_CATEGORY_TAG = booleanPreferencesKey("view_show_category_tag")
+        val KEY_VIEW_HIGHLIGHT = booleanPreferencesKey("view_highlight")
+        val KEY_VIEW_TIME_STYLE = stringPreferencesKey("view_time_style")
         val KEY_TIME_FORMAT = stringPreferencesKey("time_format")
         val KEY_CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
         val KEY_DATE_TAP_SWITCHES_CALENDAR = booleanPreferencesKey("date_tap_switches_calendar")
