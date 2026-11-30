@@ -2,6 +2,12 @@ package app.jubudu.domain.categorizer
 
 import app.jubudu.data.rules.RuleDefinition
 import app.jubudu.data.rules.RuleEngine
+import app.jubudu.domain.iranrules.CodeKind
+import app.jubudu.domain.iranrules.CodeResult
+import app.jubudu.domain.iranrules.IranCodeSignal
+import app.jubudu.domain.iranrules.IranDecider
+import app.jubudu.domain.iranrules.IranInput
+import app.jubudu.domain.iranrules.PackOutcome
 import app.jubudu.domain.model.CategorizationResult
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
@@ -51,6 +57,11 @@ class MessageCategorizer(
          * to pick the category stored for a manual "Not spam" choice.
          */
         ignoreSpam: Boolean = false,
+        /**
+         * The Iranian stage (rules-port-spec 3.1, 3.2): null when the pack does not apply or is unavailable, which keeps
+         * today's behaviour exactly. Order: user rules, then this stage, then the existing stages.
+         */
+        iran: IranInput? = null,
     ): CategorizationResult {
         // Regex engines only ever see a bounded prefix of the body: a
         // concatenated multipart SMS can be tens of thousands of characters,
@@ -62,14 +73,11 @@ class MessageCategorizer(
         // itself, because shown text extracts are cut from the original through its
         // offset map.
         val evalBody = PersianText.normalizeText(capped)
-        return normalizeInformational(
-            enforceInvariants(
-                sender,
-                evalBody,
-                anchor,
-                rawCategorize(sender, capped, evalBody, userRules, builtinRules, anchor, ignoreSpam),
-            ),
-        )
+        val raw = rawCategorize(sender, capped, evalBody, userRules, builtinRules, anchor, ignoreSpam, iran)
+        // A verdict of the Iranian stage is final: the pack was tuned on its own lists, and with it active the generic
+        // OTP checks of the invariants are off (the Iranian extractor already decided about codes).
+        if (iran != null && raw.matchedRuleId?.startsWith(IRAN_ID_PREFIX) == true) return normalizeInformational(raw)
+        return normalizeInformational(enforceInvariants(sender, evalBody, anchor, raw, genericOtp = iran == null))
     }
 
     /**
@@ -93,27 +101,122 @@ class MessageCategorizer(
         builtinRules: List<RuleDefinition>,
         anchor: LocalDate,
         ignoreSpam: Boolean,
+        iran: IranInput?,
     ): CategorizationResult {
         val users = if (ignoreSpam) userRules.filterNot(::isSpamRule) else userRules
         val builtins = if (ignoreSpam) builtinRules.filterNot(::isSpamRule) else builtinRules
         ruleEngine.evaluate(users, sender, ruleBody, anchor)?.let { return it }
+        var stage: IranStage? = null
+        if (iran != null) {
+            stage = iranStage(iran, sender, ruleBody, ignoreSpam)
+            stage.verdict?.let { return it }
+        }
+        val generic = iran == null
+        val result = genericStages(sender, ruleBody, evalBody, builtins, anchor, ignoreSpam, generic)
+        return if (stage == null) result else stage.finish(result)
+    }
+
+    /** Steps 7 of rules-port-spec 3.2: bundled rules, sender directory, content fallback, contact, unknown. */
+    private fun genericStages(
+        sender: String,
+        ruleBody: String,
+        evalBody: String,
+        builtins: List<RuleDefinition>,
+        anchor: LocalDate,
+        ignoreSpam: Boolean,
+        genericOtp: Boolean,
+    ): CategorizationResult {
         ruleEngine.evaluate(builtins, sender, ruleBody, anchor)?.let { return it }
 
         senderIdLookup.lookup(sender)?.takeUnless { ignoreSpam && it.category == Category.SPAM }?.let { info ->
             return CategorizationResult(
                 category = info.category,
-                subCategory = contentSubCategory(sender, evalBody, anchor)?.takeUnless { ignoreSpam && it == SubCategory.SCAM },
+                subCategory =
+                    contentSubCategory(sender, evalBody, anchor, genericOtp)?.takeUnless { ignoreSpam && it == SubCategory.SCAM },
                 matchedRuleId = STAGE_DIRECTORY,
             )
         }
 
-        contentFallback(sender, evalBody, anchor, ignoreSpam)?.let { return it }
+        contentFallback(sender, evalBody, anchor, ignoreSpam, genericOtp)?.let { return it }
 
         if (contactLookup.isContact(sender)) {
             return CategorizationResult(category = Category.PERSONAL, matchedRuleId = STAGE_CONTACT)
         }
 
         return CategorizationResult(category = Category.UNKNOWN, matchedRuleId = STAGE_NONE)
+    }
+
+    /**
+     * What the Iranian stage found: [verdict] when it decided the category (SPAM, PROMO, or a code), otherwise the
+     * existing stages decide and [finish] adds the protect-class category (when they found none) and a handover code.
+     */
+    private class IranStage(
+        val verdict: CategorizationResult?,
+        private val protectClass: String?,
+        private val protectId: String?,
+        private val handover: String?,
+    ) {
+        fun finish(result: CategorizationResult): CategorizationResult {
+            var out = result
+            val mapped = protectClass?.let { PROTECT_CATEGORY[it] }
+            if (out.category == Category.UNKNOWN && mapped != null) {
+                out = out.copy(category = mapped.first, subCategory = mapped.second, matchedRuleId = protectId ?: out.matchedRuleId)
+            }
+            if (handover != null) out = out.copy(extracted = out.extracted + (EXTRACT_HANDOVER_CODE to handover))
+            return out
+        }
+    }
+
+    private fun iranStage(
+        iran: IranInput,
+        sender: String,
+        body: String,
+        ignoreSpam: Boolean,
+    ): IranStage {
+        val rt = iran.runtime
+        val found = rt.extractor?.extract(body, sender) as? CodeResult.Code
+        val signal =
+            when (found?.kind) {
+                CodeKind.CODE -> IranCodeSignal.CODE
+                CodeKind.HANDOVER -> IranCodeSignal.HANDOVER
+                null -> IranCodeSignal.NONE
+            }
+        val analysis = rt.analyser.analyse(body, sender, iran.senderKey, contactLookup.isContact(sender), signal)
+        iran.onAnalysis?.invoke(analysis)
+        val evidence = rt.relationship.lookup(analysis.relationshipKeys, iran.timestampMs, history = !iran.arrival)
+        val decision = IranDecider.decide(analysis, rt.pack, rt.settings, evidence, iran.switches)
+        val id = decision.matchedRuleId
+        val outcome = if (ignoreSpam && decision.outcome == PackOutcome.SPAM) PackOutcome.OK else decision.outcome
+        val verdict =
+            when {
+                outcome == PackOutcome.SPAM -> {
+                    CategorizationResult(Category.SPAM, matchedRuleId = id)
+                }
+
+                outcome == PackOutcome.PROMO -> {
+                    CategorizationResult(Category.PROMOTIONAL, matchedRuleId = id)
+                }
+
+                decision.protectClass == "code" && found?.kind == CodeKind.CODE -> {
+                    CategorizationResult(
+                        category = Category.OTP,
+                        subCategory = SubCategory.OTP,
+                        extracted = mapOf(EXTRACT_OTP_CODE to found.value),
+                        matchedRuleId = id ?: "ir:protect:code",
+                    )
+                }
+
+                else -> {
+                    null
+                }
+            }
+        val protectId = if (decision.step.spec == "2") id else decision.protectClass?.let { "ir:protect:$it" }
+        return IranStage(
+            verdict,
+            decision.protectClass,
+            protectId,
+            handover = found?.takeIf { it.kind == CodeKind.HANDOVER }?.value,
+        )
     }
 
     /**
@@ -183,8 +286,9 @@ class MessageCategorizer(
         evalBody: String,
         anchor: LocalDate,
         result: CategorizationResult,
+        genericOtp: Boolean = true,
     ): CategorizationResult {
-        val enforced = applyInvariants(sender, evalBody, anchor, result)
+        val enforced = applyInvariants(sender, evalBody, anchor, result, genericOtp)
         // An invariant decided the final category: the rule's id must not claim that verdict.
         return if (enforced.category != result.category || enforced.subCategory != result.subCategory) {
             enforced.copy(matchedRuleId = STAGE_INVARIANT)
@@ -198,12 +302,13 @@ class MessageCategorizer(
         evalBody: String,
         anchor: LocalDate,
         result: CategorizationResult,
+        genericOtp: Boolean,
     ): CategorizationResult {
         if (result.subCategory == SubCategory.SCAM) return result
 
         // Invariant 3: an anchored OTP beats a transaction categorization
         // (and lifts a directory sender's OTP sub-category to the category).
-        if (result.category != Category.OTP &&
+        if (genericOtp && result.category != Category.OTP &&
             (result.subCategory == SubCategory.TRANSACTION || result.subCategory == SubCategory.OTP)
         ) {
             otpParser.parseAnchored(evalBody)?.let { otp ->
@@ -221,12 +326,14 @@ class MessageCategorizer(
         // a real money movement (invariant 5).
         if (result.category != Category.PROMOTIONAL && result.category != Category.SPAM) return result
 
-        otpParser.parse(evalBody)?.let { otp ->
-            return result.copy(
-                category = Category.OTP,
-                subCategory = SubCategory.OTP,
-                extracted = result.extracted + (EXTRACT_OTP_CODE to otp.code),
-            )
+        if (genericOtp) {
+            otpParser.parse(evalBody)?.let { otp ->
+                return result.copy(
+                    category = Category.OTP,
+                    subCategory = SubCategory.OTP,
+                    extracted = result.extracted + (EXTRACT_OTP_CODE to otp.code),
+                )
+            }
         }
 
         // Unified payment-request carve-out (mandate lifecycle + UPI collect
@@ -289,14 +396,17 @@ class MessageCategorizer(
         body: String,
         anchor: LocalDate,
         ignoreSpam: Boolean = false,
+        genericOtp: Boolean = true,
     ): CategorizationResult? {
-        otpParser.parse(body)?.let { otp ->
-            return CategorizationResult(
-                category = Category.OTP,
-                subCategory = SubCategory.OTP,
-                extracted = mapOf(EXTRACT_OTP_CODE to otp.code),
-                matchedRuleId = STAGE_CODE,
-            )
+        if (genericOtp) {
+            otpParser.parse(body)?.let { otp ->
+                return CategorizationResult(
+                    category = Category.OTP,
+                    subCategory = SubCategory.OTP,
+                    extracted = mapOf(EXTRACT_OTP_CODE to otp.code),
+                    matchedRuleId = STAGE_CODE,
+                )
+            }
         }
         // A collect / payment request or mandate notice quotes an amount but
         // moves no money: an IMPORTANT bank alert, never a transaction. Must
@@ -344,9 +454,10 @@ class MessageCategorizer(
         sender: String,
         body: String,
         anchor: LocalDate,
+        genericOtp: Boolean = true,
     ): SubCategory? =
         when {
-            otpParser.parse(body) != null -> SubCategory.OTP
+            genericOtp && otpParser.parse(body) != null -> SubCategory.OTP
 
             // Payment requests / mandate notices: a bank alert, even for a
             // directory-matched sender like PhonePe.
@@ -372,6 +483,23 @@ class MessageCategorizer(
         const val STAGE_CONTACT = "@contact"
         const val STAGE_NONE = "@none"
         const val STAGE_INVARIANT = "@invariant"
+
+        /** Ids written by the Iranian stage (`ir:...`). */
+        const val IRAN_ID_PREFIX = "ir:"
+
+        /** Extract key of a handover code (never makes the category OTP). */
+        const val EXTRACT_HANDOVER_CODE = "handover_code"
+
+        /** Spec 3.1 mapping of a protect class to the category when no other stage found one. */
+        private val PROTECT_CATEGORY: Map<String, Pair<Category, SubCategory?>> =
+            mapOf(
+                "contact" to (Category.PERSONAL to null),
+                "bank" to (Category.IMPORTANT to SubCategory.BANK_ALERT),
+                "order" to (Category.IMPORTANT to SubCategory.DELIVERY),
+                "service" to (Category.IMPORTANT to SubCategory.GENERAL),
+                "public-safety" to (Category.IMPORTANT to SubCategory.GOVERNMENT),
+                "missedcall" to (Category.IMPORTANT to SubCategory.GENERAL),
+            )
 
         /** Key used for OTP codes in [CategorizationResult.extracted]. */
         const val EXTRACT_OTP_CODE = "otp_code"

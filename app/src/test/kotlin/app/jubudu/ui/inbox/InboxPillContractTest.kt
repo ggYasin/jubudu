@@ -24,8 +24,8 @@ class InboxPillContractTest {
         assertThat(inbox).contains("items(pills.visible, key = { it.name })")
         assertThat(inbox).contains("selected = filter.pill == pill,")
         assertThat(inbox).contains("onClick = { onSelectPill(pill) },")
-        // Built-in names only: renaming was dropped before it shipped.
-        assertThat(inbox).contains("label = { Text(pill.defaultLabel()) },")
+        // Display names (F27) fall back to the built-in name.
+        assertThat(inbox).contains("label = { Text(pill.displayLabel(pills.names)) },")
         assertThat(inbox).doesNotContain("Category.entries.toList()")
     }
 

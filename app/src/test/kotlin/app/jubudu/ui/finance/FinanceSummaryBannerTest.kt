@@ -25,6 +25,7 @@ import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -479,6 +480,24 @@ private class FakeSettingsRepository : SettingsRepository {
     override val inboxHiddenPills = MutableStateFlow(emptySet<InboxPill>())
 
     override suspend fun setInboxHiddenPills(value: Set<InboxPill>) = Unit
+
+    override val inboxPillNames = MutableStateFlow(emptyMap<InboxPill, String>())
+
+    override suspend fun setInboxPillNames(value: Map<InboxPill, String>) {
+        inboxPillNames.value = value
+    }
+
+    override val inboxPillIcons = MutableStateFlow(emptyMap<InboxPill, PillIcon>())
+
+    override suspend fun setInboxPillIcons(value: Map<InboxPill, PillIcon>) {
+        inboxPillIcons.value = value
+    }
+
+    override val swipeBetweenCategories = MutableStateFlow(true)
+
+    override suspend fun setSwipeBetweenCategories(value: Boolean) {
+        swipeBetweenCategories.value = value
+    }
 
     override val inboxUnreadToggle = MutableStateFlow(true)
 
