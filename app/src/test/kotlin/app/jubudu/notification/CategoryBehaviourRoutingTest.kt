@@ -102,7 +102,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `defaults make spam silent and read, promotions silent and unread`() =
-        runBlocking {
+        runBlocking<Unit> {
             router.route(message(1, Category.SPAM))
             router.route(message(2, Category.PROMOTIONAL))
             assertThat(posted(1)).isNull()
@@ -112,7 +112,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `other categories keep notifying and stay unread`() =
-        runBlocking {
+        runBlocking<Unit> {
             router.route(message(3, Category.PERSONAL))
             assertThat(posted(3)).isNotNull()
             assertThat(marked).isEmpty()
@@ -120,7 +120,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `silent posts to the quiet channel`() =
-        runBlocking {
+        runBlocking<Unit> {
             behaviours = mapOf(Category.PERSONAL to CategoryBehaviour(CategoryNotify.SILENT, markRead = false))
             router.route(message(4, Category.PERSONAL))
             assertThat(posted(4).channelId).isEqualTo(Channels.QUIET)
@@ -128,7 +128,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `off with mark read marks read and posts nothing`() =
-        runBlocking {
+        runBlocking<Unit> {
             behaviours = mapOf(Category.UNKNOWN to CategoryBehaviour(CategoryNotify.OFF, markRead = true))
             router.route(message(5, Category.UNKNOWN))
             assertThat(posted(5)).isNull()
@@ -137,7 +137,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `a code ignores the category behaviour`() =
-        runBlocking {
+        runBlocking<Unit> {
             behaviours = mapOf(Category.OTP to CategoryBehaviour(CategoryNotify.OFF, markRead = true))
             router.route(message(6, Category.OTP, otp = "482913"))
             // The code delivery decides (copy, mark read per code settings); the category row does not mark it read.
@@ -146,7 +146,7 @@ class CategoryBehaviourRoutingTest {
 
     @Test
     fun `never retrieve code from a conversation stops the code delivery`() =
-        runBlocking {
+        runBlocking<Unit> {
             neverRetrieveCodes = true
             router.route(message(7, Category.OTP, otp = "482913"))
             assertThat(shade().allNotifications).isEmpty()
