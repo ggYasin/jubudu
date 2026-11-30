@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.ui.components.DialableNumber
 
 /** Missed-call rows between messages of the caller's conversation (F12): "Missed call (2) at 17:06", Call and Message. */
 @Composable
@@ -53,6 +54,42 @@ internal fun MissedCallRows(
                     if (onCall != null) TextButton(onClick = onCall) { Text(stringResource(R.string.conversation_call)) }
                     TextButton(onClick = onMessage) { Text(stringResource(R.string.missed_call_action_message)) }
                 }
+            }
+        }
+    }
+}
+
+/** The calls of an operator's missed-call notice as compact rows: who (contact name or number), how many, when; Call and Message. */
+@Composable
+internal fun OperatorCallRows(
+    calls: List<OperatorCall>,
+    onCall: (String) -> Unit,
+    onMessage: (OperatorCall) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        calls.forEach { call ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onMessage(call) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(Icons.Outlined.Call, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Column(Modifier.weight(1f)) {
+                    Text(call.name ?: call.number, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    Text(
+                        text =
+                            if (call.count > 1) {
+                                stringResource(R.string.missed_call_row_many, call.count, call.timeLabel)
+                            } else {
+                                stringResource(R.string.missed_call_row_one, call.timeLabel)
+                            },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (DialableNumber.of(call.number) != null) {
+                    TextButton(onClick = { onCall(call.number) }) { Text(stringResource(R.string.conversation_call)) }
+                }
+                TextButton(onClick = { onMessage(call) }) { Text(stringResource(R.string.missed_call_action_message)) }
             }
         }
     }

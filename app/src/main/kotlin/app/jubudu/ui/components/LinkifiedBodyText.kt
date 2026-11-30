@@ -55,12 +55,14 @@ fun LinkifiedBodyText(
     color: Color = Color.Unspecified,
     /** Ranges of [body] shown bold (F21: amounts and codes); empty for none. */
     highlights: List<IntRange> = emptyList(),
+    /** Compact per-call rows (F12) shown instead of the notice's call sentences, when the calls are known. */
+    missedCallRows: (@Composable () -> Unit)? = null,
 ) {
     val missedCall = remember(body) { MissedCallDisplay.split(body) }
     if (missedCall != null) {
         // An operator missed-call notice: the call sentences normally, the advertisement beneath it muted, with no links.
         Column(modifier = modifier) {
-            Text(text = missedCall.useful, style = style, color = color)
+            if (missedCallRows != null) missedCallRows() else Text(text = missedCall.useful, style = style, color = color)
             if (missedCall.muted.isNotEmpty()) {
                 Text(
                     text = missedCall.muted,
