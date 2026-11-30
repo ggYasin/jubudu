@@ -1,6 +1,8 @@
 package app.jubudu.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpSize
+import app.jubudu.domain.missedcall.MissedCallDisplay
 
 /**
  * A message body whose web and email links are tappable.
@@ -51,6 +54,21 @@ fun LinkifiedBodyText(
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
 ) {
+    val missedCall = remember(body) { MissedCallDisplay.split(body) }
+    if (missedCall != null) {
+        // An operator missed-call notice: the call sentences normally, the advertisement beneath it muted, with no links.
+        Column(modifier = modifier) {
+            Text(text = missedCall.useful, style = style, color = color)
+            if (missedCall.muted.isNotEmpty()) {
+                Text(
+                    text = missedCall.muted,
+                    style = MaterialTheme.typography.bodySmall.merge(MessageTextDirection.style),
+                    color = color.copy(alpha = MUTED_ALPHA),
+                )
+            }
+        }
+        return
+    }
     val links = remember(body) { BodyLinkFinder.find(body) }
     if (links.isEmpty()) {
         Text(text = body, style = style, color = color, modifier = modifier)
@@ -63,6 +81,8 @@ fun LinkifiedBodyText(
         Text(text = annotated, style = style, color = color, modifier = modifier)
     }
 }
+
+private const val MUTED_ALPHA = 0.55f
 
 /**
  * The inherited input configuration with the minimum touch target removed, so
