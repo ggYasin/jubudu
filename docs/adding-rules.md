@@ -293,7 +293,19 @@ The steps, in order (the number is the step of the specification):
 
 The id scheme: `ir:` is the pack, then `protect`, `family` (SPAM), `promo` or `ok`, then the family or class name (the
 name of the data file without `block-` or `protect-`), then an optional detail (`campaign`, `marker`, `weak`). Overrides and
-user rules use `conv:` and `user:`. The decision also carries the family or class that decided, the strength, the phrases
+user rules use `conv:` and `user:`.
+
+The `matchedRuleId` contract (what is stored, and what readers may rely on):
+
+- Forms: `ir:family:<name>` (SPAM), `ir:family:<name>:campaign` (SPAM), `ir:promo:<name>` and
+  `ir:promo:marketing:marker` / `:weak` (PROMO), `ir:ok:<name>` (OK, state broadcast set to OK), `ir:protect:<class>` (OK),
+  `conv:spam`, `conv:not-spam`, `user:<rule id>`; null at step 7. The prefix encodes the outcome. `ir:` never collides with
+  the categorizer's `@...` ids, `user:` or the bundled rule ids (none contains a colon). Whoever counts "a rule says spam"
+  must therefore learn `ir:family:*` and `conv:spam`.
+- Ids are stable across pack updates: the name is the file name without `block-` / `protect-` and detail words do not change.
+- When a pack update renames a family (`renamed.<old>=<new>` in the PACK file), stored ids keep the old name. A reader
+  (the "Why is this here?" sheet, the inventory) maps an old id with `IranRuleIds.resolve(id, renamed)`, which follows the
+  rename table (chains included) and leaves every other id untouched. The decision also carries the family or class that decided, the strength, the phrases
 that fired and a list of reasons in the order the decider took them.
 
 Choices where the specification was ambiguous (the reading that hides less was taken):
@@ -306,9 +318,22 @@ Choices where the specification was ambiguous (the reading that hides less was t
 - "Never spam" returns OK at step 0b as the specification's decision procedure says; the protect class the analysis found
   is still reported so the host can map the category.
 - Sender type order is the listed one (a 10-digit `90...` number is mobile, not bulk).
-- A phrase counts once however often it occurs; the section conditions are tested on each occurrence in turn.
-- A user's outcome for a whole family (`family_switch`) is applied when the family fires; a user outcome of OK means the
-  family never fires. Outcomes of single phrases are not interpreted except OK (the phrase never fires).
+- A phrase counts once however often it occurs. A block phrase is judged on its FIRST occurrence only (as the measured
+  algorithm does); a protect phrase on any of its first 64 occurrences (this hides less).
+- The `needs=not-after` window is wider than the lab's: a place word anywhere in the 25 characters before the cue rejects
+  it (the lab rejects only a place word that ends right before the cue). A deliberate difference that hides less.
+- A user's outcome for a whole family (`family_switch`) applies ONLY when that family is the one that decides the message,
+  never merely because one of its weak phrases is present. For marketing it replaces the outcome of a deciding result
+  (decided, marker only, weak with relationship); a message whose cues do not decide stays at step 7. A user outcome of OK
+  means the family never fires. A user outcome on state broadcast duplicates the `state_broadcast` setting (the
+  campaign case stays SPAM either way).
+- A single phrase has NO outcome of its own. On a shipped phrase the user can only DISABLE it; added phrases take the
+  outcome of their family. An `OUTCOME` row on a phrase (database column kept, no schema change) is ignored and reported as
+  not allowed (`Rejection.OUTCOME_NOT_ALLOWED`, a dropped overlay row); an outcome on an `ADD` row is ignored. An outcome on a
+  block family (`family_switch`) stays allowed.
+- A sender with no ASCII letter and no digit (a name in Persian letters, an empty sender) is `alpha`.
+- "Never spam" (`conv:not-spam`) returns OK but `IranDecision.decided` is false: the host's existing stages decide the
+  category, exactly as at step 7 (the protect class found, if any, is in `protectClass`).
 - An invalid or unknown setting value falls back to the default.
 
 ---
