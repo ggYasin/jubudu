@@ -264,6 +264,24 @@ class SystemSmsImporterTest {
         }
 
     @Test
+    fun `restored provider marks are cleared after a successful catch-up import`() =
+        runBlocking<Unit> {
+            addMixedRows(1L..8L)
+            val env = Env("catchup-marks-cleared")
+            env.importer.importAll()
+            addInbox(9, "AX-BOOKMY", otpBody(9))
+            app.jubudu.data.backup.restore.RestoredProviderMarks
+                .record(context, 9L)
+
+            env.importer.importAll()
+
+            val left =
+                app.jubudu.data.backup.restore.RestoredProviderMarks
+                    .read(context)
+            assertThat(left).isEmpty()
+        }
+
+    @Test
     fun `catch-up excludes muted senders from the fresh count that drives the summary`() =
         runBlocking<Unit> {
             addMixedRows(1L..8L)

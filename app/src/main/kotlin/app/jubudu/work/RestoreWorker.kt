@@ -22,8 +22,7 @@ import app.jubudu.data.backup.restore.RestoreLauncher
 import app.jubudu.data.backup.restore.RestoreRejectedException
 import app.jubudu.data.backup.restore.RestoreReport
 import app.jubudu.data.backup.restore.RestoreRequest
-import app.jubudu.data.backup.restore.RestoreSource
-import app.jubudu.data.backup.restore.XmlBackupRestorer
+import app.jubudu.data.backup.restore.RestoreRunner
 import app.jubudu.diagnostics.Diag
 import app.jubudu.notification.Channels
 import dagger.assisted.Assisted
@@ -41,12 +40,12 @@ import javax.inject.Inject
  * stop at any moment leaves a valid state and running it again adds the rest.
  */
 @HiltWorker
-class RestoreWorker
+open class RestoreWorker
     @AssistedInject
     constructor(
         @Assisted appContext: Context,
         @Assisted params: WorkerParameters,
-        private val restorer: XmlBackupRestorer,
+        private val restorer: RestoreRunner,
         private val coordinator: RestoreCoordinator,
         private val sources: RestoreSourceFactory,
     ) : CoroutineWorker(appContext, params) {

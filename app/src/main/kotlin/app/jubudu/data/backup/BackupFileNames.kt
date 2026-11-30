@@ -63,6 +63,16 @@ object BackupFileNames {
         return if (stamp.length == XML_STAMP_LENGTH && stamp.all(Char::isDigit)) fileName.removeSuffix(XML_EXTENSION) else null
     }
 
+    /**
+     * Base name of a file of the original SMS Backup & Restore app (`sms-<yyyyMMddHHmmss>.xml`), or null. Only the restore
+     * list uses it; the exporter's pruning must never see these files, so [xmlBaseOf] stays strict.
+     */
+    fun originalXmlBaseOf(fileName: String): String? {
+        if (!fileName.startsWith("sms-") || !fileName.endsWith(XML_EXTENSION)) return null
+        val stamp = fileName.removePrefix("sms-").removeSuffix(XML_EXTENSION)
+        return if (stamp.length == XML_STAMP_LENGTH && stamp.all(Char::isDigit)) fileName.removeSuffix(XML_EXTENSION) else null
+    }
+
     /** Base name of a finished extras side file name, or null. */
     fun extrasBaseOf(fileName: String): String? {
         if (!fileName.endsWith(EXTRAS_EXTENSION)) return null

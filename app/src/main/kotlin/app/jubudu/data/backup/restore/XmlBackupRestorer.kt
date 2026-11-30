@@ -92,7 +92,8 @@ class XmlBackupRestorer
         private val dataFile: BackupDataFile,
         private val scheduleStore: RestoredScheduleStore,
         private val json: Json,
-    ) : RestoreEngine {
+    ) : RestoreEngine,
+        RestoreRunner {
         /** The mode a run started now would use. */
         override fun currentMode(): RestoreMode =
             if (DefaultSmsAppHelper.isDefaultSmsApp(context)) RestoreMode.PHONE_STORE_AND_APP else RestoreMode.APP_ONLY
@@ -107,10 +108,10 @@ class XmlBackupRestorer
          * Adds what is missing. Throws [RestoreRejectedException] (nothing changed) for a file that is not a backup, when
          * a restore, the message import or a backup is already running.
          */
-        suspend fun restore(
+        override suspend fun restore(
             source: RestoreSource,
-            nowMs: Long = System.currentTimeMillis(),
-            onProgress: suspend (RestoreProgress) -> Unit = {},
+            nowMs: Long,
+            onProgress: suspend (RestoreProgress) -> Unit,
         ): RestoreReport {
             if (!DataOperationLock.tryAcquireRestore()) {
                 throw RestoreRejectedException(
@@ -153,6 +154,7 @@ class XmlBackupRestorer
             var broughtBack = 0
             var notInPhoneStore = 0
             var directionUnknown = 0
+            var oldFormat = false
             var extras = 0
             var scheduledDraft = 0
             var scheduledPresent = 0
@@ -194,6 +196,7 @@ class XmlBackupRestorer
                     broughtBack = broughtBack,
                     notInPhoneStore = notInPhoneStore,
                     directionUnknown = directionUnknown,
+                    oldFormat = oldFormat,
                     extrasApplied = extras,
                     scheduledRestored = 0,
                     scheduledAsDraft = scheduledDraft,
@@ -224,6 +227,9 @@ class XmlBackupRestorer
 
             /** Direction from the phone-store row (old JSON only); null = the record's own box decides. */
             var outgoing: Boolean? = null
+
+            /** Old JSON record with no phone-store match: shown as received, but flagged (no classification, no extraction). */
+            var directionUnknown = false
 
             fun isOutgoing(): Boolean = outgoing ?: (message.box == RestoredBox.SENT)
         }
@@ -276,6 +282,7 @@ class XmlBackupRestorer
                     val extrasIndex =
                         if (oldDoc != null) {
                             tally.hadExtras = true
+                            tally.oldFormat = true
                             ExtrasIndex(oldDoc.messages.asSequence().map(LegacyBackupReader::toExtras))
                         } else {
                             loadExtras(source, tally)
@@ -637,7 +644,10 @@ class XmlBackupRestorer
                     systemId = match?.id
                     // The old JSON has no direction: the phone-store row, when there is one, tells.
                     if (legacy) p.outgoing = match?.outgoing ?: false
-                    if (legacy && match == null) tally.directionUnknown++
+                    if (legacy && match == null) {
+                        tally.directionUnknown++
+                        p.directionUnknown = true
+                    }
                     // An old JSON is never written into the phone's store (direction, MMS and scheduled state are unknown).
                     if (systemId == null && mode == RestoreMode.PHONE_STORE_AND_APP && !binned && !legacy) {
                         systemId =
@@ -647,13 +657,20 @@ class XmlBackupRestorer
                                 dateMs = m.date,
                                 dateSentMs = m.dateSent,
                                 outgoing = p.isOutgoing(),
+                                failed = m.providerType in UNSENT_TYPES,
                                 read = m.read,
                                 subscriptionId = m.subscriptionId,
                             )
                         // At once: from here on any retry finds this row and links to it.
                         if (systemId != null) {
                             RestoredProviderMarks.record(context, systemId)
-                            providerRows.add(systemId, m.date, m.body, m.address, if (p.isOutgoing()) 2 else 1)
+                            val rowType =
+                                when {
+                                    !p.isOutgoing() -> 1
+                                    m.providerType in UNSENT_TYPES -> 5
+                                    else -> 2
+                                }
+                            providerRows.add(systemId, m.date, m.body, m.address, rowType)
                             tally.phone++
                         }
                     }
@@ -662,6 +679,7 @@ class XmlBackupRestorer
                         p.syntheticId = systemId
                     }
                     p.systemId = systemId
+                    if (p.directionUnknown) DirectionUnknownMarks.add(context, systemId)
                 }
                 val outgoing = p.isOutgoing()
                 val row =
@@ -736,7 +754,7 @@ class XmlBackupRestorer
                 when {
                     !outgoing -> null
                     e?.deliveredAt != null -> "DELIVERED"
-                    m.status == 64 -> "FAILED"
+                    m.status == 64 || m.providerType in UNSENT_TYPES -> "FAILED"
                     else -> null
                 }
             if (user != null && !outgoing && e.deletedAt == null) verdicts += VerdictChoice(id, user, e.userCategoryAt)
@@ -941,6 +959,9 @@ class XmlBackupRestorer
             private const val INDEX_PAGE = 2000
             private const val STREAM_BUFFER = 64 * 1024
             private const val MAX_PROBLEMS = 200
+
+            /** Provider types outbox, failed, queued: restored as failed, never as sent (and never sent again). */
+            private val UNSENT_TYPES = setOf(4, 5, 6)
         }
     }
 

@@ -258,6 +258,7 @@ object BackupXmlMapping {
                     .toLongOrNull()
                     ?.takeIf { it > 0 },
             box = boxOf(sms.type),
+            providerType = sms.type.trim().toIntOrNull(),
             read = readFlag(sms.read),
             locked = sms.locked.trim() == "1",
             problems = if (sms.date.trim().toLongOrNull() == null) listOf("missing or invalid date") else emptyList(),

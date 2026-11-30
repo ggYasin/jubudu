@@ -123,6 +123,7 @@ class SystemSmsImporter
                     // turns every progress tick into the "Importing your
                     // messages N of N" notification, and a catch-up probe
                     // that found nothing must not flash it (issue #153).
+                    RestoredProviderMarks.clear(context)
                     return@withContext ImportResult(0, emptyList(), 0, initialRun = repository.newestTimestamp() == null)
                 }
                 onProgress(processed, total)
@@ -211,6 +212,9 @@ class SystemSmsImporter
                     // size above is chosen so that wait stays short.
                     yield()
                 }
+                // Every orphan of a crashed or failed restore has now been imported (a restore holds the import lock), so
+                // the marks have done their job. Keeping them would silence a real SMS that later reuses one of these ids.
+                RestoredProviderMarks.clear(context)
                 ImportResult(inserted, freshMessages, freshCount, initialRun = watermark == null)
             }
 

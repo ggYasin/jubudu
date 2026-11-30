@@ -1797,6 +1797,7 @@ private fun MessageMetadataLine(
     val is24Hour = rememberIs24Hour()
     val locale = rememberDisplayLocale()
     val calendar = LocalCalendarStyle.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val timestamp =
         remember(item.id, locale, is24Hour, calendar) {
             MessageMetadata.timestampLabel(item.timestamp, is24Hour, locale = locale, calendar = calendar)
@@ -1806,7 +1807,13 @@ private fun MessageMetadataLine(
             stringResource(deliveryStatusLabelRes(item.deliveryStatus))
         } else {
             item.message?.let { message ->
-                message.subCategory?.displayName() ?: message.category.displayName()
+                if (app.jubudu.data.backup.restore.DirectionUnknownMarks
+                        .contains(context, message.systemSmsId)
+                ) {
+                    stringResource(R.string.conversation_direction_unknown)
+                } else {
+                    message.subCategory?.displayName() ?: message.category.displayName()
+                }
             }
         }
     Text(

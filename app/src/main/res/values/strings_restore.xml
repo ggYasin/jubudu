@@ -15,6 +15,7 @@
     <string name="restore_mode_default">This app is the default SMS app: restored text messages are added to the phone\'s message store and to the app.</string>
     <string name="restore_mode_app_only">This app is not the default SMS app, so the phone\'s message store cannot be written. Restored messages are added to the app only.</string>
     <string name="restore_analyzing">Reading %1$s</string>
+    <string name="restore_preview_old_format">This is an old-format backup: it does not record which messages you sent. Messages that are not in the phone\'s message store are kept in the app only and marked "direction unknown". The XML backup keeps this.</string>
     <string name="restore_preview_title">What a restore would do</string>
     <string name="restore_count_in_file">In the file: %1$d</string>
     <string name="restore_count_present">Already here, left alone: %1$d</string>
