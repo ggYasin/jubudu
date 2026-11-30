@@ -145,11 +145,11 @@ class MessageIngestionTransactionTest {
                 bodies.mapIndexed { i, b ->
                     ImportedSmsRow(
                         systemSmsId = 100L + i,
-                        sender = "+98912000000$i",
+                        sender = "+98900000000$i",
                         body = b,
                         timestampMs = 1_000L + i,
                         isRead = true,
-                        enriched = repository.classify(snapshot, "+98912000000$i", b, 1_000L + i),
+                        enriched = repository.classify(snapshot, "+98900000000$i", b, 1_000L + i),
                     )
                 }
 
@@ -164,7 +164,7 @@ class MessageIngestionTransactionTest {
         runBlocking {
             repository.classifyFailpointForTest = { throw IllegalStateException("boom") }
 
-            val inserted = repository.insertIncoming("+989120000009", "anything", 1_000L)
+            val inserted = repository.insertIncoming("+989000000009", "anything", 1_000L)
 
             assertThat(inserted.id).isGreaterThan(0L)
             assertThat(db.messageDao().getAll()).hasSize(1)
