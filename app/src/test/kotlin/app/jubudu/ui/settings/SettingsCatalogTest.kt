@@ -229,7 +229,7 @@ class SettingsCatalogTest {
         // Finance and Alerts get the Inbox's pill visibility, right under
         // the pill order it refines - the same presentation on all three.
         assertThat(bySection["Finance"])
-            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Show balance", "Default Finance filter", "Currency")
+            .containsExactly("Show Finance tab", "Pill order", "Visible pills", "Show balance", "Default Finance filter", "Currency", "Iranian amounts shown in")
             .inOrder()
         assertThat(bySection["Alerts"]).containsExactly("Show Alerts tab", "Pill order", "Visible pills").inOrder()
         assertThat(bySection["Startup"]).containsExactly("Default screen")
@@ -379,6 +379,8 @@ class SettingsCatalogTest {
                 // Finance (issue #65): the manual currency override - the
                 // safety net when detection from the message / SIM is wrong.
                 "Currency",
+                // Finance (Iran): Toman or Rial for Iranian amounts.
+                "Iranian amounts shown in",
                 // Messages (GitHub #81): pinned + recent conversations as
                 // launcher shortcuts, with the honest privacy wording.
                 "Conversations in app shortcuts and sharing",
