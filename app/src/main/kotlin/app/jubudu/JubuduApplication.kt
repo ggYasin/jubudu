@@ -18,6 +18,7 @@ import app.jubudu.work.SimBackfillWorker
 import dagger.hilt.android.HiltAndroidApp
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /**
  * Application entry point.
@@ -40,6 +41,9 @@ class JubuduApplication :
 
     @Inject
     lateinit var iranPackLoader: app.jubudu.data.iranrules.IranPackLoader
+
+    @Inject
+    lateinit var messageRepositoryImpl: dagger.Lazy<app.jubudu.data.repository.MessageRepositoryImpl>
 
     @Inject
     lateinit var senderBlocker: SenderBlocker
@@ -69,6 +73,11 @@ class JubuduApplication :
         autoResortScheduler.onAppStart()
         // Loads and compiles the Iranian rule pack on a background dispatcher: start-up and the first message never wait for it.
         iranPackLoader.warmInBackground()
+        // Rebuilds the relationship evidence (an earlier code, bank or service message from a sender, or a reply) from the
+        // stored messages, chunked and read-only, so Promotions versus Spam is right from the first live message.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { messageRepositoryImpl.get().warmRelationship() }
+        }
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()

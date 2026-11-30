@@ -337,9 +337,11 @@ object DataModule {
         settingsRepository: SettingsRepository,
         attachmentStore: AttachmentStore,
         transactionParser: TransactionParser,
+        iranPack: app.jubudu.data.iranrules.IranPackProvider,
     ): MessageRepositoryImpl =
         MessageRepositoryImpl(
             database = database,
+            iranPack = iranPack,
             categorizer = categorizer,
             bundledRuleLoader = bundledRuleLoader,
             json = json,
