@@ -126,6 +126,11 @@ internal object SettingsBackupCatalog {
             // region Otp
             SettingsBackupEntry.StringEntry("code_arrival_mode"),
             SettingsBackupEntry.StringEntry("category_behaviours"),
+            // The Persian pack settings (state broadcasts, rallies, charity, opt-out footer).
+            SettingsBackupEntry.StringEntry("iran_setting_state_broadcast"),
+            SettingsBackupEntry.StringEntry("iran_setting_political_rally_outcome"),
+            SettingsBackupEntry.StringEntry("iran_setting_charity_appeal_outcome"),
+            SettingsBackupEntry.StringEntry("iran_setting_footer_number_senders"),
             SettingsBackupEntry.BooleanEntry("never_codes_from_contacts"),
             SettingsBackupEntry.BooleanEntry("mark_code_messages_read"),
             SettingsBackupEntry.StringEntry("otp_auto_delete_policy"),

@@ -39,6 +39,7 @@ import app.jubudu.domain.iranrules.IranInput
 import app.jubudu.domain.iranrules.IranRegion
 import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.iranrules.IranRuntime
+import app.jubudu.domain.iranrules.IranSettings
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CategorizationResult
 import app.jubudu.domain.model.Category
@@ -148,6 +149,8 @@ class MessageRepositoryImpl(
     private val attachmentFileCleaner: ((Long) -> Unit)? = null,
     /** The per-category arrival behaviour (F26); a re-sort that moves a message into a category marked read marks it read (no notification). */
     private val categoryBehaviours: suspend () -> Map<Category, CategoryBehaviour> = { CategoryBehaviours.DEFAULTS },
+    /** The owner's values of the pack settings (state broadcasts, rallies, charity, footer); a change rebuilds the rules snapshot. */
+    private val iranSettingOverrides: suspend () -> Map<String, String> = { emptyMap() },
 ) : MessageRepository {
     /** Types rule-extract reminders from body evidence (see [reminderFromExtracts]). */
     private val reminderTypeClassifier = ReminderTypeClassifier()
@@ -1443,17 +1446,18 @@ class MessageRepositoryImpl(
         ensureRulesObserver()
         ensureConversationSettings()
         val revision = bundledRuleLoader.rulesRevision
-        cachedRules?.takeIf { it.revision == revision.current }?.let { return it.snapshot }
+        val overrides = iranSettingOverrides()
+        cachedRules?.takeIf { it.revision == revision.current && it.overrides == overrides }?.let { return it.snapshot }
         return rulesCacheMutex.withLock {
-            cachedRules?.takeIf { it.revision == revision.current }?.let { return@withLock it.snapshot }
+            cachedRules?.takeIf { it.revision == revision.current && it.overrides == overrides }?.let { return@withLock it.snapshot }
             val seen = revision.current
             val snapshot =
                 RulesSnapshot(
                     userRules = definitions(RuleSources.USER),
                     builtinRules = definitions(RuleSources.BUILTIN) + definitions(RuleSources.COMMUNITY),
-                    iran = iranPack?.getOrNull()?.let { IranRuntime(it, iranRelationship) },
+                    iran = iranPack?.getOrNull()?.let { IranRuntime(it, iranRelationship, IranSettings.of(it, overrides)) },
                 )
-            cachedRules = CachedRules(seen, snapshot)
+            cachedRules = CachedRules(seen, snapshot, overrides)
             snapshot
         }
     }
@@ -1567,6 +1571,7 @@ class MessageRepositoryImpl(
     private class CachedRules(
         val revision: Long,
         val snapshot: RulesSnapshot,
+        val overrides: Map<String, String>,
     )
 
     @Volatile

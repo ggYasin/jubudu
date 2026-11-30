@@ -97,9 +97,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import java.util.Optional
@@ -346,6 +349,7 @@ object DataModule {
         attachmentStore: AttachmentStore,
         transactionParser: TransactionParser,
         iranPack: app.jubudu.data.iranrules.IranPackProvider,
+        iranSettings: app.jubudu.data.iranrules.IranSettingsStore,
     ): MessageRepositoryImpl =
         MessageRepositoryImpl(
             database = database,
@@ -369,7 +373,16 @@ object DataModule {
             recycleBinEnabled = hotGate(appScope, settingsRepository.recycleBinEnabled, true),
             attachmentFileCleaner = attachmentStore::deleteFor,
             categoryBehaviours = hotGate(appScope, settingsRepository.categoryBehaviours, CategoryBehaviours.DEFAULTS),
-        )
+            iranSettingOverrides = { iranSettings.overrides.first() },
+        ).also { impl ->
+            // A change of the pack settings re-decides the messages (full chunked re-sort); the first value is the start state.
+            appScope.launch {
+                iranSettings.overrides
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .collect { runCatching { impl.recategorizeAll() } }
+            }
+        }
 
     @Provides
     @Singleton
