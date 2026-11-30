@@ -116,7 +116,7 @@ class DelayedSendMarkerRecoveryTest {
         }
 
     @Test
-    fun `a marked row beyond the longest delay is a user schedule: marker cleared, time kept`() =
+    fun `a marked row beyond the longest delay is a user schedule so the marker is cleared and the time kept`() =
         runBlocking<Unit> {
             val delayed = scheduler.schedule(phone, "undo me", null, now + 3_600_000L, delayedSend = true)
             val planned = scheduler.schedule(phone, "planned", null, now + 3_600_000L)
