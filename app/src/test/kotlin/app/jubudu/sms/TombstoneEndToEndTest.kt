@@ -175,7 +175,8 @@ class TombstoneEndToEndTest {
         assertThat(db.providerTombstoneDao().count()).isEqualTo(1)
     }
 
-    private suspend fun rewindCheckpointBeforeThird() = checkpoints.set(SyncCheckpointStore.Checkpoint(lastSystemSmsId = 2L, processedCount = 2))
+    private suspend fun rewindCheckpointBeforeThird() =
+        checkpoints.set(SyncCheckpointStore.Checkpoint(lastSystemSmsId = 2L, processedCount = 2))
 
     // region importer and notifier
 
@@ -347,7 +348,9 @@ class TombstoneEndToEndTest {
                         importable.filter { it.id > afterId }.sortedBy { it.id }.take(limit)
                     }
                 }
-            val columns = projection?.map { it.toString() } ?: listOf("_id", "address", "body", "date", "type", "read", "sub_id", "date_sent")
+            val columns =
+                projection?.map { it.toString() }
+                    ?: listOf("_id", "address", "body", "date", "type", "read", "sub_id", "date_sent")
             val cursor = MatrixCursor(columns.toTypedArray())
             matched.forEach { r ->
                 cursor.addRow(

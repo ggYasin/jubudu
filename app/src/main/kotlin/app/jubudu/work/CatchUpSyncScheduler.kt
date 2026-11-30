@@ -94,7 +94,7 @@ class CatchUpSyncScheduler
                 // import the new row. Compare the provider row with the tombstone; on a mismatch
                 // drop the tombstone, rewind the checkpoint to just before the id and import.
                 if (providerMax != null && reusedSmsTombstoneId(providerMax)) {
-                    Diag.i(TAG, "gap probe: stale sms tombstone on a reused id, scheduling catch-up", count("providerMaxId", providerMax))
+                    Diag.i(TAG, "gap probe: stale sms tombstone on a reused id", count("providerMaxId", providerMax))
                     InitialSyncWorker.enqueue(workManager)
                     return@withContext
                 }
@@ -118,7 +118,7 @@ class CatchUpSyncScheduler
                     return@withContext
                 }
                 if (providerMmsMax != null && reusedMmsTombstoneId(providerMmsMax)) {
-                    Diag.i(TAG, "gap probe: stale mms tombstone on a reused id, scheduling catch-up", count("providerMaxMmsId", providerMmsMax))
+                    Diag.i(TAG, "gap probe: stale mms tombstone on a reused id", count("providerMaxMmsId", providerMmsMax))
                     InitialSyncWorker.enqueue(workManager)
                     return@withContext
                 }
@@ -182,7 +182,7 @@ class CatchUpSyncScheduler
                 null
             }
 
-        /** True (after dropping the tombstone and rewinding the SMS checkpoint) when [id]'s tombstone no longer matches its provider row. */
+        /** True (after dropping the tombstone and rewinding the checkpoint) when [id]'s tombstone no longer matches its provider row. */
         private suspend fun reusedSmsTombstoneId(id: Long): Boolean {
             val stone = messageDao.smsTombstoneFor(id) ?: return false
             if (messageDao.countBySystemSmsId(id) > 0) return false

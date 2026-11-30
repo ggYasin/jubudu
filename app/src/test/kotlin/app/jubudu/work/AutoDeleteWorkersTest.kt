@@ -123,7 +123,8 @@ class AutoDeleteWorkersTest {
             TestListenableWorkerBuilder<BinPurgeWorker>(context)
                 .setWorkerFactory(
                     factory { c, p ->
-                        BinPurgeWorker(c, p, repository, settings, TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao()))
+                        val pruner = TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao())
+                        BinPurgeWorker(c, p, repository, settings, pruner)
                     },
                 )
                 .build()
