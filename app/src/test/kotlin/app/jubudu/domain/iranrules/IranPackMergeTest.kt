@@ -19,10 +19,9 @@ class IranPackMergeTest {
 
     private fun add(
         text: String,
-        outcome: String? = null,
         id: String = OverlayPhrases.addedId(OverlayPhrases.canonical(text)!!),
         family: String = "marketing",
-    ) = OverlayRow(family, id, text, OverlayRow.ACTION_ADD, 1L, outcome)
+    ) = OverlayRow(family, id, text, OverlayRow.ACTION_ADD, 1L)
 
     @Test
     fun emptyOverlayChangesNothing() {
@@ -55,18 +54,18 @@ class IranPackMergeTest {
     }
 
     @Test
-    fun outcomeChangeOfAShippedAndOfAnAddedPhrase() {
+    fun aPhraseTakesNoOutcomeOnlyDisableAndAddExist() {
         val pack =
             merge(
                 listOf(
                     OverlayRow("marketing", second.id, second.text, OverlayRow.ACTION_OUTCOME, outcome = "SPAM"),
-                    add("another one", outcome = "promo"),
+                    OverlayRow("marketing", "add:00000000", "another one", OverlayRow.ACTION_ADD, 1L, outcome = "PROMO"),
                 ),
             )
-        val phrases = pack.family("marketing")!!.phrases
-        assertThat(phrases.first { it.id == second.id }.outcomeOverride).isEqualTo(PackOutcome.SPAM)
-        assertThat(phrases.first { it.id == first.id }.outcomeOverride).isNull()
-        assertThat(phrases.last().outcomeOverride).isEqualTo(PackOutcome.PROMO)
+        assertThat(pack.overlayReport.dropped.map { it.reason }).containsExactly(DroppedOverlay.Reason.NOT_ALLOWED)
+        assertThat(pack.overlayReport.dropped.single().phraseId).isEqualTo(second.id)
+        // The added phrase is kept (its outcome column is ignored) and takes its family's outcome.
+        assertThat(pack.family("marketing")!!.phrases.last().userAdded).isTrue()
     }
 
     @Test
@@ -74,7 +73,7 @@ class IranPackMergeTest {
         val rows =
             listOf(
                 OverlayRow("marketing", "marketing:deadbeef", "gone phrase", OverlayRow.ACTION_DISABLE),
-                OverlayRow("marketing", "marketing:cafebabe", "gone too", OverlayRow.ACTION_OUTCOME, outcome = "SPAM"),
+                OverlayRow("marketing", "marketing:cafebabe", "gone too", OverlayRow.ACTION_DISABLE),
                 OverlayRow("nosuchfamily", "x:1", "orphan", OverlayRow.ACTION_DISABLE),
             )
         val pack = merge(rows)

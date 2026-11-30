@@ -9,7 +9,8 @@ import java.util.regex.Pattern
  * instance serves one [IranPack] snapshot (batch paths reuse it); it keeps no per-message state, so it is thread safe.
  *
  * The protect class is the first applicable one in [PROTECT_ORDER]; every enabled block family whose header conditions hold is
- * evaluated phrase by phrase (a phrase fires when one of its occurrences meets the section conditions of 2.5.2).
+ * evaluated phrase by phrase (a block phrase fires when its first occurrence meets the section conditions of 2.5.2, a protect phrase when one of its
+ * first 64 occurrences does).
  */
 class IranAnalyser(
     private val pack: IranPack,
@@ -31,7 +32,7 @@ class IranAnalyser(
                 for (d in b.domains) {
                     val dl = d.lowercase()
                     val esc = dl.replace(".", "\\.").replace("-", "\\-")
-                    put(dl, Pattern.compile("(?<![A-Za-z0-9-])$esc(?![A-Za-z0-9-])(?!\\.[A-Za-z0-9])", Pattern.CASE_INSENSITIVE))
+                    put(dl, Pattern.compile("(?<![A-Za-z0-9-])$esc(?![A-Za-z0-9-])(?!\\.[A-Za-z0-9])"))
                 }
             }
         }
@@ -142,7 +143,7 @@ class IranAnalyser(
         val optOut: Boolean by lazy(LazyThreadSafetyMode.NONE) {
             blockFamilies.any { f ->
                 f.phrases.any { p ->
-                    p.section.role == ROLE_MARKER && p.outcomeOverride != PackOutcome.OK &&
+                    p.section.role == ROLE_MARKER &&
                         evalPhrase(this, f, p, protect = false) != null
                 }
             }
@@ -173,7 +174,7 @@ class IranAnalyser(
             }
             for (d in b.domains) {
                 val p = domainPatterns[d.lowercase()] ?: continue
-                if (run.tl.contains(d.lowercase()) && p.matcher(run.t).find()) {
+                if (run.tl.contains(d.lowercase()) && p.matcher(run.tl).find()) {
                     vias.getOrPut(b.key) { LinkedHashSet() }.add(BrandVia.DOMAIN)
                     types[b.key] = b.type
                 }
@@ -222,14 +223,16 @@ class IranAnalyser(
         phrase: PackPhrase,
         protect: Boolean,
     ): PhraseHit? {
-        if (phrase.outcomeOverride == PackOutcome.OK && !protect) return null
         val lit = phrase.literal
         if (lit.isNotEmpty() && !run.tl.contains(lit.lowercase())) return null
         val sec = phrase.section
         if (sec.with.isNotEmpty() && sec.with.none { run.matchesAnywhere(it) }) return null
         val m = phrase.pattern.matcher(run.t)
+        // A block phrase is judged on its FIRST occurrence only (as the measured algorithm); a protect phrase on any of its
+        // first MAX_OCCURRENCES (hides less).
+        val limit = if (protect) MAX_OCCURRENCES else 1
         var seen = 0
-        while (seen < MAX_OCCURRENCES && m.find()) {
+        while (seen < limit && m.find()) {
             seen++
             if (sectionHolds(run, sec, m.start(), m.end(), protect)) {
                 val r = if (m.end() > m.start()) run.normalized.origRange(m.start(), m.end()) else IntRange.EMPTY
@@ -308,9 +311,15 @@ class IranAnalyser(
         }
     }
 
-    private fun openingOnly(prefix: String): Boolean = prefix.replace("بانک", "").all { it == '*' || it == ' ' || it == '\t' || it == '\n' }
+    /** Nothing but non-letters and non-digits (stars, quotes, guillemets, colon, dash, emoji, white space) before the name. */
+    private fun openingOnly(prefix: String): Boolean = !LETTER_OR_DIGIT.matcher(prefix.replace("بانک", "")).find()
 
-    /** `needs=not-after`: a place word ends within the 25 characters before the match. */
+    /**
+     * `needs=not-after`: a place word ends within the 25 characters before the match.
+     * DELIBERATE DIFFERENCE from the lab: the lab rejects a cue only when a place word ends right before it (white space
+     * between); this window is wider, so a cue inside a place name further along is rejected too. It hides less (a state cue
+     * is dropped, never added); on the owner's inbox it changes no outcome.
+     */
     private fun placeWordBefore(
         run: Run,
         words: List<CompiledText>,
@@ -340,7 +349,11 @@ class IranAnalyser(
         private const val MAX_OCCURRENCES = 64
 
         private val NUMBER = Pattern.compile("[0-9][0-9,.]{2,}|(?<![0-9])[0-9]+[ \\t]*(?:ریال|تومان|تومن)")
+        private val LETTER_OR_DIGIT = Pattern.compile("[" + PhraseCompiler.LETTER_CLASS + "0-9]")
         private val AMOUNT =
-            Pattern.compile("(?<![0-9])[0-9]{1,3}(?:,[0-9]{3})+|(?<![0-9])[0-9]+[ \\t]*(?:ریال|تومان|تومن)|(?<![0-9])[+\\-\\u2212][0-9]")
+            Pattern.compile(
+                "(?<![0-9])[0-9]{1,3}(?:,[0-9]{3})+|(?<![0-9])[0-9]+[ \\t]*(?:ریال|تومان|تومن)|(?<![0-9])[+\\-\\u2212][0-9]" +
+                    "|(?<![0-9])[0-9][0-9,]*[+\\-\\u2212](?![0-9])",
+            )
     }
 }

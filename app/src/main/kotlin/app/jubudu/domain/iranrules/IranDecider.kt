@@ -110,8 +110,11 @@ data class IranDecision(
     val protectClass: String?,
     val reasons: List<IranReason>,
 ) {
-    /** False at step 7: the host's existing stages decide. */
-    val decided: Boolean get() = step != IranStep.NONE
+    /**
+     * False at step 7 and for "never spam" (step 0b, `conv:not-spam`): both give OK and the host's existing stages decide the
+     * category (a protect class found by the analysis is in [protectClass]).
+     */
+    val decided: Boolean get() = step != IranStep.NONE && matchedRuleId != "conv:not-spam"
 }
 
 /**
@@ -253,7 +256,15 @@ object IranDecider {
             val marker = hits.any { it.role == "marker" }
             val struct = hits.any { it.isStructural }
             val level = switches.level
-            marketing.firstOrNull { it.outcomeOverride != null }?.outcomeOverride?.let { o ->
+            // A user's outcome for the whole family replaces the outcome of a DECIDING result only (decided, marker-only,
+            // weak with relationship); a message whose cues do not decide stays at step 7 (it hides nothing more than the pack).
+            val userOutcome = marketing.firstOrNull { it.outcomeOverride != null }?.outcomeOverride
+
+            fun deciding(
+                normal: PackOutcome,
+                normalId: String,
+            ): IranDecision {
+                val o = userOutcome ?: return result(normal, IranStep.MARKETING, normalId, name, hits)
                 reasons.add(IranReason("user-outcome", o.name))
                 return result(o, IranStep.MARKETING, (if (o == PackOutcome.SPAM) "ir:family:" else "ir:promo:") + name, name, hits)
             }
@@ -271,23 +282,23 @@ object IranDecider {
             if (decided) {
                 if (level == IranLevel.LENIENT) {
                     reasons.add(IranReason("relationship-ignored", "lenient"))
-                    return result(PackOutcome.PROMO, IranStep.MARKETING, "ir:promo:$name", name, hits)
+                    return deciding(PackOutcome.PROMO, "ir:promo:$name")
                 }
                 return if (relationship.present) {
                     reasons.add(IranReason("relationship", relationship.via))
-                    result(PackOutcome.PROMO, IranStep.MARKETING, "ir:promo:$name", name, hits)
+                    deciding(PackOutcome.PROMO, "ir:promo:$name")
                 } else {
                     reasons.add(IranReason("no-relationship"))
-                    result(PackOutcome.SPAM, IranStep.MARKETING, "ir:family:$name", name, hits)
+                    deciding(PackOutcome.SPAM, "ir:family:$name")
                 }
             }
             if (marker) {
                 reasons.add(IranReason("marker-only"))
-                return result(PackOutcome.PROMO, IranStep.MARKETING, "ir:promo:$name:marker", name, hits)
+                return deciding(PackOutcome.PROMO, "ir:promo:$name:marker")
             }
             if (weak > 0 && relationship.present) {
                 reasons.add(IranReason("weak-with-relationship", relationship.via))
-                return result(PackOutcome.PROMO, IranStep.MARKETING, "ir:promo:$name:weak", name, hits)
+                return deciding(PackOutcome.PROMO, "ir:promo:$name:weak")
             }
             reasons.add(IranReason("marketing-not-enough"))
         }

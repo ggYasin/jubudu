@@ -42,7 +42,8 @@ class IranAnalyserTest {
                 "+982122220000" to IranSenderType.LANDLINE,
                 "5122220000" to IranSenderType.LANDLINE,
                 "1234" to IranSenderType.SHORT,
-                "" to IranSenderType.SHORT,
+                "" to IranSenderType.ALPHA,
+                "فروشگاه" to IranSenderType.ALPHA,
                 "٠٩٠٠٠٠٠٠٠٠١" to IranSenderType.MOBILE,
             )
         for ((s, t) in cases) assertThat(IranSenderType.of(s)).isEqualTo(t)

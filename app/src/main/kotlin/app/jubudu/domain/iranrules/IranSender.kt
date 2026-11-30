@@ -21,7 +21,7 @@ enum class IranSenderType(
         private val BULK_PREFIXES = listOf("1000", "2000", "3000", "5000", "9000", "3333", "2001", "2100", "5001")
 
         /**
-         * `senderType(sender)` of spec 2.2. Any ASCII letter: alpha. Otherwise the digits (Persian digits folded) after removing
+         * `senderType(sender)` of spec 2.2. Any ASCII letter: alpha; no digit at all (a name in Persian letters, an empty sender): alpha too. Otherwise the digits (Persian digits folded) after removing
          * one `0098`, `98` or `0` prefix: 10 digits starting 9[0-5,9] mobile; a bulk prefix and 6 or more digits bulk; 10 digits
          * starting 1-8 landline; anything else short. The tests run in this order (a 10-digit number that is both mobile-shaped and
          * bulk-prefixed, such as `9000...`, is mobile: the listed order of the spec).
@@ -30,6 +30,7 @@ enum class IranSenderType(
             val folded = PersianText.normalizeText(sender)
             if (folded.any { it in 'a'..'z' || it in 'A'..'Z' }) return ALPHA
             var digits = folded.filter { it in '0'..'9' }
+            if (digits.isEmpty()) return ALPHA
             digits =
                 when {
                     digits.startsWith("0098") -> digits.substring(4)
