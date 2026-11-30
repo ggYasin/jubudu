@@ -10,9 +10,11 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.cachedIn
+import androidx.paging.insertSeparators
 import androidx.paging.map
 import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.AttachmentEntity
+import app.jubudu.data.db.CallRecordDao
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
@@ -125,6 +127,36 @@ data class ConversationItem(
      * [app.jubudu.mms.DataSim.hintFor]).
      */
     val dataSimHint: DataSimHint? = null,
+    /** Non-empty = this item is not a message but one or more missed-call rows (F12), newest first; [id] is then negative. */
+    val callRows: List<CallRow> = emptyList(),
+)
+
+/**
+ * The one item that goes between [before] (newer, null at the very start) and [after] (older, null at the end):
+ * every call row whose time falls in that gap, so rows interleave with messages by time.
+ */
+internal fun callItemBetween(
+    calls: List<CallRow>,
+    before: ConversationItem?,
+    after: ConversationItem?,
+): ConversationItem? {
+    if (before == null && after == null) return null
+    val inGap = calls.filter { (before == null || it.timestamp < before.timestamp) && (after == null || it.timestamp >= after.timestamp) }
+    if (inGap.isEmpty()) return null
+    return ConversationItem(
+        id = if (after != null) -(1L + after.id) else -(1L + (before?.id ?: 0L)) - (1L shl 40),
+        body = "",
+        timestamp = inGap.first().timestamp,
+        outgoing = false,
+        callRows = inGap,
+    )
+}
+
+/** One missed-call row shown between messages. */
+data class CallRow(
+    val count: Int,
+    val timestamp: Long,
+    val timeLabel: String,
 )
 
 /**
@@ -312,6 +344,7 @@ class ConversationViewModel
         @ApplicationContext private val appContext: Context,
         @ApplicationScope private val applicationScope: CoroutineScope,
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+        private val callRecordDao: CallRecordDao? = null,
     ) : ViewModel() {
         private val threadId: Long = checkNotNull(savedStateHandle["threadId"])
 
@@ -661,8 +694,28 @@ class ConversationViewModel
                         },
                     ).flow
                         .map { data -> data.map { it.toConversationItem(json, timeStrings(), ::simTagFor, sortOrder, ::dataSimHintFor) } }
+                        .map { mapped ->
+                            val calls = callRows()
+                            if (calls.isEmpty()) {
+                                mapped
+                            } else {
+                                mapped.insertSeparators { before, after -> callItemBetween(calls, before, after) }
+                            }
+                        }
                 }.flowOn(ioDispatcher)
                 .cachedIn(viewModelScope)
+
+        /** The missed calls (from other conversations' operator notices) of this caller's conversation, newest first. */
+        private suspend fun callRows(): List<CallRow> {
+            val dao = callRecordDao ?: return emptyList()
+            val keys = dao.senderKeysOfThread(threadId)
+            if (keys.isEmpty()) return emptyList()
+            val strings = timeStrings()
+            return dao
+                .rowsForThread(threadId, keys)
+                .sortedByDescending { it.callTime }
+                .map { CallRow(it.count, it.callTime, RelativeTime.format(it.callTime, strings)) }
+        }
 
         /**
          * The thread's MMS attachments keyed by message id. Kept beside the

@@ -8,8 +8,11 @@ import androidx.core.app.Person
 import androidx.core.content.LocusIdCompat
 import app.jubudu.ConversationDeepLink
 import app.jubudu.R
+import app.jubudu.data.db.CallRecordDao
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.domain.missedcall.MissedCallDisplay
+import app.jubudu.domain.missedcall.MissedCallParser
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.mms.MmsSnippet
@@ -52,6 +55,7 @@ class MessageNotifier
          * lives with. Tests that do not care about shortcuts omit it.
          */
         private val shortcuts: ConversationShortcutRegistry = ConversationShortcutRegistry { false },
+        private val callRecordDao: CallRecordDao? = null,
     ) {
         /**
          * Posts / updates the notification for [message]'s thread.
@@ -90,7 +94,21 @@ class MessageNotifier
             // decided this; the check here catches any caller around it.
             if (!mutedSenderGate.allows(message.sender)) return
             Channels.ensureCreated(context)
-            post(threadNotificationId(message.threadId), build(message, selected, channelId))
+            post(threadNotificationId(message.threadId), build(message, selected, channelId, missedCallText(message)))
+        }
+
+        /**
+         * "Missed call from <contact or number>" for an operator missed-call notice whose caller already has a
+         * conversation (F12); null for every other message, which keeps its own text.
+         */
+        private suspend fun missedCallText(message: MessageEntity): String? {
+            val dao = callRecordDao ?: return null
+            val notice = MissedCallParser.parse(message.body) ?: return null
+            val caller =
+                notice.calls.firstOrNull {
+                    dao.existingThreadFor(SenderNormalizer.normalize(it.callerNumber), message.threadId) != null
+                } ?: return null
+            return context.getString(R.string.notification_missed_call_from, senderResolver.resolve(caller.callerNumber).name)
         }
 
         /**
@@ -117,11 +135,13 @@ class MessageNotifier
             message: MessageEntity,
             selected: Set<NotificationAction> = DEFAULT_SELECTED,
             channelId: String = Channels.MESSAGES,
+            missedCallText: String? = null,
         ): android.app.Notification {
             val resolved = senderResolver.resolve(message.sender)
             // An image-only MMS has no body text; the shared snippet helper
             // labels it ("📷 Photo") the same way the inbox row does.
-            val displayBody = MmsSnippet.overrideRes(message)?.let(context::getString) ?: MissedCallDisplay.previewText(message.body)
+            val displayBody =
+                missedCallText ?: MmsSnippet.overrideRes(message)?.let(context::getString) ?: MissedCallDisplay.previewText(message.body)
             val sender =
                 Person
                     .Builder()

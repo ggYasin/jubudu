@@ -862,6 +862,7 @@ class MessageRepositoryImpl(
             // plain insert guarantees the message is never dropped either way.
             val rowId = if (id == -1L) messageDao.insert(entity) else id
             persistDerived(rowId, timestampMs, enriched)
+            CallRecordDeriver.derive(database.callRecordDao(), rowId, body, normalized)
             ingestionFailpointForTest?.invoke()
             MessageRepository.IncomingIngest(entity.copy(id = rowId), duplicate = false)
         }
@@ -1313,6 +1314,13 @@ class MessageRepositoryImpl(
         touchedAccounts: MutableSet<Long>,
         spamAccounts: MutableSet<Long>?,
     ) {
+        CallRecordDeriver.derive(
+            database.callRecordDao(),
+            message.id,
+            message.body,
+            message.normalizedSender,
+            active = message.userCategory != Category.SPAM,
+        )
         val previousDismissedAt = reminderDao.findByRawSmsId(message.id)?.dismissedAt
         reminderDao.deleteByRawSmsId(message.id)
         val previousTx = transactionDao.findByRawSmsId(message.id)
@@ -2033,6 +2041,7 @@ class MessageRepositoryImpl(
                     }
                     val row = page[index]
                     row.enriched?.let { persistDerived(id, row.timestampMs, it) }
+                    CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender)
                 }
                 insertedList
             }

@@ -16,6 +16,7 @@ import app.jubudu.data.backup.VerdictRecord
 import app.jubudu.data.db.AccountDao
 import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.BackfillMessageDirections
+import app.jubudu.data.db.CallRecordDao
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
 import app.jubudu.data.db.ProviderMmsTombstoneDao
@@ -212,6 +213,9 @@ object DataModule {
 
     @Provides
     fun provideReminderDao(db: JubuduDatabase): ReminderDao = db.reminderDao()
+
+    @Provides
+    fun provideCallRecordDao(db: JubuduDatabase): CallRecordDao = db.callRecordDao()
 
     @Provides
     fun provideAttachmentDao(db: JubuduDatabase): AttachmentDao = db.attachmentDao()
