@@ -182,7 +182,7 @@ class CatchUpSyncScheduler
                 null
             }
 
-        /** True (after dropping the tombstone and rewinding the checkpoint) when [id]'s tombstone no longer matches its provider row. */
+        /** True (after rewinding the checkpoint; the import decides about the tombstone) when [id]'s tombstone no longer matches its provider row. */
         private suspend fun reusedSmsTombstoneId(id: Long): Boolean {
             val stone = messageDao.smsTombstoneFor(id) ?: return false
             if (messageDao.countBySystemSmsId(id) > 0) return false
@@ -200,8 +200,7 @@ class CatchUpSyncScheduler
                     Diag.w(TAG, "cannot read the provider row for the tombstone check", e)
                     null
                 } ?: return false
-            if (row.second == stone.timestamp && ProviderTombstones.bodyHash(row.first) == stone.bodyHash) return false
-            messageDao.deleteSmsTombstone(id)
+            if (ProviderTombstones.sameSms(stone.timestamp, stone.bodyHash, row.first, row.second)) return false
             val checkpoint = checkpointStore.get()
             if (checkpoint.lastSystemSmsId >= id) checkpointStore.set(checkpoint.copy(lastSystemSmsId = id - 1))
             return true
@@ -220,13 +219,12 @@ class CatchUpSyncScheduler
                             "${Telephony.Mms._ID} = ?",
                             arrayOf(id.toString()),
                             null,
-                        )?.use { if (it.moveToFirst()) it.getLong(0) * 1000L else null }
+                        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
                 } catch (e: Exception) {
                     Diag.w(TAG, "cannot read the provider mms row for the tombstone check", e)
                     null
                 } ?: return false
-            if (dateMs == stone.timestamp) return false
-            messageDao.deleteMmsTombstone(id)
+            if (ProviderTombstones.sameMms(stone.timestamp, dateMs)) return false
             if (checkpointStore.lastSystemMmsId() >= id) checkpointStore.setLastSystemMmsId(id - 1)
             return true
         }

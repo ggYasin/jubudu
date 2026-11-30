@@ -15,7 +15,6 @@ import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.ProviderMmsTombstoneEntity
 import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
-import app.jubudu.data.repository.TombstonePruner
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.domain.categorizer.ContactLookup
@@ -121,8 +120,7 @@ class AutoDeleteWorkersTest {
 
     private fun runPurge(): ListenableWorker.Result =
         runBlocking {
-            val pruner = TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao())
-            val workerFactory = factory { c, p -> BinPurgeWorker(c, p, repository, settings, pruner) }
+            val workerFactory = factory { c, p -> BinPurgeWorker(c, p, repository, settings) }
             TestListenableWorkerBuilder<BinPurgeWorker>(context)
                 .setWorkerFactory(workerFactory)
                 .build()
@@ -208,21 +206,5 @@ class AutoDeleteWorkersTest {
 
             assertThat(db.providerTombstoneDao().existingIds(listOf(101L))).containsExactly(101L)
             assertThat(RecordingSmsProvider.deleted).isEmpty()
-        }
-
-    @Test
-    fun `bin purge run as a worker prunes tombstones whose provider row is gone`() =
-        runBlocking<Unit> {
-            settings.binRetention.value = BinRetention.FOREVER
-            // Empty providers for both stores: every tombstone is stale.
-            Robolectric.setupContentProvider(CatchUpSyncSchedulerTest.FakeMmsMaxIdProvider::class.java, "mms")
-            CatchUpSyncSchedulerTest.FakeMmsMaxIdProvider.maxId = null
-            db.providerTombstoneDao().insertAll(listOf(ProviderTombstoneEntity(300L, 1L, 1L, 1L)))
-            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(400L, 1L, 1L, 1L)))
-
-            runPurge()
-
-            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
-            assertThat(db.providerMmsTombstoneDao().count()).isEqualTo(0)
         }
 }

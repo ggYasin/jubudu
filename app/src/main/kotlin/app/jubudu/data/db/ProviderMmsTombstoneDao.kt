@@ -29,11 +29,4 @@ abstract class ProviderMmsTombstoneDao {
 
     @Query("SELECT COUNT(*) FROM provider_mms_tombstones")
     abstract suspend fun count(): Int
-
-    /** One bounded page of tombstone ids in id order (the periodic prune walks the table page by page). */
-    @Query("SELECT systemMmsId FROM provider_mms_tombstones ORDER BY systemMmsId LIMIT :limit OFFSET :offset")
-    abstract suspend fun idsPage(
-        limit: Int,
-        offset: Int,
-    ): List<Long>
 }

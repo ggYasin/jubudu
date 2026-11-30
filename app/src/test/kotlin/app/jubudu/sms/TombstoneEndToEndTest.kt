@@ -16,7 +16,6 @@ import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.ProviderTombstones
-import app.jubudu.data.repository.TombstonePruner
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.domain.categorizer.MessageCategorizer
@@ -55,7 +54,7 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * The delete guard's tombstones end to end through the REAL classes (repository, [SystemSmsImporter],
- * [CatchUpNotifier], [CatchUpSyncScheduler], [TombstonePruner]) over a recording `content://sms`:
+ * [CatchUpNotifier], [CatchUpSyncScheduler]) over a recording `content://sms`:
  * a deleted message does not come back and raises no notification, a different message that reuses
  * the id is imported and notified once, the gap probe terminates and still sees a real new message,
  * and stale tombstones (provider row gone or replaced) do not hide a reused id. Synthetic data only.
@@ -296,29 +295,7 @@ class TombstoneEndToEndTest {
 
     // endregion
 
-    // region prune
-
-    @Test
-    fun `L1 the periodic prune removes only tombstones whose provider row is gone`() =
-        runBlocking<Unit> {
-            inbox(4)
-            db.providerTombstoneDao().insertAll(
-                listOf(
-                    ProviderTombstoneEntity(3L, 1L, BASE, 1L), // provider row gone
-                    ProviderTombstoneEntity(4L, 1L, BASE, 1L), // provider row still there
-                ),
-            )
-            val pruner = TombstonePruner(context, db.providerTombstoneDao(), db.providerMmsTombstoneDao())
-
-            val removed = pruner.prune()
-
-            assertThat(removed).isEqualTo(1)
-            assertThat(db.providerTombstoneDao().existingIds(listOf(3L, 4L))).containsExactly(4L)
-        }
-
-    // endregion
-
-    /** `content://sms` stand-in that answers every query shape the importer, the probe and the pruner use. */
+    /** `content://sms` stand-in that answers every query shape the importer, and the probe use. */
     class E2eSmsProvider : ContentProvider() {
         data class Row(
             val id: Long,

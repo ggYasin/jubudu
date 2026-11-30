@@ -404,6 +404,7 @@ interface MessageRepository {
         body: String,
         recipients: List<String>,
         attachments: List<MmsAttachmentDraft>,
+        dateKnown: Boolean = true,
     ): MessageEntity? = null
 
     /** Marks a pending MMS row [app.jubudu.data.db.MmsStatus.FAILED] (retry exhausted). */

@@ -376,7 +376,9 @@ class MessageRepositoryImpl(
         val now = System.currentTimeMillis()
         val stones =
             rows.mapNotNull { r ->
-                r.systemSmsId?.let { ProviderTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), r.timestamp, now) }
+                r.systemSmsId?.takeIf { it > 0 }?.let {
+                    ProviderTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), ProviderTombstones.normalizeTimestamp(r.timestamp), now)
+                }
             }
         if (stones.isNotEmpty()) {
             tombstoneDao.deleteByIds(stones.map { it.systemSmsId })
@@ -397,7 +399,9 @@ class MessageRepositoryImpl(
     ) {
         val stones =
             rows.mapNotNull { r ->
-                r.systemMmsId?.let { ProviderMmsTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), r.timestamp, now) }
+                r.systemMmsId?.takeIf { it > 0 }?.let {
+                    ProviderMmsTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), ProviderTombstones.normalizeTimestamp(r.timestamp), now)
+                }
             }
         if (stones.isNotEmpty()) mmsTombstoneDao.insertAll(stones)
     }
@@ -541,7 +545,7 @@ class MessageRepositoryImpl(
             } else {
                 // Hard delete. If the provider copy stays, remember it.
                 val rows = chunks.flatMap { messageDao.getByIds(it) }
-                if (!releaseClaims) tombstone(rows.filter { it.systemSmsId != null }) else tombstoneMms(rows)
+                if (!releaseClaims) tombstone(rows) else tombstoneMms(rows)
                 chunks.forEach { attachmentDao.deleteForMessages(it) }
                 chunks.forEach { messageDao.deleteByIds(it) }
             }
@@ -968,6 +972,7 @@ class MessageRepositoryImpl(
         subscriptionId: Int?,
         recipients: List<String>,
         attachments: List<MmsAttachmentDraft>,
+        dateKnown: Boolean,
     ): MessageEntity? {
         // Only a received message is classified: the user's own words are
         // PERSONAL by definition, never a promotion or a transaction - the
@@ -1032,11 +1037,11 @@ class MessageRepositoryImpl(
                 // unique systemMmsId index and returns -1, which is the
                 // signal that this message is already stored.
                 // A hard-deleted MMS must not come back: same id and same content key
-                // (body hash and timestamp) is skipped; a different MMS reusing the id
+                // (provider id and date, whatever the text) is skipped; a different MMS reusing the id
                 // is imported and the stale tombstone goes.
                 val stone = mmsTombstoneDao.byIds(listOf(systemMmsId)).firstOrNull()
                 if (stone != null) {
-                    if (stone.timestamp == timestampMs && stone.bodyHash == ProviderTombstones.bodyHash(body)) {
+                    if (ProviderTombstones.sameMms(stone.timestamp, if (dateKnown) timestampMs else 0L)) {
                         return@withTransaction null
                     }
                     mmsTombstoneDao.deleteByIds(listOf(systemMmsId))
@@ -1625,7 +1630,7 @@ class MessageRepositoryImpl(
         val kept =
             page.filter { row ->
                 val stone = stones[row.systemSmsId] ?: return@filter true
-                val same = stone.timestamp == row.timestampMs && stone.bodyHash == ProviderTombstones.bodyHash(row.body)
+                val same = ProviderTombstones.sameSms(stone.timestamp, stone.bodyHash, row.body, row.timestampMs)
                 if (!same) stale += row.systemSmsId
                 !same
             }
