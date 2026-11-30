@@ -175,6 +175,9 @@ class MessageRepositoryImpl(
      */
     internal var ingestionFailpointForTest: (suspend () -> Unit)? = null
 
+    /** Test hook: runs at the start of every classification (may throw, to prove one bad message never drops a row). */
+    internal var classifyFailpointForTest: ((String) -> Unit)? = null
+
     override fun observeInbox(
         category: Category?,
         unreadOnly: Boolean,
@@ -861,8 +864,8 @@ class MessageRepositoryImpl(
             // transaction (nulls are exempt from the unique index), but a
             // plain insert guarantees the message is never dropped either way.
             val rowId = if (id == -1L) messageDao.insert(entity) else id
-            persistDerived(rowId, timestampMs, enriched)
-            CallRecordDeriver.derive(database.callRecordDao(), rowId, body, normalized)
+            guardDerived("finance") { persistDerived(rowId, timestampMs, enriched) }
+            guardDerived("call record") { CallRecordDeriver.derive(database.callRecordDao(), rowId, body, normalized) }
             ingestionFailpointForTest?.invoke()
             MessageRepository.IncomingIngest(entity.copy(id = rowId), duplicate = false)
         }
@@ -1628,8 +1631,62 @@ class MessageRepositoryImpl(
         /** True for a live arrival: relationship evidence only counts when earlier (spec 2.4); import and re-sort see all history. */
         arrival: Boolean = false,
     ): Enriched {
-        val iran = iranInput(snapshot, sender, body, timestampMs, arrival)
-        return enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam, iran)
+        // A message must never vanish because one stage threw: try the full
+        // pipeline, then the generic one (no Iranian stage, so no Iranian
+        // finance extraction either), then a plain personal row.
+        val iran =
+            try {
+                iranInput(snapshot, sender, body, timestampMs, arrival)
+            } catch (e: Exception) {
+                Diag.e("Categorizer", "iranian input failed", e)
+                null
+            } catch (e: StackOverflowError) {
+                Diag.e("Categorizer", "iranian input overflowed", e)
+                null
+            }
+        return try {
+            enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam, iran)
+        } catch (e: Exception) {
+            Diag.e("Categorizer", "classification failed, using the generic result", e, DiagField.sender(sender))
+            classifyGenericOrPersonal(snapshot, sender, body, timestampMs, ignoreSpam, iran != null)
+        } catch (e: StackOverflowError) {
+            Diag.e("Categorizer", "classification overflowed, using the generic result", e, DiagField.sender(sender))
+            classifyGenericOrPersonal(snapshot, sender, body, timestampMs, ignoreSpam, iran != null)
+        }
+    }
+
+    private fun classifyGenericOrPersonal(
+        snapshot: RulesSnapshot,
+        sender: String,
+        body: String,
+        timestampMs: Long,
+        ignoreSpam: Boolean,
+        retryWithoutIran: Boolean,
+    ): Enriched {
+        if (retryWithoutIran) {
+            try {
+                return enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam, null)
+            } catch (e: Exception) {
+                Diag.e("Categorizer", "generic classification failed", e)
+            } catch (e: StackOverflowError) {
+                Diag.e("Categorizer", "generic classification overflowed", e)
+            }
+        }
+        return Enriched(CategorizationResult(Category.PERSONAL), emptyMap(), null, null, null)
+    }
+
+    /** Derived rows (finance, reminders, call records) never roll back the message row. */
+    private inline fun guardDerived(
+        what: String,
+        block: () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Diag.e("Ingest", "derived step failed: $what", e)
+        } catch (e: StackOverflowError) {
+            Diag.e("Ingest", "derived step overflowed: $what", e)
+        }
     }
 
     /** The Iranian stage input, or null when the pack is unavailable or the region and the text say it does not apply. */
@@ -2040,8 +2097,10 @@ class MessageRepositoryImpl(
                         return@forEachIndexed
                     }
                     val row = page[index]
-                    row.enriched?.let { persistDerived(id, row.timestampMs, it) }
-                    CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender)
+                    guardDerived("finance") { row.enriched?.let { persistDerived(id, row.timestampMs, it) } }
+                    guardDerived("call record") {
+                        CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender)
+                    }
                 }
                 insertedList
             }
@@ -2084,6 +2143,7 @@ class MessageRepositoryImpl(
         ignoreSpam: Boolean = false,
         iran: IranInput? = null,
     ): Enriched {
+        classifyFailpointForTest?.invoke(body)
         // All yearless-date inference below anchors on the MESSAGE date -
         // the same rule DeliveryParser's "today"/"tomorrow" resolution
         // already follows at persist time (see persistDerived).

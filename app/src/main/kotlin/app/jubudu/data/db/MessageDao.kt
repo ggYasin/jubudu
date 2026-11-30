@@ -1126,6 +1126,13 @@ interface MessageDao {
     @Query("DELETE FROM provider_tombstones WHERE systemSmsId = :id")
     suspend fun deleteSmsTombstone(id: Long)
 
+    /** Which of [ids] already have a message row or a tombstone (gap probe set difference). */
+    @Query(
+        "SELECT systemSmsId FROM messages WHERE systemSmsId IN (:ids) " +
+            "UNION SELECT systemSmsId FROM provider_tombstones WHERE systemSmsId IN (:ids)",
+    )
+    suspend fun knownSmsIds(ids: List<Long>): List<Long>
+
     @Query("SELECT COUNT(*) FROM messages WHERE systemSmsId = :id")
     suspend fun countBySystemSmsId(id: Long): Int
 

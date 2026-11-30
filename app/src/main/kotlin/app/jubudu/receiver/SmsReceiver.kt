@@ -1,15 +1,20 @@
 package app.jubudu.receiver
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import androidx.core.app.NotificationCompat
+import app.jubudu.R
 import app.jubudu.di.ApplicationScope
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.sender
 import app.jubudu.domain.model.sentTimestampOrNull
+import app.jubudu.notification.Channels
+import app.jubudu.notification.NotificationIds
 import app.jubudu.sms.IncomingSmsPipeline
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +82,7 @@ class SmsReceiver : BroadcastReceiver() {
                             count("delivery", delivery),
                             count("parts", parts.size),
                         )
+                        postFallbackNotification(context, part)
                     },
                 ) { merged -> incomingSmsPipeline.deliver(merged, subscriptionId, delivery = delivery, receivedAtMs = receivedAtMs) }
             } finally {
@@ -105,6 +111,30 @@ class SmsReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "SmsReceiver"
+
+        /** Plain notification (sender and body) when ingest failed, so an arrival is never silent. */
+        private fun postFallbackNotification(
+            context: Context,
+            part: Part,
+        ) {
+            try {
+                Channels.ensureCreated(context)
+                val manager = context.getSystemService(NotificationManager::class.java) ?: return
+                val notification =
+                    NotificationCompat
+                        .Builder(context, Channels.MESSAGES)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(part.sender)
+                        .setContentText(part.body)
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(part.body))
+                        .setAutoCancel(true)
+                        .build()
+                manager.notify(NotificationIds.MESSAGE_THREAD_BASE + (part.timestampMs % 10_000).toInt(), notification)
+            } catch (e: Exception) {
+                Diag.e(TAG, "fallback notification failed", e)
+            }
+        }
+
 
         /**
          * Process-local sequence pairing a "deliver received" line with its
