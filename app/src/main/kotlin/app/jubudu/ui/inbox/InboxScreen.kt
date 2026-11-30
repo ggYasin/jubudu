@@ -181,6 +181,13 @@ fun InboxScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     // Hoisted so the title's tap-to-top (ScrollToTopTitle) can drive the list.
     val listState = rememberLazyListState()
+    // "Fully drawn" for the system's startup metrics (logcat `Fully drawn ... +Nms`, read by scripts/ci/emulator_perf.sh):
+    // the first page of conversations is on screen.
+    val hostContext = LocalContext.current
+    val hasRows = items.itemCount > 0
+    LaunchedEffect(hasRows) {
+        if (hasRows) (hostContext as? android.app.Activity)?.reportFullyDrawn()
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val otpCopiedMessage = stringResource(R.string.otp_copied)
@@ -608,6 +615,7 @@ fun InboxScreen(
                     items(
                         count = items.itemCount,
                         key = items.itemKey { it.message.id },
+                        contentType = { "thread" },
                     ) { index ->
                         // Placeholders are on (see InboxViewModel.pagedItems): a
                         // row outside the loaded window is null and keeps a
