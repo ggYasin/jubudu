@@ -12,6 +12,7 @@ import app.jubudu.data.rules.RuleDocument
 import app.jubudu.data.rules.RuleImporter
 import app.jubudu.data.rules.RuleSources
 import app.jubudu.data.rules.toDefinition
+import app.jubudu.domain.model.CodeArrivalMode
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -120,7 +121,9 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.StringEntry("theme"),
             // endregion
             // region Otp
-            SettingsBackupEntry.BooleanEntry("otp_auto_copy"),
+            SettingsBackupEntry.StringEntry("code_arrival_mode"),
+            SettingsBackupEntry.BooleanEntry("never_codes_from_contacts"),
+            SettingsBackupEntry.BooleanEntry("mark_code_messages_read"),
             SettingsBackupEntry.StringEntry("otp_auto_delete_policy"),
             SettingsBackupEntry.StringEntry("otp_display_size"),
             // endregion
@@ -330,6 +333,13 @@ class SettingsBackupManager(
                 SettingsBackupCatalog.entries.forEach { entry ->
                     entry.export(prefs)?.let { put(entry.name, it) }
                 }
+                // A device that only has the old boolean (never opened the new setting) still exports its
+                // effective choice, so "Off" survives a restore.
+                if (!prefs.contains(stringPreferencesKey("code_arrival_mode"))) {
+                    prefs[booleanPreferencesKey(LEGACY_OTP_AUTO_COPY)]?.let {
+                        put("code_arrival_mode", CodeArrivalMode.fromLegacyAutoCopy(it).name)
+                    }
+                }
             }
         val rules = userRules.userRules().filter { it.source == RuleSources.USER }
         val rulesDocument =
@@ -405,7 +415,7 @@ class SettingsBackupManager(
         val writes = mutableListOf<(MutablePreferences) -> Unit>()
         settings.forEach { (name, element) ->
             val entry = SettingsBackupCatalog.byName[name]
-            val write = entry?.prepare(element)
+            val write = entry?.prepare(element) ?: legacyWrite(name, element, settings)
             if (write == null) skipped++ else writes += write
         }
 
@@ -460,6 +470,26 @@ class SettingsBackupManager(
         )
     }
 
+    /**
+     * Keys retired by a later version that an old backup may still carry.
+     * `otp_auto_copy` (a boolean) became `code_arrival_mode`: it is applied as
+     * the matching mode unless the file also carries the new key, and the
+     * stale on-device key is dropped so the restored choice wins.
+     */
+    private fun legacyWrite(
+        name: String,
+        element: JsonElement,
+        settings: JsonObject,
+    ): ((MutablePreferences) -> Unit)? {
+        if (name != LEGACY_OTP_AUTO_COPY || "code_arrival_mode" in settings) return null
+        val flag = (element as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: return null
+        val mode = CodeArrivalMode.fromLegacyAutoCopy(flag).name
+        return {
+            it[stringPreferencesKey("code_arrival_mode")] = mode
+            it.remove(booleanPreferencesKey(LEGACY_OTP_AUTO_COPY))
+        }
+    }
+
     /** Null for a file without the section; bad rows are skipped and counted, only a non-object section fails the restore. */
     private fun parseOverlaySection(element: JsonElement?): IranOverlayBackup.Companion.Parsed? {
         if (element == null || element is JsonNull) return null
@@ -496,6 +526,9 @@ class SettingsBackupManager(
          * is otherwise identical. Exports always use [DOCUMENT_TYPE].
          */
         const val UPSTREAM_DOCUMENT_TYPE = "clearsms-settings"
+
+        /** The pre-v1 boolean that became `code_arrival_mode`; accepted from old backups only. */
+        private const val LEGACY_OTP_AUTO_COPY = "otp_auto_copy"
 
         private val IMPORTABLE_DOCUMENT_TYPES = setOf(DOCUMENT_TYPE, UPSTREAM_DOCUMENT_TYPE)
 

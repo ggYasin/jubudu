@@ -14,7 +14,7 @@ object OtpBannerPolicy {
      * on launch: 10 minutes keeps every still-usable code visible without
      * ever resurrecting a dead one.
      */
-    const val MAX_AGE_MS = 10L * 60 * 1000
+    const val MAX_AGE_MS = app.jubudu.domain.delivery.CodeDelivery.FRESH_CODE_MS
 
     /**
      * Picks the newest still-fresh OTP the user has not handled.
@@ -31,13 +31,33 @@ object OtpBannerPolicy {
         messages: List<MessageEntity>,
         handledMessageId: Long,
         nowMs: Long,
-    ): MessageEntity? =
+    ): MessageEntity? = candidates(messages, handledMessageId, nowMs).firstOrNull()
+
+    /** The still-fresh, unhandled OTP messages, newest first. */
+    fun candidates(
+        messages: List<MessageEntity>,
+        handledMessageId: Long,
+        nowMs: Long,
+    ): List<MessageEntity> =
         messages
             .asSequence()
             .filter { it.extractedOtp != null }
             .filter { it.timestamp >= nowMs - MAX_AGE_MS }
             .filter { it.id > handledMessageId }
-            .maxByOrNull { it.timestamp }
+            .sortedByDescending { it.timestamp }
+            .toList()
+
+    /**
+     * [select], but a code the user's switches say never to use ("Never use codes from my contacts",
+     * the per-conversation "never retrieve") is not offered: [allowed] says per message, and the next
+     * newest allowed code is picked instead.
+     */
+    suspend fun selectAllowed(
+        messages: List<MessageEntity>,
+        handledMessageId: Long,
+        nowMs: Long,
+        allowed: suspend (MessageEntity) -> Boolean,
+    ): MessageEntity? = candidates(messages, handledMessageId, nowMs).firstOrNull { allowed(it) }
 
     /**
      * Route for a banner tap: the source conversation, carrying the message

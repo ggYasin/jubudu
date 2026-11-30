@@ -16,6 +16,7 @@ on:
       - '.github/workflows/emulator.yml'
       - 'scripts/ci/emulator_test.sh'
       - 'scripts/ci/emulator_sms_test.sh'
+      - 'scripts/ci/emulator_code_delivery_test.sh'
       - 'app/src/debug/**'
       - 'app/src/main/kotlin/app/jubudu/data/backup/**'
       - 'scripts/ci/emulator_screenshots.sh'

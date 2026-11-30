@@ -30,11 +30,11 @@ import javax.inject.Singleton
  *  - plain, promotional, unknown-sender and spam notifications, the parsed
  *    transaction/balance/bill notification: SUPPRESSED - this is what the
  *    user asked for;
- *  - the OTP notification: SUPPRESSED. "Mute means quiet" is the only
- *    predictable contract; a mute that still pinged for OTPs would teach the
- *    user that mute is unreliable. The OTP is still extracted, still shown
- *    in the inbox banner and the conversation with its Copy button. The
- *    mute entry points say so ("OTPs included");
+ *  - the verification-code notification: KEPT (owner decision, "codes ignore
+ *    mute"): a muted sender still gets the code actions (copy, code
+ *    notification, per the "When a code arrives" setting), only its ordinary
+ *    message notification is dropped. [IncomingMessageRouter] decides this;
+ *    [OtpNotifier] skips this gate only when the router says so;
  *  - the scam warning ([app.jubudu.domain.model.SubCategory.SCAM]): KEPT.
  *    Muting a sender is not accepting the risk that its route starts
  *    phishing, and a muted sender is exactly the one whose messages the

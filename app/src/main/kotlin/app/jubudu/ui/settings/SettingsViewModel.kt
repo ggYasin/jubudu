@@ -22,6 +22,7 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
@@ -134,7 +135,9 @@ data class SettingsUiState(
     val financeCurrency: String? = null,
     // endregion
     // region Otp
-    val otpAutoCopy: Boolean = true,
+    val codeArrivalMode: CodeArrivalMode = CodeArrivalMode.DEFAULT,
+    val neverCodesFromContacts: Boolean = true,
+    val markCodeMessagesRead: Boolean = false,
     val otpAutoDeletePolicy: OtpAutoDeletePolicy = OtpAutoDeletePolicy.NEVER,
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
     // endregion
@@ -499,8 +502,16 @@ class SettingsViewModel
             }
 
         // region Otp
+        private val codeDelivery =
+            combine(
+                settings.codeArrivalMode,
+                settings.neverCodesFromContacts,
+                settings.markCodeMessagesRead,
+                ::Triple,
+            )
+
         private val otp =
-            combine(settings.otpAutoCopy, settings.otpAutoDeletePolicy, settings.otpDisplaySize, ::Triple)
+            combine(settings.otpAutoDeletePolicy, settings.otpDisplaySize, codeDelivery, ::Triple)
 
         // endregion
 
@@ -560,7 +571,7 @@ class SettingsViewModel
             ) {
                 (appearanceState, gestures),
                 notificationState,
-                (autoCopy, autoDelete, size),
+                (autoDelete, size, delivery),
                 otherState,
                 (sortState, isBusy),
                 ->
@@ -597,7 +608,9 @@ class SettingsViewModel
                     defaultInboxFilter = gestures.inboxFilter,
                     defaultFinanceFilter = gestures.financeFilter,
                     financeCurrency = gestures.financeCurrency,
-                    otpAutoCopy = autoCopy,
+                    codeArrivalMode = delivery.first,
+                    neverCodesFromContacts = delivery.second,
+                    markCodeMessagesRead = delivery.third,
                     otpAutoDeletePolicy = autoDelete,
                     otpDisplaySize = size,
                     signature = otherState.signature,
@@ -918,7 +931,11 @@ class SettingsViewModel
         // endregion
 
         // region Otp
-        fun setOtpAutoCopy(value: Boolean) = launchIo { settings.setOtpAutoCopy(value) }
+        fun setCodeArrivalMode(value: CodeArrivalMode) = launchIo { settings.setCodeArrivalMode(value) }
+
+        fun setNeverCodesFromContacts(value: Boolean) = launchIo { settings.setNeverCodesFromContacts(value) }
+
+        fun setMarkCodeMessagesRead(value: Boolean) = launchIo { settings.setMarkCodeMessagesRead(value) }
 
         fun setOtpAutoDeletePolicy(value: OtpAutoDeletePolicy) = launchIo { settings.setOtpAutoDeletePolicy(value) }
 

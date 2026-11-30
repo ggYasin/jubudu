@@ -196,8 +196,14 @@ class SettingsCatalogTest {
                 "Customise notifications",
             ).inOrder()
         assertThat(bySection["OTP"])
-            .containsExactly("Auto copy", "Auto delete OTP", "OTP display size", "Clear older OTPs")
-            .inOrder()
+            .containsExactly(
+                "When a code arrives",
+                "Auto delete OTP",
+                "OTP display size",
+                "Clear older OTPs",
+                "Never use codes from my contacts",
+                "Mark code messages as read",
+            ).inOrder()
         assertThat(bySection["Inbox"])
             .containsExactly(
                 // The section master switch leads: everything below it is
@@ -302,7 +308,8 @@ class SettingsCatalogTest {
                 // Survivor renamed with its move from Inbox to Messages: the
                 // same SORT_AGAIN row, titled for what it re-reads.
                 "Sort messages again",
-                "Auto copy",
+                // Renamed survivor: the old "Auto copy" switch became the four-way "When a code arrives" (WO m3-01).
+                "When a code arrives",
                 "Auto delete OTP",
                 "OTP display size",
                 "Clear older OTPs",
@@ -392,12 +399,15 @@ class SettingsCatalogTest {
                 "Shamsi digits",
                 // Messages: the delete guard (keep the phone's SMS store untouched).
                 "Keep the phone's SMS store untouched",
+                // m3-01 (F6, F8): added at the end of the OTP section.
+                "Never use codes from my contacts",
+                "Mark code messages as read",
                 // Messages (F4): how long the recycle bin keeps an entry.
                 "Keep deleted messages for",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 36 additions = 68 rows (F4 added "Keep deleted messages for").
+        // No row lost, none dropped: 32 survivors + 38 additions = 70 rows (F4 and m3-01 each added rows).
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear

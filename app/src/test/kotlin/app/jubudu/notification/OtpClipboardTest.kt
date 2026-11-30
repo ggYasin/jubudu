@@ -78,7 +78,7 @@ class OtpClipboardTest {
     @Test
     fun `clear only fires while the clipboard still holds our otp clip`() {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, "123456"))
-        OtpClipboard.clearIfStillOurs(clipboard, label, sdkInt = Build.VERSION_CODES.TIRAMISU)
+        OtpClipboard.clearIfStillOurs(clipboard, label, sdkInt = Build.VERSION_CODES.S)
         val remaining =
             clipboard.primaryClip
                 ?.getItemAt(0)
@@ -91,7 +91,7 @@ class OtpClipboardTest {
     @Test
     fun `clear never wipes a clip the user copied afterwards`() {
         clipboard.setPrimaryClip(ClipData.newPlainText("user label", "user data"))
-        OtpClipboard.clearIfStillOurs(clipboard, label, sdkInt = Build.VERSION_CODES.TIRAMISU)
+        OtpClipboard.clearIfStillOurs(clipboard, label, sdkInt = Build.VERSION_CODES.S)
         assertThat(
             clipboard.primaryClip!!
                 .getItemAt(0)
@@ -117,5 +117,47 @@ class OtpClipboardTest {
         assertThat(OtpClipboard.shouldClear("OTP", "OTP")).isTrue()
         assertThat(OtpClipboard.shouldClear("other", "OTP")).isFalse()
         assertThat(OtpClipboard.shouldClear(null, "OTP")).isFalse()
+    }
+
+    @Test
+    fun `the delayed clear is only attempted on android 9 to 12 with the app in the foreground`() {
+        assertThat(OtpClipboard.canClearAfterDelay(Build.VERSION_CODES.O, appInForeground = true)).isFalse()
+        assertThat(OtpClipboard.canClearAfterDelay(Build.VERSION_CODES.P, appInForeground = true)).isTrue()
+        assertThat(OtpClipboard.canClearAfterDelay(Build.VERSION_CODES.S_V2, appInForeground = true)).isTrue()
+        assertThat(OtpClipboard.canClearAfterDelay(Build.VERSION_CODES.S, appInForeground = false)).isFalse()
+        // 13+: the system expires the clip itself; no dead clear.
+        assertThat(OtpClipboard.canClearAfterDelay(Build.VERSION_CODES.TIRAMISU, appInForeground = true)).isFalse()
+        assertThat(OtpClipboard.canClearAfterDelay(36, appInForeground = true)).isFalse()
+    }
+
+    @Test
+    fun `no clear is scheduled from the background or on android 13 plus`() {
+        val testScope = kotlinx.coroutines.test.TestScope()
+        OtpClipboard.copy(context, "111111", testScope, sdkInt = Build.VERSION_CODES.S, appInForeground = { false })
+        OtpClipboard.copy(context, "222222", testScope, sdkInt = Build.VERSION_CODES.TIRAMISU, appInForeground = { true })
+        testScope.testScheduler.advanceTimeBy(120_000)
+        testScope.testScheduler.runCurrent()
+        // Nothing was scheduled, so the clip is still ours after the delay.
+        assertThat(
+            clipboard.primaryClip!!
+                .getItemAt(0)
+                .text
+                .toString(),
+        ).isEqualTo("222222")
+    }
+
+    @Test
+    fun `a clear is scheduled and runs on android 9 to 12 in the foreground`() {
+        val testScope = kotlinx.coroutines.test.TestScope()
+        OtpClipboard.copy(context, "333333", testScope, sdkInt = Build.VERSION_CODES.S, appInForeground = { true })
+        testScope.testScheduler.advanceTimeBy(120_000)
+        testScope.testScheduler.runCurrent()
+        val remaining =
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString()
+                .orEmpty()
+        assertThat(remaining).isNotEqualTo("333333")
     }
 }
