@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.ui.common.HighlightTiming
 import app.jubudu.ui.composemsg.ContactSuggestion
 import app.jubudu.ui.navigation.PillConfig
@@ -188,7 +189,8 @@ internal fun SettingsContext.settingsRowEntries(): List<SettingsRowEntry> {
     // A disabled section contributes only its "Show … tab" toggle (the
     // other rows configure a screen that is currently hidden), and the
     // sending-delay picker only appears while delayed sending is on.
-    return visibleSettingsItems(SettingsVisibility(state.sections, state.delayedSendEnabled)).map { item ->
+    val visibility = SettingsVisibility(state.sections, state.delayedSendEnabled, state.codeArrivalMode == CodeArrivalMode.POPUP)
+    return visibleSettingsItems(visibility).map { item ->
         val section = item.section
         val title = stringResource(item.titleRes)
         // Every row is tagged with the catalog entry it renders, so a highlight

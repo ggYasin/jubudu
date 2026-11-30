@@ -195,6 +195,7 @@ enum class SettingsItem(
 
     // region Otp
     OTP_CODE_ARRIVAL(SettingsSection.OTP, R.string.settings_code_arrival),
+    OTP_POPUP_PERMISSION(SettingsSection.OTP, R.string.settings_code_popup_permission),
     OTP_AUTO_DELETE(SettingsSection.OTP, R.string.settings_otp_auto_delete),
     OTP_SIZE(SettingsSection.OTP, R.string.settings_otp_size),
     CLEAR_OTP(SettingsSection.OTP, R.string.settings_clear_otp),
@@ -313,6 +314,8 @@ data class SettingsVisibility(
     val sections: EnabledSections,
     /** "Delay before sending" - gates the "Sending delay" picker. */
     val delayedSendEnabled: Boolean,
+    /** "When a code arrives" is Popup - gates the overlay permission row. */
+    val popupSelected: Boolean = true,
 )
 
 /**
@@ -334,7 +337,8 @@ fun visibleSettingsItems(visibility: SettingsVisibility): List<SettingsItem> =
             SettingsSection.INBOX -> visibility.sections.inbox || item == SettingsItem.SHOW_INBOX_TAB
             SettingsSection.FINANCE -> visibility.sections.finance || item == SettingsItem.SHOW_FINANCE_TAB
             SettingsSection.ALERTS -> visibility.sections.alerts || item == SettingsItem.SHOW_ALERTS_TAB
-            else -> item != SettingsItem.DELAYED_SEND_DELAY || visibility.delayedSendEnabled
+            else -> (item != SettingsItem.DELAYED_SEND_DELAY || visibility.delayedSendEnabled) &&
+                (item != SettingsItem.OTP_POPUP_PERMISSION || visibility.popupSelected)
         }
     }
 
