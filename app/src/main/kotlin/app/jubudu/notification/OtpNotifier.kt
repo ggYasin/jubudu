@@ -96,7 +96,7 @@ class OtpNotifier
             Channels.ensureCreated(context)
             val manager = NotificationManagerCompat.from(context)
             if (!manager.areNotificationsEnabled()) return false
-            val importance = manager.getNotificationChannel(Channels.OTP)?.importance
+            val importance = manager.getNotificationChannelCompat(Channels.OTP)?.importance
             return importance != NotificationManagerCompat.IMPORTANCE_NONE
         }
 
