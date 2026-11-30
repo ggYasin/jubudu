@@ -403,6 +403,7 @@ class RestoreReviewFixesTest {
                 assertThat(row.userCategory).isEqualTo(Category.SPAM)
                 assertThat(row.category).isEqualTo(Category.SPAM)
                 assertThat(row.userCategoryAt).isEqualTo(1_700_000_900_000L)
+                assertThat(row.extractedOtp).isNull()
                     assertThat(env.db.transactionDao().getAll()).isEmpty()
             }
             check()
@@ -756,7 +757,6 @@ class RestoreReviewFixesTest {
             assertThat(report.directionUnknown).isEqualTo(1)
             assertThat(report.oldFormat).isTrue()
             assertThat(DirectionUnknownMarks.contains(context, row.systemSmsId)).isTrue()
-            assertThat(row.extractedOtp).isNull()
             assertThat(report.withProblems).isEqualTo(1)
             assertThat(report.problems.joinToString()).contains("scheduled")
         }
