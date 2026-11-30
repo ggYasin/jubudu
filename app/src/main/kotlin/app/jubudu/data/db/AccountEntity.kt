@@ -38,4 +38,6 @@ data class AccountEntity(
      */
     val availableLimit: Double? = null,
     val lastUpdated: Long,
+    /** The user's name for the account ("Salary"); null = bank name and tail. */
+    val nickname: String? = null,
 )

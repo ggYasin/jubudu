@@ -1,5 +1,7 @@
 package app.jubudu.domain.iranrules
 
+import app.jubudu.domain.irfinance.IrFinanceExtractor
+import app.jubudu.domain.irfinance.IrFinancePack
 import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
 
@@ -259,6 +261,12 @@ class IranPack(
 ) {
     /** The verification-code extractor of this pack (spec 2.3), built on first use; null when the pack carries no asset. */
     val codeExtractor: CodeExtractor? by lazy(LazyThreadSafetyMode.PUBLICATION) { codeAsset?.let { IranCodeExtractor(it) } }
+
+    /** The Iranian finance extractor (finance-port-spec 4.3), built on first use; null when the pack carries no asset. */
+    val financeExtractor: IrFinanceExtractor? by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        codeAsset?.takeIf { it.finance.banks.isNotEmpty() || it.finance.generic.debit.isNotEmpty() }
+            ?.let { IrFinanceExtractor(IrFinancePack.from(it), codeExtractor) }
+    }
 
     private val byName: Map<String, PackFamily> = families.associateBy { it.name }
     private val brandBySenderId: Map<String, PackBrand> =

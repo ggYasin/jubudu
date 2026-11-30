@@ -1,6 +1,7 @@
 package app.jubudu.data.backup
 
 import app.jubudu.data.db.AccountEntity
+import app.jubudu.data.db.FinanceOverrideEntity
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.db.ReminderEntity
 import app.jubudu.data.db.RuleEntity
@@ -76,6 +77,8 @@ data class AccountBackup(
     val lastUpdated: Long,
     /** ISO 4217 code; absent in files written before the currency column existed = rupees. */
     val currency: String = CurrencyCatalog.INR_CODE,
+    /** The user's name for the account; absent in older files. */
+    val nickname: String? = null,
 )
 
 @Serializable
@@ -94,6 +97,10 @@ data class TransactionBackup(
     val note: String? = null,
     /** ISO 4217 code; absent in files written before the currency column existed = rupees. */
     val currency: String = CurrencyCatalog.INR_CODE,
+    /** Iranian finance fields (finance-port-spec 4.2); absent in older files. The merchant source id is not portable and is re-derived. */
+    val kind: String? = null,
+    val ruleId: String? = null,
+    val flags: Int = 0,
 )
 
 @Serializable
@@ -121,6 +128,19 @@ data class ReminderBackup(
     val createdAt: Long,
     /** Dismissal marker; restoring a backup must not resurrect dismissed alerts. */
     val dismissedAt: Long? = null,
+    /** ISO 4217 code; null = rupees (older files). */
+    val currency: String? = null,
+)
+
+/** A user correction of a finance row (without the message id: the data file pairs it with the message key). */
+@Serializable
+data class FinanceOverrideBackup(
+    val title: String? = null,
+    val category: String? = null,
+    val excluded: Boolean? = null,
+    val notFinance: Boolean = false,
+    val ownTransfer: Boolean? = null,
+    val updatedAt: Long = 0L,
 )
 
 @Serializable
@@ -202,7 +222,7 @@ internal fun MessageBackup.toEntity(issues: RestoreIssues) =
     )
 
 internal fun AccountEntity.toBackup() =
-    AccountBackup(id, accountNumber, bankName, type.name, lastKnownBalance, creditLimit, lastUpdated, currency)
+    AccountBackup(id, accountNumber, bankName, type.name, lastKnownBalance, creditLimit, lastUpdated, currency, nickname)
 
 internal fun AccountBackup.toEntity(issues: RestoreIssues) =
     AccountEntity(
@@ -214,6 +234,7 @@ internal fun AccountBackup.toEntity(issues: RestoreIssues) =
         creditLimit = creditLimit,
         lastUpdated = lastUpdated,
         currency = currency,
+        nickname = nickname,
     )
 
 internal fun TransactionEntity.toBackup() =
@@ -231,6 +252,9 @@ internal fun TransactionEntity.toBackup() =
         rawSmsId,
         note,
         currency,
+        kind,
+        ruleId,
+        flags,
     )
 
 /**
@@ -259,6 +283,9 @@ internal fun TransactionBackup.toEntityOrNull(issues: RestoreIssues): Transactio
         rawSmsId = rawSmsId,
         note = note,
         currency = currency,
+        kind = kind,
+        ruleId = ruleId,
+        flags = flags,
     )
 }
 
@@ -285,7 +312,12 @@ internal fun RuleBackup.toUserEntity() =
     )
 
 internal fun ReminderEntity.toBackup() =
-    ReminderBackup(id, type.name, dueDate, totalDue, minDue, accountLast4, bankName, rawSmsId, createdAt, dismissedAt)
+    ReminderBackup(id, type.name, dueDate, totalDue, minDue, accountLast4, bankName, rawSmsId, createdAt, dismissedAt, currency)
+
+internal fun FinanceOverrideEntity.toBackup() = FinanceOverrideBackup(title, category, excluded, notFinance, ownTransfer, updatedAt)
+
+internal fun FinanceOverrideBackup.toEntity(rawSmsId: Long) =
+    FinanceOverrideEntity(rawSmsId, title, category, excluded, notFinance, ownTransfer, updatedAt)
 
 internal fun ThreadPinEntity.toBackup() = PinBackup(normalizedSender, pinnedAt)
 
@@ -303,4 +335,5 @@ internal fun ReminderBackup.toEntity(issues: RestoreIssues) =
         rawSmsId = rawSmsId,
         createdAt = createdAt,
         dismissedAt = dismissedAt,
+        currency = currency,
     )
