@@ -404,7 +404,7 @@ class RestoreReviewFixesTest {
                 assertThat(row.category).isEqualTo(Category.SPAM)
                 assertThat(row.userCategoryAt).isEqualTo(1_700_000_900_000L)
                 assertThat(row.extractedOtp).isNull()
-                    assertThat(env.db.transactionDao().getAll()).isEmpty()
+                assertThat(env.db.transactionDao().getAll()).isEmpty()
             }
             check()
             env.repository.recategorizeAll()
