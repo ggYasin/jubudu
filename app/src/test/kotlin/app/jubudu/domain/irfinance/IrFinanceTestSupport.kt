@@ -6,6 +6,7 @@ import app.jubudu.domain.iranrules.IranCodeExtractor
 import app.jubudu.domain.iranrules.IranPackTestSupport
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -56,11 +57,11 @@ internal object IrFinanceTestSupport {
             id = o.getValue("id").jsonPrimitive.content,
             sender = o.getValue("sender").jsonPrimitive.content,
             body = o.getValue("body").jsonPrimitive.content,
-            receivedAt =
-                o["receivedAt"]?.jsonPrimitive?.contentOrNull?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() }
-                    ?: defaultReceivedAt,
-            expectRuleId = o["expect"]?.jsonObject?.get("ruleId")?.jsonPrimitive?.contentOrNull,
+            receivedAt = o.text("receivedAt")?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() } ?: defaultReceivedAt,
+            expectRuleId = (o["expect"] as? JsonObject)?.text("ruleId"),
         )
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
     fun ruleIdOf(r: IrFinanceResult): String? =
         when (r) {

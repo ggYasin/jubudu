@@ -26,11 +26,14 @@ class IrFinanceExtractorTest {
             val r = run(f)
             val cls = templateOf(expected)?.data?.templateClass
             assertWithMessage(f.id).that(IrFinanceTestSupport.ruleIdOf(r)).isEqualTo(expected)
-            when (cls) {
-                "txn" -> assertWithMessage(f.id).that(r).isInstanceOf(IrFinanceResult.Ledger::class.java)
-                "otp-purchase", "otp-transfer", "otp-ticket" ->
-                    assertWithMessage(f.id).that(r).isNotInstanceOf(IrFinanceResult.Ledger::class.java)
-                else -> assertWithMessage(f.id).that(r).isInstanceOf(IrFinanceResult.NotFinance::class.java)
+            val isTxn = cls == "txn"
+            val isCode = cls?.startsWith("otp") == true
+            if (isTxn) {
+                assertWithMessage(f.id).that(r).isInstanceOf(IrFinanceResult.Ledger::class.java)
+            } else if (isCode) {
+                assertWithMessage(f.id).that(r).isNotInstanceOf(IrFinanceResult.Ledger::class.java)
+            } else {
+                assertWithMessage(f.id).that(r).isInstanceOf(IrFinanceResult.NotFinance::class.java)
             }
         }
     }
