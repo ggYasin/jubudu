@@ -32,7 +32,10 @@ object MissedCallParser {
 
     /** Irancell: one or more sentences at the very start of the message, then the advertisement. */
     private val IRANCELL =
-        Regex("""\s*شما در تاریخ\s+(\d{1,2})/(\d{1,2})/(\d{4})\s+(\d{1,2}):(\d{2})\s+تعداد\s+(\d+)\s+تماس از\s+(\+?\d{5,15})\s+داشته\s*[ایي]ید\s*\.?""")
+        Regex(
+            """\s*شما در تاریخ\s+(\d{1,2})/(\d{1,2})/(\d{4})\s+(\d{1,2}):(\d{2})""" +
+                """\s+تعداد\s+(\d+)\s+تماس از\s+(\+?\d{5,15})\s+داشته\s*[ایي]ید\s*\.?""",
+        )
 
     private val VARIANTS: List<Regex> = listOf(IRANCELL)
 
