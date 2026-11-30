@@ -31,7 +31,7 @@ class IncomingSmsPipelineConventionTest {
         val allowed =
             before.all { line ->
                 line.startsWith("val providerUri") ||
-                    line.startsWith("if (writeProvider)") ||
+                    line.startsWith("if (earlyUri") ||
                     line.startsWith("Diag.")
             }
         assertWithMessage("code before the provider write: $before").that(allowed).isTrue()
