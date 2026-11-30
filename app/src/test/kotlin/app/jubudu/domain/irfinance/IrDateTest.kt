@@ -17,7 +17,10 @@ class IrDateTest {
         h: Int,
         m: Int,
         s: Int = 0,
-    ): Long = LocalDateTime.of(Jalali.toGregorian(JalaliDate(jy, jm, jd)), java.time.LocalTime.of(h, m, s)).atZone(IrDate.ZONE).toInstant().toEpochMilli()
+    ): Long {
+        val local = LocalDateTime.of(Jalali.toGregorian(JalaliDate(jy, jm, jd)), java.time.LocalTime.of(h, m, s))
+        return local.atZone(IrDate.ZONE).toInstant().toEpochMilli()
+    }
 
     @Test
     fun `a full date and time is the body time`() {
@@ -91,7 +94,9 @@ class IrDateTest {
     @Test
     fun `daylight saving gap and repeated hour follow the zone rules`() {
         val rules = IrDate.ZONE.rules
-        val transitions = rules.transitions.filter { it.instant.isAfter(Instant.parse("2018-01-01T00:00:00Z")) && it.instant.isBefore(Instant.parse("2023-01-01T00:00:00Z")) }
+        val from = Instant.parse("2018-01-01T00:00:00Z")
+        val to = Instant.parse("2023-01-01T00:00:00Z")
+        val transitions = rules.transitions.filter { it.instant.isAfter(from) && it.instant.isBefore(to) }
         val gap = transitions.first { it.isGap }
         val overlap = transitions.first { it.isOverlap }
 

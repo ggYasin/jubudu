@@ -30,7 +30,8 @@ class IrFinanceAssetTest {
             for (t in bank.templates) {
                 val pattern = runCatching { PhraseCompiler.toPattern(t.regex) }
                 assertWithMessage("%s:%s", bank.key, t.id).that(pattern.exceptionOrNull()).isNull()
-                assertWithMessage("%s:%s groups", bank.key, t.id).that(pattern.getOrThrow().matcher("").groupCount()).isEqualTo(t.groups.size)
+                val groupCount = pattern.getOrThrow().matcher("").groupCount()
+                assertWithMessage("%s:%s groups", bank.key, t.id).that(groupCount).isEqualTo(t.groups.size)
                 assertWithMessage("%s:%s anchored", bank.key, t.id).that(t.regex).startsWith("^")
                 for (name in t.choices.keys) assertThat(t.groups).contains(name)
             }
@@ -72,8 +73,10 @@ class IrFinanceAssetTest {
         }
     }
 
-    private fun ruleId(row: JsonObject): String? =
-        row["expect"]?.jsonObject?.get("ruleId")?.jsonPrimitive?.content?.substringAfterLast(':')
+    private fun ruleId(row: JsonObject): String? {
+        val expect = row["expect"]?.jsonObject
+        return expect?.get("ruleId")?.jsonPrimitive?.content?.substringAfterLast(':')
+    }
 
     /** Finance text (spec 2.0): rule text, spaces collapsed, lines trimmed, trailing empty lines dropped. */
     private fun financeText(body: String): String =
