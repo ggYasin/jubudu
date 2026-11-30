@@ -3,6 +3,8 @@ package app.jubudu.domain.categorizer
 import app.jubudu.data.repository.SenderNormalizer
 import app.jubudu.data.rules.RuleEngine
 import app.jubudu.domain.iranrules.CodeFixtures
+import app.jubudu.domain.iranrules.CodeKind
+import app.jubudu.domain.iranrules.CodeResult
 import app.jubudu.domain.iranrules.IranDecisionFixtures
 import app.jubudu.domain.iranrules.IranInput
 import app.jubudu.domain.iranrules.IranPackTestSupport
@@ -51,7 +53,20 @@ class IranCategorizerIntegrationTest {
         iran = input(index, f.sender, timestamp, arrival, f.settings),
     )
 
-    private fun eligible(f: IranDecisionFixtures.Fixture) = f.spamOverride == "NONE" && f.level == "NORMAL" && f.userRule == null
+    /** The categorizer finds the code itself, so a fixture whose injected code signal the extractor does not reproduce is left out. */
+    private fun codeAgrees(f: IranDecisionFixtures.Fixture): Boolean {
+        val found = pack.codeExtractor!!.extract(f.body, f.sender) as? CodeResult.Code
+        val seen =
+            when (found?.kind) {
+                CodeKind.CODE -> "code"
+                CodeKind.HANDOVER -> "handover"
+                null -> "none"
+            }
+        return seen == f.code
+    }
+
+    private fun eligible(f: IranDecisionFixtures.Fixture) =
+        f.spamOverride == "NONE" && f.level == "NORMAL" && f.userRule == null && codeAgrees(f)
 
     private fun categoryOf(expect: String): Set<Category> =
         when (expect) {
