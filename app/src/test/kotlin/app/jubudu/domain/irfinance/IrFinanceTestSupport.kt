@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 
-/** One row of `testdata/persian/finance/*.jsonl`. */
+/** One row of the finance fixture files under `testdata/persian/finance`. */
 internal class IrFinanceFixture(
     val id: String,
     val sender: String,
