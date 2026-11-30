@@ -314,6 +314,7 @@ object IranPackMerge {
             notEvidence = base.notEvidence,
             overlayReport = OverlayReport(dropped, droppedSwitches, moved, ignoredSwitches),
             revision = revision,
+            codeAsset = a,
         )
     }
 

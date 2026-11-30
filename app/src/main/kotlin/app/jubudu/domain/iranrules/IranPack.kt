@@ -254,7 +254,12 @@ class IranPack(
     val overlayReport: OverlayReport = OverlayReport(),
     /** The [app.jubudu.data.rules.RulesRevision] value this snapshot was built at. */
     val revision: Long = 0L,
+    /** The parsed asset the code extractor reads its lists from; null for hand-built packs (no code extraction). */
+    private val codeAsset: IranPackAsset? = null,
 ) {
+    /** The verification-code extractor of this pack (spec 2.3), built on first use; null when the pack carries no asset. */
+    val codeExtractor: CodeExtractor? by lazy(LazyThreadSafetyMode.PUBLICATION) { codeAsset?.let { IranCodeExtractor(it) } }
+
     private val byName: Map<String, PackFamily> = families.associateBy { it.name }
     private val brandBySenderId: Map<String, PackBrand> =
         buildMap { for (b in brands) for (id in b.senderIds) putIfAbsent(id, b) }

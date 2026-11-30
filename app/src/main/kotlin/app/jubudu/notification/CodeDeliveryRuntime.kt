@@ -10,6 +10,7 @@ import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.domain.delivery.CodeNotificationStyle
+import app.jubudu.domain.delivery.CodePopupCard
 import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.NotificationAction
@@ -98,7 +99,7 @@ interface CodeEffects {
         settings: CodeDeliverySettings,
     )
 
-    /** The popup overlay is a later work order; for now this only logs the request. */
+    /** Shows the popup card when the permission allows; otherwise the heads-up notification is the fallback. */
     fun requestPopup(message: MessageEntity)
 }
 
@@ -107,6 +108,7 @@ class DefaultCodeEffects(
     private val otpNotifier: OtpNotifier,
     private val messageNotifier: MessageNotifier,
     private val scope: CoroutineScope,
+    private val popup: CodePopupPresenter = CodePopupOverlay(context, scope),
     private val markReadAction: suspend (Long) -> Unit,
 ) : CodeEffects {
     override fun copy(code: String) {
@@ -142,6 +144,12 @@ class DefaultCodeEffects(
     }
 
     override fun requestPopup(message: MessageEntity) {
-        Diag.d("Router", "popup requested (overlay not available yet)", id("message", message.id))
+        val code = message.extractedOtp
+        if (code == null || !popup.canShow()) {
+            // No permission (or no code): the heads-up code notification, posted for this mode anyway, stands in.
+            Diag.d("Router", "popup not shown, heads-up stands in", id("message", message.id))
+            return
+        }
+        popup.show(CodePopupCard(message.id, message.threadId, message.sender, code))
     }
 }

@@ -31,6 +31,7 @@ import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -191,6 +192,9 @@ class SettingsBackupManagerTest {
         repo.setInboxPillOrder(InboxPill.entries.reversed())
         repo.setInboxHiddenPills(setOf(InboxPill.UNKNOWN, InboxPill.SPAM))
         repo.setInboxUnreadToggle(false)
+        repo.setInboxPillNames(mapOf(InboxPill.OTP to "Codes"))
+        repo.setInboxPillIcons(mapOf(InboxPill.IMPORTANT to PillIcon.STAR))
+        repo.setSwipeBetweenCategories(false)
         repo.setFinancePillOrder(FinanceTab.entries.reversed())
         repo.setFinanceHiddenPills(setOf(FinanceTab.RECHARGES))
         repo.setAlertsPillOrder(AlertFilter.entries.reversed())

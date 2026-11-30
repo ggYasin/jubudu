@@ -894,6 +894,12 @@ class SettingsViewModel
             combine(settings.inboxPillOrder, settings.inboxHiddenPills, ::InboxPillConfig)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InboxPillConfig())
 
+        val swipeBetweenCategories: StateFlow<Boolean> =
+            settings.swipeBetweenCategories
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+        fun setSwipeBetweenCategories(value: Boolean) = launchIo { settings.setSwipeBetweenCategories(value) }
+
         val inboxUnreadToggle: StateFlow<Boolean> =
             settings.inboxUnreadToggle
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

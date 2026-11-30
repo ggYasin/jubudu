@@ -53,6 +53,24 @@ internal fun SettingsContext.inboxRow(
             }
         }
 
+        SettingsItem.INBOX_CATEGORIES -> {
+            row(section, title, stringResource(R.string.settings_edit_categories_summary), onEditCategories)
+        }
+
+        SettingsItem.SWIPE_BETWEEN_CATEGORIES -> {
+            val on by viewModel.swipeBetweenCategories.collectAsStateWithLifecycle()
+            toggle(
+                section = section,
+                title = title,
+                summary =
+                    stringResource(
+                        if (on) R.string.settings_swipe_between_categories_on else R.string.settings_swipe_between_categories_off,
+                    ),
+                checked = on,
+                onToggle = viewModel::setSwipeBetweenCategories,
+            )
+        }
+
         SettingsItem.INBOX_UNREAD_TOGGLE -> {
             val shown by viewModel.inboxUnreadToggle.collectAsStateWithLifecycle()
             toggle(

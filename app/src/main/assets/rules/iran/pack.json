@@ -2,7 +2,7 @@
  "id": "ir",
  "version": "2.2.0",
  "format": 2,
- "fingerprint": "d0eed4a6a8fa01ed139986327deb270e6f3fd7ba03b249a0bcd77fab6de43c35",
+ "fingerprint": "551c90aa62af4a0fad8dc7c0dd91e7eea6ba1d0f2be7fd774a84e2f787495c71",
  "families": [
   {
    "file": "codes/cleanup.txt",
@@ -6623,7 +6623,7 @@
  "settings": {
   "state_broadcast": "PROMO",
   "footer_number_senders": "on",
-  "political_rally_outcome": "spam",
+  "political_rally_outcome": "promotions",
   "charity_appeal_outcome": "spam"
  },
  "relationship": {

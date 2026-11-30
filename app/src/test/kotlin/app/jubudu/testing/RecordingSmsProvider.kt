@@ -25,9 +25,25 @@ class RecordingSmsProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor? {
-        val row = rows[uri.lastPathSegment?.toLongOrNull()]
-        return MatrixCursor(arrayOf("body", "date")).apply {
-            if (row != null) addRow(arrayOf<Any>(row.first, row.second))
+        val id = uri.lastPathSegment?.toLongOrNull()
+        val row = rows[id]
+        // Honors the projection (body and date by default); "address" comes from [addresses].
+        val columns = projection?.map { it.toString() }?.toTypedArray() ?: arrayOf("body", "date")
+        return MatrixCursor(columns).apply {
+            if (row != null) {
+                addRow(
+                    columns
+                        .map<String, Any?> {
+                            when (it) {
+                                "address" -> addresses[id]
+                                "body" -> row.first
+                                "date" -> row.second
+                                "_id" -> id
+                                else -> null
+                            }
+                        }.toTypedArray(),
+                )
+            }
         }
     }
 
@@ -70,6 +86,9 @@ class RecordingSmsProvider : ContentProvider() {
 
         /** Rows [query] finds: id to (body, date). */
         val rows = mutableMapOf<Long, Pair<String, Long>>()
+
+        /** Addresses of [rows] (id to address), served for the "address" column. */
+        val addresses = mutableMapOf<Long, String>()
         var nextId = 900L
 
         /** Registers the provider for `content://sms` and makes the app the SMS role holder. */
@@ -79,6 +98,7 @@ class RecordingSmsProvider : ContentProvider() {
             updates.clear()
             existingIds.clear()
             rows.clear()
+            addresses.clear()
             nextId = 900L
             Robolectric.setupContentProvider(RecordingSmsProvider::class.java, "sms")
             val roles = shadowOf(context.getSystemService(RoleManager::class.java))

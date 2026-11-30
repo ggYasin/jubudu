@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -31,6 +32,8 @@ import app.jubudu.R
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.notification.canDrawOverlays
+import app.jubudu.notification.overlayPermissionIntent
 import app.jubudu.ui.components.otpPreviewFontSp
 
 /** Rows of the Otp section (see [SettingsContext.settingsRowEntries]). */
@@ -43,6 +46,18 @@ internal fun SettingsContext.otpRow(
     when (item) {
         SettingsItem.OTP_CODE_ARRIVAL -> {
             row(section, title, codeArrivalLabel(state.codeArrivalMode)) { openDialog(SettingsDialog.CODE_ARRIVAL) }
+        }
+
+        SettingsItem.OTP_POPUP_PERMISSION -> {
+            val context = LocalContext.current
+            val granted = canDrawOverlays(context)
+            val summary =
+                stringResource(
+                    if (granted) R.string.settings_code_popup_permission_on else R.string.settings_code_popup_permission_off,
+                )
+            rowEnabled(section, title, summary, enabled = !granted) {
+                runCatching { context.startActivity(overlayPermissionIntent(context)) }
+            }
         }
 
         SettingsItem.OTP_NEVER_FROM_CONTACTS -> {

@@ -198,6 +198,7 @@ class SettingsCatalogTest {
         assertThat(bySection["OTP"])
             .containsExactly(
                 "When a code arrives",
+                "Show the popup over other apps",
                 "Auto delete OTP",
                 "OTP display size",
                 "Clear older OTPs",
@@ -213,6 +214,7 @@ class SettingsCatalogTest {
                 // Pill customisation (issue #49), directly under the order
                 // it refines: visibility and the Unread switch.
                 "Visible pills",
+                "Edit categories",
                 "Unread switch",
                 "Default inbox filter",
                 // Master switch for the swipe rows below it (F18).
@@ -225,6 +227,8 @@ class SettingsCatalogTest {
                 // the Inbox list, so it moved to Messages as "Sort messages
                 // again" (SettingsSection.MESSAGES, pinned above).
                 "Swipe dead zone",
+                // F22: swiping between categories.
+                "Swipe between categories",
             ).inOrder()
         // Finance and Alerts get the Inbox's pill visibility, right under
         // the pill order it refines - the same presentation on all three.
@@ -412,12 +416,17 @@ class SettingsCatalogTest {
                 // m3-01 (F6, F8): added at the end of the OTP section.
                 "Never use codes from my contacts",
                 "Mark code messages as read",
+                // m3-02 (F7): the overlay permission row.
+                "Show the popup over other apps",
                 // Messages (F4): how long the recycle bin keeps an entry.
                 "Keep deleted messages for",
+                // ui-01 (F27, F22): category tab management and swiping between categories.
+                "Edit categories",
+                "Swipe between categories",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 38 additions = 70 rows (F4 and m3-01 each added rows).
+        // No row lost, none dropped: 32 survivors + 41 additions = 73 rows (F4, m3-01 and m3-02 each added rows).
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear

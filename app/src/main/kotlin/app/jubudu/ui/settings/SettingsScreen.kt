@@ -118,6 +118,7 @@ class SettingsNavigation(
     val onLicenses: () -> Unit,
     val onShareLogs: () -> Unit,
     val onRestore: () -> Unit,
+    val onEditCategories: () -> Unit,
 )
 
 /**
@@ -569,6 +570,7 @@ private fun SettingsRowsHost(
             onManageRules = navigation.onManageRules,
             onArchived = navigation.onArchived,
             onRecycleBin = navigation.onRecycleBin,
+            onEditCategories = navigation.onEditCategories,
             onPermissions = navigation.onPermissions,
             onPrivacyPolicy = navigation.onPrivacyPolicy,
             onLicenses = navigation.onLicenses,

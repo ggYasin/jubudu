@@ -50,6 +50,7 @@ object Routes {
         }
 
     const val PRIVACY_POLICY = "settings/privacy"
+    const val CATEGORIES = "settings/categories"
     const val LICENSES = "settings/licenses"
     const val PERMISSIONS_INFO = "settings/permissions"
     const val DIAGNOSTICS = "settings/diagnostics"

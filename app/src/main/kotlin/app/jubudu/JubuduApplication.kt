@@ -16,6 +16,7 @@ import app.jubudu.sms.SenderRegion
 import app.jubudu.work.AutoResortScheduler
 import app.jubudu.work.SimBackfillWorker
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
@@ -40,6 +41,9 @@ class JubuduApplication :
 
     @Inject
     lateinit var iranPackLoader: app.jubudu.data.iranrules.IranPackLoader
+
+    @Inject
+    lateinit var messageRepositoryImpl: dagger.Lazy<app.jubudu.data.repository.MessageRepositoryImpl>
 
     @Inject
     lateinit var senderBlocker: SenderBlocker
@@ -74,6 +78,11 @@ class JubuduApplication :
         iranPackLoader.warmInBackground()
         // Toman or Rial for Iranian amounts, from the settings (a no-op for every other currency).
         iranMoneyDisplayBinder.start()
+        // Rebuilds the relationship evidence (an earlier code, bank or service message from a sender, or a reply) from the
+        // stored messages, chunked and read-only, so Promotions versus Spam is right from the first live message.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { messageRepositoryImpl.get().warmRelationship() }
+        }
         // Folds legacy block records (the old ui-prefs mirror and per-row
         // flags) into the authoritative settings blocklist - idempotent.
         senderBlocker.onAppStart()
