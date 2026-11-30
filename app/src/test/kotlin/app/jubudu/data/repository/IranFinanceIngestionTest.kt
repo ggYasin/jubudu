@@ -210,7 +210,8 @@ class IranFinanceIngestionTest {
             repository.insertIncoming("TejaratBank", first, t90)
             repository.insertIncoming("TejaratBank", second, t90 + 60_000)
             val tejarat = txs().filter { it.ruleId == "fin:generic" }
-            assertThat(tejarat.map { it.type }).containsExactly(TransactionType.CREDIT, TransactionType.DEBIT)
+            assertThat(tejarat.map { it.type }).containsExactly(TransactionType.CREDIT, TransactionType.DEBIT).inOrder()
+            Unit
         }
 
     private object NoopDataStore : DataStore<Preferences> {
