@@ -24,11 +24,6 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/**
- * Writes the Iranian finance rows (finance-port-spec 4.3 step 4): account upsert, transaction insert, the merchant join
- * with its late fix-up, own-transfer pairing and the user's overrides. Runs inside the caller's database transaction.
- * The host's duplicate and account resolution are not used for these rows.
- */
 /** The message an Iranian finance result was read from, for the database-assisted recoveries of [IrFinancePersistence]. */
 internal class IrSource(
     val messageId: Long,
@@ -36,6 +31,11 @@ internal class IrSource(
     val body: String,
 )
 
+/**
+ * Writes the Iranian finance rows (finance-port-spec 4.3 step 4): account upsert, transaction insert, the merchant join
+ * with its late fix-up, own-transfer pairing and the user's overrides. Runs inside the caller's database transaction.
+ * The host's duplicate and account resolution are not used for these rows.
+ */
 internal class IrFinancePersistence(
     private val database: JubuduDatabase,
     private val json: Json,
@@ -247,13 +247,11 @@ internal class IrFinancePersistence(
         if (candidates.isEmpty()) return null
         val used = transactionDao.usedMerchantSources(candidates.map { it.id }).toSet()
         val competing =
-            transactionDao
-                .unjoinedDebits(
-                    row.bankName,
-                    debit.occurredAt - MerchantJoin.WINDOW_AFTER_MS,
-                    debit.occurredAt + MerchantJoin.WINDOW_BEFORE_MS,
-                )
-                .mapNotNull { joinDebit(it, extractor) }
+            transactionDao.unjoinedDebits(
+                row.bankName,
+                debit.occurredAt - MerchantJoin.WINDOW_AFTER_MS,
+                debit.occurredAt + MerchantJoin.WINDOW_BEFORE_MS,
+            ).mapNotNull { joinDebit(it, extractor) }
         return MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank), competing)
     }
 
