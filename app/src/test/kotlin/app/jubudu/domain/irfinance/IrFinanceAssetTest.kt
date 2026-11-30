@@ -50,9 +50,9 @@ class IrFinanceAssetTest {
             val patterns = bank.templates.map { it to PhraseCompiler.toPattern(it.regex) }
             val hit = HashSet<String>()
             for (row in rows) {
-                val id = row.getValue("id").jsonPrimitive.content
-                val sender = row.getValue("sender").jsonPrimitive.content.trim().lowercase()
-                val text = financeText(row.getValue("body").jsonPrimitive.content)
+                val id = row.text("id")
+                val sender = row.text("sender").trim().lowercase()
+                val text = financeText(row.text("body"))
                 val matching =
                     patterns
                         .filter { (t, p) -> (t.requires != "sender" || sender in bank.ids) && p.matcher(text).matches() }
@@ -72,6 +72,8 @@ class IrFinanceAssetTest {
             assertThat(hit).containsExactlyElementsIn(bank.templates.map { it.id })
         }
     }
+
+    private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
     private fun ruleId(row: JsonObject): String? {
         val expect = row["expect"]?.jsonObject
