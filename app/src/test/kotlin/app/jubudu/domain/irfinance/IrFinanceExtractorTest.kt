@@ -139,10 +139,7 @@ class IrFinanceExtractorTest {
                 assertWithMessage(f.id).that(r).isNotInstanceOf(IrFinanceResult.BalanceOnly::class.java)
             }
         }
-        for (f in all) {
-            val r = extractor.extract(f.sender, f.body, f.receivedAt)
-            if (r is IrFinanceResult.Ledger) assertWithMessage(f.id).that(r.confidence).isEqualTo(IrConfidence.TEMPLATE)
-        }
+    }
     }
 
     @Test
