@@ -261,6 +261,15 @@ class IncomingMessageRouter
                 } catch (e: Exception) {
                     true
                 }
+            val popupAvailable =
+                settings.mode == app.jubudu.domain.model.CodeArrivalMode.POPUP &&
+                    try {
+                        codeEffects.canShowPopup()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        false
+                    }
             val actions =
                 CodeDelivery.decide(
                     CodeDeliveryInput(
@@ -275,6 +284,7 @@ class IncomingMessageRouter
                         deviceLocked = deviceState.isLocked(),
                         messageAgeMs = clock.nowMs() - entity.timestamp,
                         canPostCodeNotification = canPost,
+                        popupAvailable = popupAvailable,
                     ),
                 )
             Diag.d(

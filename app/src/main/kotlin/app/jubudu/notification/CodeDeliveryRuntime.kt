@@ -91,6 +91,9 @@ interface CodeEffects {
     /** Whether a code notification can really be posted now (see [OtpNotifier.canPost]). */
     suspend fun canPostCodeNotification(): Boolean = true
 
+    /** Whether the popup overlay can be shown now; when true, Popup mode posts no code notification. */
+    fun canShowPopup(): Boolean = false
+
     /** Posts the notification for [style]; [NONE][CodeNotificationStyle.NONE] is never passed. */
     suspend fun notify(
         message: MessageEntity,
@@ -108,7 +111,7 @@ class DefaultCodeEffects(
     private val otpNotifier: OtpNotifier,
     private val messageNotifier: MessageNotifier,
     private val scope: CoroutineScope,
-    private val popup: CodePopupPresenter = CodePopupOverlay(context, scope),
+    private val popup: CodePopupPresenter = ServiceCodePopupPresenter(context, CodePopupOverlay(context, scope)),
     private val markReadAction: suspend (Long) -> Unit,
 ) : CodeEffects {
     override fun copy(code: String) {
@@ -119,6 +122,8 @@ class DefaultCodeEffects(
     override suspend fun markRead(messageId: Long) = markReadAction(messageId)
 
     override suspend fun canPostCodeNotification(): Boolean = otpNotifier.canPost()
+
+    override fun canShowPopup(): Boolean = popup.canShow()
 
     override suspend fun notify(
         message: MessageEntity,
