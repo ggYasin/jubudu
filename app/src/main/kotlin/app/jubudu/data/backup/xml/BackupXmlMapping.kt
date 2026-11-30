@@ -211,6 +211,9 @@ object BackupXmlMapping {
     /** The To/Cc recipients stored on an MMS row. */
     fun recipientsOf(m: MessageEntity): List<String> = parseRecipients(m.mmsRecipients)
 
+    /** The recipients of a stored `mmsRecipients` JSON value (empty when none or unreadable). */
+    fun recipientsOfJson(json: String?): List<String> = parseRecipients(json)
+
     private fun parseRecipients(json: String?): List<String> =
         if (json.isNullOrBlank()) {
             emptyList()

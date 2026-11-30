@@ -16,8 +16,8 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.jubudu.data.backup.BackupDataFile
 import app.jubudu.data.backup.BackupFileNames
-import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.backup.XmlBackupExporter
@@ -124,7 +124,7 @@ class BackupWorkerTest {
                             appContext,
                             workerParameters,
                             exporter,
-                            BackupManager(db, json),
+                            BackupDataFile(db, json),
                             settingsManager,
                             uiPrefs,
                             settings,
@@ -170,15 +170,16 @@ class BackupWorkerTest {
             val result = buildWorker().doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
-            // XML + extras + the transitional old-format JSON + the settings JSON.
+            // XML + extras + the data file (accounts, transactions, reminders, pins) + the settings JSON.
             assertThat(fakeStore.documents).hasSize(4)
             assertThat(soleXml()).contains("<smses")
             assertThat(fakeStore.documents.keys.count { it.endsWith(".jubudu-extras.jsonl") }).isEqualTo(1)
-            // Transitional: Restore in the app still reads this file, and it carries what the XML cannot.
-            val legacy = soleDocument(BackupFileNames.AUTO_MESSAGES_PREFIX)
-            assertThat(legacy).contains("\"accounts\"")
-            assertThat(legacy).contains("\"reminders\"")
-            assertThat(legacy).contains("invented hello")
+            // The data file carries what the XML cannot, and NO messages (they are in the XML).
+            val data = soleDocument(BackupFileNames.DATA_PREFIX)
+            assertThat(data).contains("\"format\":\"jubudu-data\"")
+            assertThat(data).contains("\"accounts\"")
+            assertThat(data).contains("\"reminders\"")
+            assertThat(data).doesNotContain("invented hello")
             val settingsDocument = soleDocument(BackupFileNames.AUTO_SETTINGS_PREFIX)
             assertThat(settingsDocument).contains("\"settings\"")
             // The automatic settings backup carries the user's rules too, so
@@ -196,7 +197,7 @@ class BackupWorkerTest {
                 fakeStore.documents["jubudu-backup-settings-$stamp.json"] = ByteArrayOutputStream()
                 fakeStore.documents["jubudu-sms-${stamp}00.xml"] = ByteArrayOutputStream()
                 fakeStore.documents["jubudu-sms-${stamp}00.jubudu-extras.jsonl"] = ByteArrayOutputStream()
-                fakeStore.documents["jubudu-backup-messages-$stamp.json"] = ByteArrayOutputStream()
+                fakeStore.documents["jubudu-data-$stamp.json"] = ByteArrayOutputStream()
             }
             fakeStore.documents["unrelated.json"] = ByteArrayOutputStream()
 
@@ -211,9 +212,9 @@ class BackupWorkerTest {
             assertThat(fakeStore.documents.keys).doesNotContain("jubudu-sms-20260101010100.jubudu-extras.jsonl")
             assertThat(fakeStore.documents.keys).doesNotContain("jubudu-backup-settings-202601010101.json")
             assertThat(fakeStore.documents.keys).contains("unrelated.json")
-            // The old-format JSON belongs to the set: pruned to the same count (the new one + one older).
-            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }).isEqualTo(2)
-            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-backup-messages-202601010101.json")
+            // The data file belongs to the set: pruned to the same count (the new one + one older).
+            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.DATA_PREFIX, it) }).isEqualTo(2)
+            assertThat(fakeStore.documents.keys).doesNotContain("jubudu-data-202601010101.json")
         }
 
     @Test
@@ -307,9 +308,9 @@ class BackupWorkerTest {
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
             assertThat(xmlBackups()).hasSize(1)
-            // The settings backup is scheduled-only; the old-format JSON is written by every run.
+            // The settings backup is scheduled-only; the data file is written by every run.
             assertThat(fakeStore.documents.keys.none { BackupFileNames.matches(BackupFileNames.AUTO_SETTINGS_PREFIX, it) }).isTrue()
-            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.AUTO_MESSAGES_PREFIX, it) }).isEqualTo(1)
+            assertThat(fakeStore.documents.keys.count { BackupFileNames.matches(BackupFileNames.DATA_PREFIX, it) }).isEqualTo(1)
             val status = uiPrefs.lastBackupStatus.first()!!
             assertThat(status.error).isNull()
             assertThat(status.verified).isTrue()
@@ -435,17 +436,17 @@ class BackupWorkerTest {
         }
 
     @Test
-    fun `a failing old-format file keeps the verified XML and is reported as failed with detail`() =
+    fun `a failing data file keeps the verified XML and is reported as failed with detail`() =
         runBlocking {
             db.messageDao().insertAll(listOf(otpMessage(1, System.currentTimeMillis(), "invented hello")))
             fakeStore.failWriteAfterBytes = 0
-            fakeStore.failWriteOf = { it.startsWith(BackupFileNames.AUTO_MESSAGES_PREFIX) }
+            fakeStore.failWriteOf = { it.startsWith(BackupFileNames.DATA_PREFIX) }
 
             val result = buildWorker(manual = true).doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
             assertThat(xmlBackups()).hasSize(1)
-            assertThat(fakeStore.documents.keys.none { it.startsWith(BackupFileNames.AUTO_MESSAGES_PREFIX) }).isTrue()
+            assertThat(fakeStore.documents.keys.none { it.startsWith(BackupFileNames.DATA_PREFIX) }).isTrue()
             val status = uiPrefs.lastBackupStatus.first()!!
             assertThat(status.error).isEqualTo("LEGACY_JSON_FAILED")
             assertThat(status.verified).isTrue()

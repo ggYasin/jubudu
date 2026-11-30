@@ -115,6 +115,7 @@ class SettingsNavigation(
     val onPrivacyPolicy: () -> Unit,
     val onLicenses: () -> Unit,
     val onShareLogs: () -> Unit,
+    val onRestore: () -> Unit,
 )
 
 /**
@@ -379,7 +380,6 @@ private fun SettingsRowsHost(
     val snackbarHostState = remember { SnackbarHostState() }
     val dialogState = remember { mutableStateOf<SettingsDialog?>(null) }
 
-    val restoreFailed = stringResource(R.string.settings_restore_failed)
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
@@ -405,10 +405,6 @@ private fun SettingsRowsHost(
         }
     }
 
-    val restoreLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.restoreFrom(uri)
-        }
     val settingsBackupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri != null) viewModel.backupSettingsTo(uri)
@@ -472,38 +468,6 @@ private fun SettingsRowsHost(
 
                     SettingsEvent.BackupDirectoryDeclined -> {
                         resources.getString(R.string.settings_backup_dir_declined)
-                    }
-
-                    is SettingsEvent.RestoreDone -> {
-                        val r = event.result
-                        buildString {
-                            append(
-                                resources.getString(
-                                    R.string.settings_restore_done_counts,
-                                    r.messages,
-                                    r.transactions,
-                                    r.accounts,
-                                    r.rules,
-                                    r.reminders,
-                                ),
-                            )
-                            if (r.defaultedValues > 0 || r.skippedRows > 0) {
-                                append(' ')
-                                append(
-                                    resources.getString(
-                                        R.string.settings_restore_done_issues,
-                                        r.defaultedValues,
-                                        r.skippedRows,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    is SettingsEvent.RestoreFailed -> {
-                        event.reason
-                            ?.let { resources.getString(R.string.settings_restore_failed_reason, it) }
-                            ?: restoreFailed
                     }
 
                     SettingsEvent.SettingsBackupDone -> {
@@ -596,7 +560,7 @@ private fun SettingsRowsHost(
             senderSuggestions = senderSuggestions,
             dialogState = dialogState,
             onBackupNow = viewModel::backupNow,
-            onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain")) },
+            onRestore = navigation.onRestore,
             onBackupSettings = { settingsBackupLauncher.launch(BackupFileNames.manualSettings(System.currentTimeMillis())) },
             onRestoreSettings = { settingsRestoreLauncher.launch(arrayOf("application/json", "text/plain")) },
             onPickBackupLocation = { backupDirectoryLauncher.launch(null) },

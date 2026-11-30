@@ -1586,6 +1586,15 @@ class MessageRepositoryImpl(
             }
         }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
+    private val appOnlyLinker by lazy { AppOnlyLinker(database.restoreDao()) }
+
+    /** Restore: a predicate (sender, body) -> blocked by the CURRENT block lists, read once. Reads only. */
+    internal suspend fun blockPredicate(): (String, String) -> Boolean {
+        val keywords = blockedKeywords()
+        val isBlocked = SenderNormalizer.matcher(blockedSenders())
+        return { sender, body -> isBlocked(sender) || BlockedKeywords.matches(body, keywords) }
+    }
+
     /** Drops page rows that are tombstoned (same body hash and timestamp); removes tombstones of reused ids. */
     private suspend fun withoutTombstoned(page: List<ImportedSmsRow>): List<ImportedSmsRow> {
         val stones = tombstoneDao.byIds(page.map { it.systemSmsId }).associateBy { it.systemSmsId }
@@ -1639,7 +1648,7 @@ class MessageRepositoryImpl(
                 // Rows the user deleted here whose provider copy stayed (delete
                 // guard) are skipped; a different message on a reused id wins
                 // and the stale tombstone goes.
-                val page = withoutTombstoned(importedPage)
+                val page = appOnlyLinker.withoutLinked(withoutTombstoned(importedPage))
                 var maxThreadId = messageDao.maxThreadId() ?: 0L
                 // Per-page identity caches: rows of one page are not visible
                 // to each other's lookups until the transaction commits, so a

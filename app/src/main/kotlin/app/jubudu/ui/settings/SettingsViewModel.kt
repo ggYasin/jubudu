@@ -6,8 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import app.jubudu.data.backup.BackupManager
-import app.jubudu.data.backup.RestoreResult
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.backup.SettingsRestoreResult
 import app.jubudu.data.prefs.SettingsRepository
@@ -184,16 +182,6 @@ sealed interface SettingsEvent {
     /** Directory picker cancelled while enabling a frequency: automatic backups stay off. */
     data object BackupDirectoryDeclined : SettingsEvent
 
-    /** Restore succeeded; carries per-table counts and any defaulted/skipped tallies. */
-    data class RestoreDone(
-        val result: RestoreResult,
-    ) : SettingsEvent
-
-    /** Restore failed; [reason] is a human-readable cause when known. */
-    data class RestoreFailed(
-        val reason: String? = null,
-    ) : SettingsEvent
-
     data object SettingsBackupDone : SettingsEvent
 
     data object SettingsBackupFailed : SettingsEvent
@@ -274,7 +262,6 @@ class SettingsViewModel
         private val senderBlocker: SenderBlocker,
         private val senderMuter: SenderMuter,
         private val contactSuggestions: ContactSuggestions,
-        private val backupManager: BackupManager,
         private val settingsBackupManager: SettingsBackupManager,
         private val workManager: WorkManager,
         private val balanceVisibility: BalanceVisibility,
@@ -1105,29 +1092,6 @@ class SettingsViewModel
         fun setBackupIncludeAttachments(value: Boolean) = launchIo { settings.setBackupIncludeAttachments(value) }
 
         fun setBackupIncludeBin(value: Boolean) = launchIo { settings.setBackupIncludeBin(value) }
-
-        fun restoreFrom(uri: Uri) {
-            launchIo {
-                busy.value = true
-                try {
-                    val result =
-                        context.contentResolver.openInputStream(uri)?.use { backupManager.importFrom(it) }
-                    if (result != null) {
-                        events.emit(SettingsEvent.RestoreDone(result))
-                    } else {
-                        events.emit(SettingsEvent.RestoreFailed())
-                    }
-                } catch (e: IllegalArgumentException) {
-                    // Validation failures (bad file, newer format) carry a reason.
-                    events.emit(SettingsEvent.RestoreFailed(e.message))
-                } catch (e: Exception) {
-                    Diag.e(TAG, "restore failed", e, flag("settings", false))
-                    events.emit(SettingsEvent.RestoreFailed())
-                } finally {
-                    busy.value = false
-                }
-            }
-        }
 
         /** Settings → Backup & restore → Back up settings. */
         fun backupSettingsTo(uri: Uri) {

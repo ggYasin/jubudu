@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.cash.turbine.test
-import app.jubudu.data.backup.BackupManager
 import app.jubudu.data.backup.RoomUserRuleStore
 import app.jubudu.data.backup.SettingsBackupManager
 import app.jubudu.data.db.JubuduDatabase
@@ -104,7 +103,6 @@ class SettingsViewModelDirectCallTest {
                 senderBlocker = SenderBlocker(settings, messages, senderMuter, InMemoryPreferencesDataStore(), scope),
                 senderMuter = senderMuter,
                 contactSuggestions = ContactSuggestions(context),
-                backupManager = BackupManager(db, json),
                 settingsBackupManager =
                     SettingsBackupManager(
                         InMemoryPreferencesDataStore(),
