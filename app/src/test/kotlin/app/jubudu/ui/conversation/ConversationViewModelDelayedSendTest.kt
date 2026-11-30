@@ -511,6 +511,74 @@ class ConversationViewModelDelayedSendTest {
             awaitUntil { repository.drafts[THREAD_ID] == "typed in the composer, and more" }
         }
 
+    // --- Textra-style composer Undo / Send now over the waiting batch -------
+
+    private suspend fun twoPending(vm: ConversationViewModel) {
+        settings.delayedSendEnabled.value = true
+        settings.delayedSendDelay.value = DelayedSendDelay.SECONDS_30
+        awaitLoaded(vm)
+        vm.send("first")
+        awaitUntil { dao.scheduledMessages().size == 1 }
+        vm.send("second")
+        awaitUntil { vm.pendingBatch.value?.ids?.size == 2 }
+    }
+
+    @Test
+    fun `the conversation's waiting delayed sends are one batch in fire order, ending at the last fire time`() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            twoPending(vm)
+            val rows = dao.scheduledMessages().sortedBy { it.scheduledAt }
+            val batch = vm.pendingBatch.value!!
+            assertThat(batch.ids).containsExactlyElementsIn(rows.map { it.id }).inOrder()
+            assertThat(batch.fireAtMs).isEqualTo(rows.last().scheduledAt)
+        }
+
+    @Test
+    fun `Undo removes the whole queued batch, nothing is sent, and both texts come back oldest first`() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            twoPending(vm)
+
+            vm.undoPendingBatch()
+
+            awaitUntil { vm.draft.value == "first\nsecond" }
+            awaitUntil { vm.pendingBatch.value == null }
+            assertThat(dao.scheduledMessages()).isEmpty()
+            assertThat(gateway.sends).isEmpty()
+        }
+
+    @Test
+    fun `Undo after the oldest already fired restores only the rest - never a duplicate`() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            twoPending(vm)
+            val oldest = vm.pendingBatch.value!!.ids.first()
+            assertThat(smsSender.sendScheduled(oldest)).isTrue()
+
+            vm.undoPendingBatch()
+
+            awaitUntil { vm.draft.value == "second" }
+            assertThat(gateway.sends).hasSize(1)
+            assertThat(gateway.lastSend?.parts).containsExactly("first")
+        }
+
+    @Test
+    fun `Send on the composer while a batch waits sends the whole batch now, in order, exactly once`() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            twoPending(vm)
+            val ids = vm.pendingBatch.value!!.ids
+
+            vm.sendPendingBatchNow()
+
+            awaitUntil { gateway.sends.size == 2 }
+            assertThat(gateway.sends.map { it.parts }).containsExactly(listOf("first"), listOf("second")).inOrder()
+            ids.forEach { scheduler.fire(it) }
+            assertThat(gateway.sends).hasSize(2)
+            awaitUntil { vm.pendingBatch.value == null }
+        }
+
     private companion object {
         const val THREAD_ID = 7L
     }

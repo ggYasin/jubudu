@@ -137,6 +137,7 @@ import app.jubudu.ui.components.AmountKind
 import app.jubudu.ui.components.AmountText
 import app.jubudu.ui.components.AttachmentPickerSheet
 import app.jubudu.ui.components.BodyLink
+import app.jubudu.ui.components.ComposerPendingSend
 import app.jubudu.ui.components.DialableNumber
 import app.jubudu.ui.components.LinkifiedBodyText
 import app.jubudu.ui.components.LocalMessageTextScale
@@ -190,6 +191,7 @@ fun ConversationScreen(
     val items = viewModel.pagedItems.collectAsLazyPagingItems()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val sendDelayMs by viewModel.sendDelayMs.collectAsStateWithLifecycle()
+    val pendingBatch by viewModel.pendingBatch.collectAsStateWithLifecycle()
     val dateTapEnabled by viewModel.dateTapEnabled.collectAsStateWithLifecycle()
     val selectionMode by viewModel.selectionMode.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -349,7 +351,7 @@ fun ConversationScreen(
                 is SendEvent.Delayed -> {
                     // F20: no snackbar any more - the pending message sits in
                     // the conversation as a bubble with its own filling bar,
-                    // "Send now" and "Cancel" (PendingSendBubbleBar).
+                    // Undo and Send now in the composer (ComposerPendingSend).
                     Unit
                 }
             }
@@ -791,6 +793,17 @@ fun ConversationScreen(
                         attachmentError = attachmentError,
                         attachmentBudgetBytes = attachmentBudgetBytes,
                         insertions = composerInsertions,
+                        // F20, Textra-style: the waiting batch's fill, Undo and
+                        // Send-now live in the composer, not on the bubble.
+                        pendingSend =
+                            pendingBatch?.let { batch ->
+                                ComposerPendingSend(
+                                    fireAtMs = batch.fireAtMs,
+                                    totalMs = sendDelayMs,
+                                    onUndo = viewModel::undoPendingBatch,
+                                    onSendNow = viewModel::sendPendingBatchNow,
+                                )
+                            },
                     )
                 }
 
@@ -929,9 +942,6 @@ fun ConversationScreen(
                         selectionActive = selection.active,
                         dateTapEnabled = dateTapEnabled,
                         onDateTap = viewModel::onDateTapped,
-                        pendingTotalMs = sendDelayMs,
-                        onPendingSendNow = { viewModel.sendDelayedNow(item.id) },
-                        onPendingCancel = { viewModel.cancelDelayedSend(item.id) },
                     )
                 }
             }
@@ -1451,10 +1461,6 @@ private fun MessageBubble(
     onLinkClick: (BodyLink) -> Unit = {},
     dateTapEnabled: Boolean = false,
     onDateTap: () -> Unit = {},
-    /** F20: total length of the sending delay (the bar's span) and its two actions. */
-    pendingTotalMs: Long = 0L,
-    onPendingSendNow: () -> Unit = {},
-    onPendingCancel: () -> Unit = {},
     operatorCalls: List<OperatorCall> = emptyList(),
     onCallCaller: (String) -> Unit = {},
     onMessageCaller: (OperatorCall) -> Unit = {},
@@ -1717,12 +1723,12 @@ private fun MessageBubble(
                                 val calendar = LocalCalendarStyle.current
                                 val at = item.message?.scheduledAt ?: item.timestamp
                                 if (PendingSend.isPending(item.message)) {
-                                    // F20: a delayed send still waiting - the bar and its two actions.
-                                    PendingSendBubbleBar(
-                                        scheduledAtMs = at,
-                                        totalMs = pendingTotalMs,
-                                        onSendNow = onPendingSendNow,
-                                        onCancel = onPendingCancel,
+                                    // F20, Textra-style: a plain pending bubble; the
+                                    // countdown, Undo and Send now are in the composer.
+                                    Text(
+                                        text = stringResource(R.string.delayed_send_bar_sending),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                 } else {
                                     Text(

@@ -443,7 +443,6 @@
     <string name="settings_delayed_send_summary">Hold each text message for a few seconds after you press Send in the conversation, so you can cancel and fix a typo. Messages with attachments, and replies from a notification, are sent at once.</string>
     <string name="settings_delayed_send_delay">Sending delay</string>
     <string name="settings_delayed_send_seconds">%1$d seconds</string>
-    <string name="delayed_send_cancel">Cancel</string>
 
     <!-- Privacy: Show balance gate -->
     <string name="settings_show_balance">Show balance</string>
