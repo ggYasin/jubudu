@@ -693,8 +693,8 @@ class ConversationViewModel
                             messageRepository.pagedThread(threadId, sortOrder).also { activePagingSource = it }
                         },
                     ).flow
-                        .map { data ->
-                            val mapped = data.map { it.toConversationItem(json, timeStrings(), ::simTagFor, sortOrder, ::dataSimHintFor) }
+                        .map { data -> data.map { it.toConversationItem(json, timeStrings(), ::simTagFor, sortOrder, ::dataSimHintFor) } }
+                        .map { mapped ->
                             val calls = callRows()
                             if (calls.isEmpty()) {
                                 mapped
