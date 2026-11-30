@@ -14,6 +14,7 @@ import app.jubudu.di.IoDispatcher
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
+import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.model.Category
 import app.jubudu.mms.SendFailureReason
 import app.jubudu.receiver.SmsSentReceiver
@@ -235,6 +236,8 @@ class SmsSender
         ): Long {
             val normalized = SenderNormalizer.normalize(destination)
             val threadId = ThreadIdentity.resolve(messageDao, destination, normalized, providerThreadId)
+            // A reply to a sender is relationship evidence for that sender (spec 2.4); a bare opt-out reply is not.
+            IranRelationshipIndex.shared.recordSent(normalized, body, timestampMs)
             // A stale claim on a reused provider id is released, never replaced away.
             systemSmsId?.let { messageDao.releaseSystemSmsIdClaim(it, 0L) }
             val entity =

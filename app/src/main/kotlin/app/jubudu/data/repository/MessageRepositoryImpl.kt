@@ -21,6 +21,7 @@ import app.jubudu.data.db.ThreadPinEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
 import app.jubudu.data.db.searchBodyFor
+import app.jubudu.data.iranrules.IranPackProvider
 import app.jubudu.data.prefs.BlockedKeywords
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleDefinition
@@ -29,6 +30,13 @@ import app.jubudu.data.rules.toDefinition
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField
 import app.jubudu.domain.categorizer.MessageCategorizer
+import app.jubudu.domain.iranrules.CodeKind
+import app.jubudu.domain.iranrules.CodeResult
+import app.jubudu.domain.iranrules.IranCodeSignal
+import app.jubudu.domain.iranrules.IranInput
+import app.jubudu.domain.iranrules.IranRegion
+import app.jubudu.domain.iranrules.IranRelationshipIndex
+import app.jubudu.domain.iranrules.IranRuntime
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CategorizationResult
 import app.jubudu.domain.model.Category
@@ -72,6 +80,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -100,6 +109,10 @@ class MessageRepositoryImpl(
     private val readNotificationCanceler: ReadNotificationCanceler? = null,
     /** Page size for [recategorizeAll]; overridable so tests can hit batch boundaries. */
     private val recategorizePageSize: Int = RECATEGORIZE_PAGE_SIZE,
+    /** The Iranian rule pack (null in tests that do not use it); unavailable or not applicable means today's behaviour. */
+    private val iranPack: IranPackProvider? = null,
+    /** Relationship evidence derived from the stored messages (spec 2.4); one instance per process, shared with the send path. */
+    private val iranRelationship: IranRelationshipIndex = IranRelationshipIndex.shared,
     /**
      * The user's blocked keywords (see
      * [app.jubudu.data.prefs.BlockedKeywords]); a matching incoming body
@@ -772,7 +785,9 @@ class MessageRepositoryImpl(
         }
         // Classification is pure CPU plus rule reads; only the writes below
         // need atomicity.
-        val enriched = classify(rulesSnapshot(), sender, body, timestampMs)
+        val snapshot = rulesSnapshot()
+        awaitRelationship(snapshot)
+        val enriched = classify(snapshot, sender, body, timestampMs, arrival = true)
         // The decision a rule-misclassification report needs: which rule
         // fired and what it produced. Sender only (phone-shaped ones are
         // dropped by the logger); never the body or the extracted values.
@@ -1177,6 +1192,9 @@ class MessageRepositoryImpl(
         // The rules snapshot is decoded ONCE (same optimization as the bulk
         // import) - re-decoding per message made a full re-sort O(N×R).
         val snapshot = rulesSnapshot()
+        // Two passes (spec section 9, point 4): evidence from the whole history first, then every row is decided.
+        snapshot.iran?.let { it.relationship.replaceWith(buildRelationship(it, onlyProtectedCandidates = false)) }
+        relationshipWarm = snapshot.iran != null || relationshipWarm
         val total = messageDao.count()
         // Resume where a stopped run left off (see RecategorizeCheckpoint):
         // the pages before the checkpoint are committed and consistent, so
@@ -1415,6 +1433,7 @@ class MessageRepositoryImpl(
                 RulesSnapshot(
                     userRules = definitions(RuleSources.USER),
                     builtinRules = definitions(RuleSources.BUILTIN) + definitions(RuleSources.COMMUNITY),
+                    iran = iranPack?.getOrNull()?.let { IranRuntime(it, iranRelationship) },
                 )
             cachedRules = CachedRules(seen, snapshot)
             snapshot
@@ -1464,7 +1483,93 @@ class MessageRepositoryImpl(
          */
         timestampMs: Long,
         ignoreSpam: Boolean = false,
-    ): Enriched = enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam)
+        /** True for a live arrival: relationship evidence only counts when earlier (spec 2.4); import and re-sort see all history. */
+        arrival: Boolean = false,
+    ): Enriched {
+        val iran = iranInput(snapshot, sender, body, timestampMs, arrival)
+        return enrich(sender, body, snapshot.userRules, snapshot.builtinRules, timestampMs, ignoreSpam, iran)
+    }
+
+    /** The Iranian stage input, or null when the pack is unavailable or the region and the text say it does not apply. */
+    private fun iranInput(
+        snapshot: RulesSnapshot,
+        sender: String,
+        body: String,
+        timestampMs: Long,
+        arrival: Boolean,
+    ): IranInput? {
+        val runtime = snapshot.iran ?: return null
+        if (!IranRegion.applies(SenderNormalizer.defaultRegion, body)) return null
+        return IranInput(
+            runtime = runtime,
+            senderKey = SenderNormalizer.normalize(sender),
+            timestampMs = timestampMs,
+            arrival = arrival,
+            onAnalysis = { analysis -> runtime.relationship.recordReceived(analysis, runtime.pack, timestampMs) },
+        )
+    }
+
+    private val relationshipMutex = Mutex()
+
+    @Volatile
+    private var relationshipWarm = false
+
+    /** Warms the relationship index once per process (background, chunked); a no-op without the pack. */
+    suspend fun warmRelationship() {
+        val runtime = rulesSnapshot().iran ?: return
+        if (relationshipWarm) return
+        relationshipMutex.withLock {
+            if (relationshipWarm) return
+            runtime.relationship.replaceWith(buildRelationship(runtime, onlyProtectedCandidates = true))
+            relationshipWarm = true
+        }
+    }
+
+    /** A live arrival waits briefly for the warm-up (it only matters for Promotions versus Spam); never blocks the receive path. */
+    private suspend fun awaitRelationship(snapshot: RulesSnapshot) {
+        if (snapshot.iran == null || relationshipWarm) return
+        withTimeoutOrNull(RELATIONSHIP_WAIT_MS) { warmRelationship() }
+    }
+
+    /**
+     * Rebuilds the in-memory relationship evidence from the stored rows (spec 3.4 without a table): the received rows' analysis
+     * gives evidence for protected messages, the sent rows give replies. Pages of [RECATEGORIZE_PAGE_SIZE], one pack snapshot.
+     * [onlyProtectedCandidates] skips rows already sorted as Spam or Promotions (they are never protected); a re-sort passes false.
+     */
+    private suspend fun buildRelationship(
+        runtime: IranRuntime,
+        onlyProtectedCandidates: Boolean,
+    ): IranRelationshipIndex {
+        val fresh = IranRelationshipIndex()
+        var afterId = 0L
+        while (true) {
+            val page = messageDao.pageAfter(afterId, RELATIONSHIP_PAGE_SIZE)
+            if (page.isEmpty()) break
+            for (m in page) {
+                if (m.isOutgoing) {
+                    fresh.recordSent(m.normalizedSender, m.body, m.timestamp)
+                    continue
+                }
+                if (onlyProtectedCandidates && (m.category == Category.SPAM || m.category == Category.PROMOTIONAL)) continue
+                if (!IranRegion.applies(SenderNormalizer.defaultRegion, m.body)) continue
+                evidenceOf(runtime, fresh, m)
+            }
+            afterId = page.last().id
+            yield()
+        }
+        return fresh
+    }
+
+    private fun evidenceOf(
+        runtime: IranRuntime,
+        into: IranRelationshipIndex,
+        m: MessageEntity,
+    ) {
+        val found = runtime.extractor?.extract(m.body, m.sender) as? CodeResult.Code
+        val signal = if (found?.kind == CodeKind.CODE) IranCodeSignal.CODE else IranCodeSignal.NONE
+        val analysis = runtime.analyser.analyse(m.body, m.sender, m.normalizedSender, isContact = false, code = signal)
+        into.recordReceived(analysis, runtime.pack, m.timestamp)
+    }
 
     /**
      * [classify] for a stored row: a "Not spam" choice over a spam result also needs the
@@ -1606,7 +1711,7 @@ class MessageRepositoryImpl(
                 var rows = messages
                 if (revision != refreshedFor) {
                     refreshedFor = revision
-                    val snapshot = RulesSnapshot(userRules = user, builtinRules = builtin)
+                    val snapshot = RulesSnapshot(userRules = user, builtinRules = builtin, iran = rulesSnapshot().iran)
                     rows =
                         messages.map { m ->
                             val now = classify(snapshot, m.sender, m.body, m.timestamp).result.matchedRuleId
@@ -1825,6 +1930,7 @@ class MessageRepositoryImpl(
         builtinRules: List<RuleDefinition>,
         timestampMs: Long,
         ignoreSpam: Boolean = false,
+        iran: IranInput? = null,
     ): Enriched {
         // All yearless-date inference below anchors on the MESSAGE date -
         // the same rule DeliveryParser's "today"/"tomorrow" resolution
@@ -1844,7 +1950,7 @@ class MessageRepositoryImpl(
         // categorizer gets the ORIGINAL (it normalises again, idempotently, and its
         // rule engine cuts shown text extracts from the original via the offset map).
         val evalBody = PersianText.normalizeText(body.take(MessageCategorizer.MAX_EVAL_BODY_LENGTH))
-        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam)
+        val result = categorizer.categorize(sender, body, userRules, builtinRules, messageDate, ignoreSpam, iran)
         val extracts = result.extracted
 
         // The code that is stored (and later copied / shown in the notification) is
@@ -1852,7 +1958,7 @@ class MessageRepositoryImpl(
         val otpCode =
             (
                 extracts["otp_code"]
-                    ?: if (result.category == Category.OTP) otpParser.parse(evalBody)?.code else null
+                    ?: if (result.category == Category.OTP && iran == null) otpParser.parse(evalBody)?.code else null
             )?.let(PersianText::normalizeText)
 
         val parsedTx = transactionParser.parse(sender, evalBody)
@@ -2819,6 +2925,12 @@ class MessageRepositoryImpl(
          */
         const val RECATEGORIZE_PAGE_SIZE = 50
 
+        /** Rows per page when the relationship evidence is rebuilt (read-only, no write lock held). */
+        const val RELATIONSHIP_PAGE_SIZE = 500
+
+        /** How long a live arrival waits for the relationship warm-up before it classifies with what is there. */
+        const val RELATIONSHIP_WAIT_MS = 1500L
+
         /** Ids per write transaction of a manual choice (a few hundred, see [applyVerdicts]). */
         const val VERDICT_PAGE_SIZE = 300
 
@@ -2858,6 +2970,8 @@ class MessageRepositoryImpl(
 internal data class RulesSnapshot(
     val userRules: List<RuleDefinition>,
     val builtinRules: List<RuleDefinition>,
+    /** The Iranian pack with its relationship index, or null when unavailable. */
+    val iran: IranRuntime? = null,
 )
 
 /**
