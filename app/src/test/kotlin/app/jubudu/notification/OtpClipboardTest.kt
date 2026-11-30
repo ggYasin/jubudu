@@ -138,7 +138,12 @@ class OtpClipboardTest {
         testScope.testScheduler.advanceTimeBy(120_000)
         testScope.testScheduler.runCurrent()
         // Nothing was scheduled, so the clip is still ours after the delay.
-        assertThat(clipboard.primaryClip!!.getItemAt(0).text.toString()).isEqualTo("222222")
+        assertThat(
+            clipboard.primaryClip!!
+                .getItemAt(0)
+                .text
+                .toString(),
+        ).isEqualTo("222222")
     }
 
     @Test

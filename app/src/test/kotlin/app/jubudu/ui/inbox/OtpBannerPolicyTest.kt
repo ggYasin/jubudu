@@ -125,9 +125,14 @@ class OtpBannerPolicyTest {
 
     @Test
     fun `the banner rule is the delivery rule - a contact with the switch on or a never-retrieve conversation is refused`() {
-        assertThat(CodeDelivery.codeAllowed(ContactStatus.YES, neverFromContacts = true, neverRetrieveFromConversation = false)).isFalse()
-        assertThat(CodeDelivery.codeAllowed(ContactStatus.YES, neverFromContacts = false, neverRetrieveFromConversation = false)).isTrue()
-        assertThat(CodeDelivery.codeAllowed(ContactStatus.UNKNOWN, neverFromContacts = true, neverRetrieveFromConversation = false)).isTrue()
-        assertThat(CodeDelivery.codeAllowed(ContactStatus.NO, neverFromContacts = true, neverRetrieveFromConversation = true)).isFalse()
+        fun allowed(
+            contact: ContactStatus,
+            never: Boolean,
+            retrieve: Boolean,
+        ) = CodeDelivery.codeAllowed(contact, never, retrieve)
+        assertThat(allowed(ContactStatus.YES, true, false)).isFalse()
+        assertThat(allowed(ContactStatus.YES, false, false)).isTrue()
+        assertThat(allowed(ContactStatus.UNKNOWN, true, false)).isTrue()
+        assertThat(allowed(ContactStatus.NO, true, true)).isFalse()
     }
 }

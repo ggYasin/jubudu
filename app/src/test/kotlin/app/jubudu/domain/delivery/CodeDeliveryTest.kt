@@ -166,7 +166,10 @@ class CodeDeliveryTest {
                         val stale = bits and 64 != 0
                         val canPost = bits and 128 != 0
                         val age = if (stale) CodeDelivery.FRESH_CODE_MS + 1 else CodeDelivery.FRESH_CODE_MS
-                        val a = CodeDelivery.decide(CodeDeliveryInput(kind, contact, mode, never, mark, muted, nr, show, lock, age, canPost))
+                        val a =
+                            CodeDelivery.decide(
+                                CodeDeliveryInput(kind, contact, mode, never, mark, muted, nr, show, lock, age, canPost),
+                            )
                         count++
                         // Order lists exactly the effects that apply, in the fixed relative order.
                         assertThat(a.order).containsNoDuplicates()
