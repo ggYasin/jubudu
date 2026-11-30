@@ -198,12 +198,6 @@ class IranFinanceIngestionTest {
             assertThat(db.accountDao().findById(account.id)!!.nickname).isEqualTo("Salary")
         }
 
-    private object NoopDataStore : DataStore<Preferences> {
-        override val data: Flow<Preferences> = flowOf(emptyPreferences())
-
-        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = emptyPreferences()
-    }
-
     @Test
     fun `a split message is recovered from the second row and a missing direction from the last balance`() =
         runBlocking {
@@ -218,4 +212,10 @@ class IranFinanceIngestionTest {
             val tejarat = txs().filter { it.ruleId == "fin:generic" }
             assertThat(tejarat.map { it.type }).containsExactly(TransactionType.CREDIT, TransactionType.DEBIT)
         }
+
+    private object NoopDataStore : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flowOf(emptyPreferences())
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = emptyPreferences()
+    }
 }

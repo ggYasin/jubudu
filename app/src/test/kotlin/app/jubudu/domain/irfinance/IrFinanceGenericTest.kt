@@ -75,8 +75,8 @@ class IrFinanceGenericTest {
         assertThat(r.unverifiedSender).isTrue()
         assertThat(r.confidence).isEqualTo(IrConfidence.GENERIC)
         assertThat(r.account.key).isEqualTo("tejarat:1000000000000")
-        val shortCode = extractor.extract("100020", "پیام\n$body", received) as IrFinanceResult.Ledger
-        assertThat(shortCode.unverifiedSender).isTrue()
+        val headerLater = extractor.extract("OtherId", "پیام\n$body", received) as IrFinanceResult.Ledger
+        assertThat(headerLater.unverifiedSender).isTrue()
         assertThat(extractor.extract("+989000000001", body, received))
             .isEqualTo(IrFinanceResult.NotFinance(null, null, "sender"))
     }

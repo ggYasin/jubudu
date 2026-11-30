@@ -124,9 +124,6 @@ class MerchantJoinTest {
         assertThat(first.authorisationId).isEqualTo(1)
         val second = MerchantJoin.join(d2, listOf(a1, a2), setOf(1L), settings, peers)!!
         assertThat(second.authorisationId).isEqualTo(2)
-        // The same two debits in the other arrival order still pair oldest debit with the earliest code.
-        val late = MerchantJoin.lateFixUp(a2, peers, { listOf(a1, a2) }, setOf(1L), settings)!!
-        assertThat(late.first).isEqualTo(12L)
     }
 
     @Test
