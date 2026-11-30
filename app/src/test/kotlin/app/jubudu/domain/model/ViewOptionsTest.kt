@@ -28,7 +28,7 @@ class ViewOptionsTest {
 
     @Test
     fun `phone numbers dates and card fragments are not bold`() {
-        assertThat(spans("Call 09121234567 on 1403/05/12 about card 6037-1234-5678-9012")).isEmpty()
+        assertThat(spans("Call 09000000001 on 1403/05/12 about card 6037-1234-5678-9012")).isEmpty()
         assertThat(spans("card ****1234 balance ok")).isEmpty()
     }
 
