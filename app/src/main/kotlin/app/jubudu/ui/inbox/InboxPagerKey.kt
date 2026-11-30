@@ -28,6 +28,9 @@ data class InboxPagerKey(
     val unreadOnly: Boolean,
     val sortOrder: MessageSortOrder,
 ) {
+    /** Rows loaded under this key carry their category tag - the same rule as [InboxFilterState.showsCategoryTags]. */
+    val showsCategoryTags: Boolean get() = category == null
+
     companion object {
         fun of(
             filter: InboxFilterState,

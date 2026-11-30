@@ -40,8 +40,13 @@ class CategoryTagSurfacesTest {
     }
 
     @Test
-    fun `inbox rows gate the tag on the filter's mixed-category flag`() {
+    fun `inbox rows gate the tag on the mixed-category flag of the pager emission that loaded them`() {
         val inbox = source("ui/inbox/InboxScreen.kt")
-        assertThat(inbox).contains("showCategoryTag = state.filter.showsCategoryTags")
+        // The row's own flag, never the live filter: switching pills must not flip the tags of the old rows while
+        // the new rows are still loading.
+        assertThat(inbox).contains("showCategoryTag = item.showCategoryTag")
+        assertThat(inbox).doesNotContain("showCategoryTag = state.filter.showsCategoryTags")
+        val viewModel = source("ui/inbox/InboxViewModel.kt")
+        assertThat(viewModel).contains("showCategoryTag = key.showsCategoryTags")
     }
 }

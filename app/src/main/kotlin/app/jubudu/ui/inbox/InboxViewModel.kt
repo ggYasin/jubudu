@@ -142,6 +142,11 @@ data class InboxItem(
     val draftText: String? = null,
     /** Whether the thread is pinned (sorted above everything, pin glyph). */
     val pinned: Boolean = false,
+    /**
+     * Whether the row carries its category tag, decided by the SAME pager key that loaded the row: switching pills
+     * keeps the old rows' tags until the new rows arrive, so the tags never flip on rows of the previous filter.
+     */
+    val showCategoryTag: Boolean = false,
 )
 
 /** Most recent OTP eligible for the top banner. */
@@ -421,7 +426,7 @@ class InboxViewModel
                                 .also { activePagingSource = it }
                         },
                     ).flow
-                        .map { data -> data.map { it.toInboxItem(key.sortOrder) } }
+                        .map { data -> data.map { it.toInboxItem(key.sortOrder, showCategoryTag = key.showsCategoryTags) } }
                 }.flowOn(ioDispatcher)
                 .cachedIn(viewModelScope)
 
@@ -810,7 +815,10 @@ class InboxViewModel
         // endregion
 
         /** The row's time label shows the instant the list is sorted by. */
-        private fun InboxThreadRow.toInboxItem(sortOrder: MessageSortOrder): InboxItem {
+        private fun InboxThreadRow.toInboxItem(
+            sortOrder: MessageSortOrder,
+            showCategoryTag: Boolean,
+        ): InboxItem {
             val display = resolveDisplay(message.sender)
             return InboxItem(
                 message = message,
@@ -819,6 +827,7 @@ class InboxViewModel
                 timeLabel = RelativeTime.format(sortOrder.sortTimestamp(message.timestamp, message.dateSent), timeStrings()),
                 draftText = draftText?.takeIf { it.isNotBlank() },
                 pinned = pinned,
+                showCategoryTag = showCategoryTag,
             )
         }
 

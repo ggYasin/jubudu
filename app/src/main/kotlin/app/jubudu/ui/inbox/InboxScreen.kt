@@ -653,7 +653,8 @@ fun InboxScreen(
                             InboxRow(
                                 item = item,
                                 richAvatars = state.richAvatars,
-                                showCategoryTag = state.filter.showsCategoryTags,
+                                // From the row's own pager emission, never the live filter (atomic pill switch).
+                                showCategoryTag = item.showCategoryTag,
                                 selected = selected,
                                 // Read only for a LOADED row: the null
                                 // placeholder above returned before this, so
