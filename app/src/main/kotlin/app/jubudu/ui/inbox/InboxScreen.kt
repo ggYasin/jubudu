@@ -105,6 +105,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import app.jubudu.R
+import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.PillIcon
@@ -1300,7 +1301,7 @@ private fun InboxRow(
                         // MMS rows may have no body text: the shared snippet
                         // helper labels image-only messages ("📷 Photo") and
                         // pending/failed downloads.
-                        text = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: message.body,
+                        text = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: MissedCallDisplay.previewText(message.body),
                         // The snippet reads in its own direction (GitHub #139).
                         style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                         fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,

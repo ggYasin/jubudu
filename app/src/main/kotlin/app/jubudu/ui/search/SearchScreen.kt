@@ -47,6 +47,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import app.jubudu.R
 import app.jubudu.data.repository.SearchQueryFormat
+import app.jubudu.domain.missedcall.MissedCallDisplay
 import app.jubudu.domain.model.Category
 import app.jubudu.ui.common.RelativeTime
 import app.jubudu.ui.common.rememberRelativeTimeStrings
@@ -211,7 +212,7 @@ fun SearchScreen(
                     },
                     supportingContent = {
                         Text(
-                            text = highlight(message.body, query),
+                            text = highlight(MissedCallDisplay.previewText(message.body), query),
                             // The snippet reads in its own direction (GitHub #139).
                             style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                             maxLines = 2,

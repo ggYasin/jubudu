@@ -133,7 +133,6 @@ import app.jubudu.ui.components.AmountText
 import app.jubudu.ui.components.AttachmentPickerSheet
 import app.jubudu.ui.components.BodyLink
 import app.jubudu.ui.components.DialableNumber
-import app.jubudu.ui.components.LinkifiedBodyText
 import app.jubudu.ui.components.LocalMessageTextScale
 import app.jubudu.ui.components.MessageComposerBar
 import app.jubudu.ui.components.MessageTextDirection
@@ -1555,7 +1554,7 @@ private fun MessageBubble(
                                         color = textColor,
                                     )
                                 } else {
-                                    LinkifiedBodyText(
+                                    app.jubudu.ui.components.MissedCallAwareBodyText(
                                         body = item.body,
                                         onLinkClick = onLinkClick,
                                         style = bodyStyle,
