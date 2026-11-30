@@ -43,6 +43,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Test-build-only: bulk-seeds invented messages for the speed measurement (scripts/ci/emulator_perf.sh). Same guard. -->
+        <receiver
+            android:name="app.jubudu.debug.PerfSeedReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="app.jubudu.debug.PERF_SEED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Test-build-only: hash, wipe (APP database only) and restore for the emulator test of restore. Same guard. -->
         <receiver
             android:name="app.jubudu.debug.RestoreNowReceiver"

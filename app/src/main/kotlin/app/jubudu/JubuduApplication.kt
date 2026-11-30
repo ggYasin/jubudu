@@ -100,8 +100,11 @@ class JubuduApplication :
         scheduledSendRecovery.onAppStart()
         // One-time provider backfills (SIM, then sent time): fill columns on
         // rows imported before the importer read them. Instant no-op once
-        // the versioned passes have completed.
-        SimBackfillWorker.enqueue(this)
+        // the versioned passes have completed. Off the main thread: the first WorkManager access opens its
+        // own database, which would otherwise sit in the start-up path.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { SimBackfillWorker.enqueue(this@JubuduApplication) }
+        }
     }
 
     /**

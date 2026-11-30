@@ -774,6 +774,7 @@ fun ConversationScreen(
             items(
                 count = items.itemCount,
                 key = items.itemKey { it.id },
+                contentType = { "message" },
             ) { index ->
                 val item = items[index] ?: return@items
                 // The next index holds the chronologically OLDER message; a
