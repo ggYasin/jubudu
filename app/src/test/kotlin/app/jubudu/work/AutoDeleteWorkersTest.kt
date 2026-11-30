@@ -12,6 +12,8 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageEntity
+import app.jubudu.data.db.ProviderMmsTombstoneEntity
+import app.jubudu.data.db.ProviderTombstoneEntity
 import app.jubudu.data.repository.MessageRepositoryImpl
 import app.jubudu.data.repository.TombstonePruner
 import app.jubudu.data.rules.BundledRuleLoader
@@ -194,5 +196,32 @@ class AutoDeleteWorkersTest {
             assertThat(db.messageDao().getById(1L)).isNull()
             assertThat(db.messageDao().getById(2L)).isNotNull()
             assertThat(RecordingSmsProvider.deleted).isEmpty()
+        }
+
+    @Test
+    fun `old-code clean-up run as a worker leaves a tombstone for the kept provider row`() =
+        runBlocking<Unit> {
+            settings.otpAutoDeletePolicy.value = OtpAutoDeletePolicy.HOURS_24
+            settings.recycleBinEnabled.value = false
+            db.messageDao().insertAll(listOf(otp(1L, timestamp = 1_000L)))
+
+            runOtp()
+
+            assertThat(db.providerTombstoneDao().existingIds(listOf(101L))).containsExactly(101L)
+            assertThat(RecordingSmsProvider.deleted).isEmpty()
+        }
+
+    @Test
+    fun `bin purge run as a worker prunes tombstones whose provider row is gone`() =
+        runBlocking<Unit> {
+            settings.binRetention.value = BinRetention.FOREVER
+            // The recording provider holds no rows, so every tombstone is stale.
+            db.providerTombstoneDao().insertAll(listOf(ProviderTombstoneEntity(300L, 1L, 1L, 1L)))
+            db.providerMmsTombstoneDao().insertAll(listOf(ProviderMmsTombstoneEntity(400L, 1L, 1L, 1L)))
+
+            runPurge()
+
+            assertThat(db.providerTombstoneDao().count()).isEqualTo(0)
+            assertThat(db.providerMmsTombstoneDao().count()).isEqualTo(0)
         }
 }
