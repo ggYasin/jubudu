@@ -1,6 +1,7 @@
 package app.jubudu.ui.inbox
 
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.ui.navigation.PillConfig
 
 /**
@@ -26,6 +27,10 @@ import app.jubudu.ui.navigation.PillConfig
 data class InboxPillConfig(
     val order: List<InboxPill> = emptyList(),
     val hidden: Set<InboxPill> = emptySet(),
+    /** User display names (F27); a pill without one shows its built-in name. */
+    val labels: Map<InboxPill, String> = emptyMap(),
+    /** User-chosen icons (F27); a pill without one shows none. */
+    val icons: Map<InboxPill, PillIcon> = emptyMap(),
 ) {
     /** Order and visibility, resolved by the shared mechanism. */
     val pills: PillConfig<InboxPill> = PillConfig(InboxPill.entries.toList(), order, hidden)

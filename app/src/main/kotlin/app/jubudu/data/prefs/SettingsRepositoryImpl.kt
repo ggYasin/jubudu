@@ -26,6 +26,8 @@ import app.jubudu.domain.model.MessageTextSize
 import app.jubudu.domain.model.NotificationAction
 import app.jubudu.domain.model.OtpAutoDeletePolicy
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillAppearance
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.StartDestination
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
@@ -485,6 +487,27 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_INBOX_HIDDEN_PILLS] = value.toStoredNames() }
     }
 
+    override val inboxPillLabels: Flow<Map<InboxPill, String>> =
+        dataStore.data.map { PillAppearance.decodeLabels(it[KEY_INBOX_PILL_LABELS]) }
+
+    override suspend fun setInboxPillLabels(value: Map<InboxPill, String>) {
+        dataStore.edit { it[KEY_INBOX_PILL_LABELS] = PillAppearance.encodeLabels(value) }
+    }
+
+    override val inboxPillIcons: Flow<Map<InboxPill, PillIcon>> =
+        dataStore.data.map { PillAppearance.decodeIcons(it[KEY_INBOX_PILL_ICONS]) }
+
+    override suspend fun setInboxPillIcons(value: Map<InboxPill, PillIcon>) {
+        dataStore.edit { it[KEY_INBOX_PILL_ICONS] = PillAppearance.encodeIcons(value) }
+    }
+
+    override val swipeBetweenCategories: Flow<Boolean> =
+        dataStore.data.map { it[KEY_SWIPE_BETWEEN_CATEGORIES] ?: true }
+
+    override suspend fun setSwipeBetweenCategories(value: Boolean) {
+        dataStore.edit { it[KEY_SWIPE_BETWEEN_CATEGORIES] = value }
+    }
+
     override val inboxUnreadToggle: Flow<Boolean> =
         dataStore.data.map { it[KEY_INBOX_UNREAD_TOGGLE] ?: true }
 
@@ -746,6 +769,9 @@ class SettingsRepositoryImpl(
         // region Inbox
         val KEY_INBOX_PILL_ORDER = stringPreferencesKey("inbox_pill_order")
         val KEY_INBOX_HIDDEN_PILLS = stringSetPreferencesKey("inbox_hidden_pills")
+        val KEY_INBOX_PILL_LABELS = stringPreferencesKey("inbox_pill_labels")
+        val KEY_INBOX_PILL_ICONS = stringPreferencesKey("inbox_pill_icons")
+        val KEY_SWIPE_BETWEEN_CATEGORIES = booleanPreferencesKey("swipe_between_categories")
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")
         // endregion
 
