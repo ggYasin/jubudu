@@ -35,6 +35,8 @@ data class CurrencyInfo(
     val groupingSeparator: Char,
     /** Indian 2-2-3 grouping (1,23,456) versus western 3-3-3 (123,456). */
     val indianGrouping: Boolean,
+    /** True when the symbol follows the number with a space (Iranian Rial: `1,234 ریال`). */
+    val symbolAfter: Boolean = false,
 ) {
     /** True when a fractional part is impossible in this currency. */
     val zeroMinorUnits: Boolean get() = minorUnits == 0
@@ -44,6 +46,9 @@ data class CurrencyInfo(
 object CurrencyCatalog {
     /** The app's historic default: every amount ever stored before the currency column existed. */
     const val INR_CODE = "INR"
+
+    /** Iranian Rial: the stored unit of every Iranian amount; shown in Toman by default (see [MoneyFormat.formatIran]). */
+    const val IRR_CODE = "IRR"
 
     private fun western(
         code: String,
@@ -82,9 +87,22 @@ object CurrencyCatalog {
             indianGrouping = true,
         )
 
+    /** No Toman code exists on purpose: Toman is a display unit, never stored. */
+    val IRR: CurrencyInfo =
+        CurrencyInfo(
+            code = IRR_CODE,
+            symbol = "\u0631\u06cc\u0627\u0644",
+            minorUnits = 0,
+            decimalSeparator = '.',
+            groupingSeparator = ',',
+            indianGrouping = false,
+            symbolAfter = true,
+        )
+
     private val known: Map<String, CurrencyInfo> =
         listOf(
             INR,
+            IRR,
             // Zero-minor-unit currencies: a fractional part cannot exist, so
             // every separator in an amount is a digit grouper.
             continental("CLP", "$", minorUnits = 0),

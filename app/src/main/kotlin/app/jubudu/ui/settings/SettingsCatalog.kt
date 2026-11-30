@@ -236,6 +236,7 @@ enum class SettingsItem(
     // message / SIM is unreliable. Sits last in Finance - a rarely-touched
     // correction, not a daily control.
     FINANCE_CURRENCY(SettingsSection.FINANCE, R.string.settings_finance_currency),
+    FINANCE_DISPLAY_UNIT(SettingsSection.FINANCE, R.string.settings_finance_display_unit),
     // endregion
 
     // region Alerts

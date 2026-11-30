@@ -12,6 +12,7 @@ import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
 import app.jubudu.domain.model.FinanceTab
 import app.jubudu.domain.model.InboxPill
+import app.jubudu.domain.model.IranUnit
 import app.jubudu.domain.model.ListDensity
 import app.jubudu.domain.model.LogoBackground
 import app.jubudu.domain.model.MessageSortOrder
@@ -225,6 +226,12 @@ open class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setFinanceCurrency(value: String?) {
         financeCurrency.value = value
+    }
+
+    override val financeDisplayUnit = MutableStateFlow(IranUnit.TOMAN)
+
+    override suspend fun setFinanceDisplayUnit(value: IranUnit) {
+        financeDisplayUnit.value = value
     }
 
     // endregion

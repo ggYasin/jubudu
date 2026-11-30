@@ -28,7 +28,9 @@ internal object IranPackTestSupport {
     fun allRegexes(): List<String> =
         asset.families.flatMap { f -> f.phrases.map { it.regex } } +
             asset.brands.flatMap { b -> b.names.map { it.regex } } +
-            asset.relationship.notEvidence.map { it.regex }
+            asset.relationship.notEvidence.map { it.regex } +
+            asset.finance.banks.flatMap { b -> b.templates.map { it.regex } } +
+            asset.finance.merchants.map { it.regex }
 
     /** The text that [phrase] must match: space as one space, `~` as nothing, `{n}` as 123, `{gap}` as filler. */
     fun instantiate(

@@ -544,6 +544,9 @@
     <string name="settings_licenses_summary">Libraries this app is built with</string>
     <string name="settings_default_finance_filter">Default Finance filter</string>
     <string name="settings_finance_currency">Currency</string>
+    <string name="settings_finance_display_unit">Iranian amounts shown in</string>
+    <string name="settings_finance_unit_toman">Toman (Rial divided by 10)</string>
+    <string name="settings_finance_unit_rial">Rial (as the bank writes it)</string>
     <string name="settings_finance_currency_auto">Automatic</string>
     <string name="settings_finance_currency_auto_summary">From each message, else your SIM or device region</string>
     <string name="settings_finance_currency_forced_summary">Amounts without a clear currency are read as %1$s. Use Sort messages again to re-read older messages.</string>
