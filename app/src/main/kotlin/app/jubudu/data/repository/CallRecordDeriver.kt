@@ -27,15 +27,19 @@ internal object CallRecordDeriver {
             }.filterNot { it.callerKey == normalizedSender || PhoneNumberKey.looselySame(it.callerKey, normalizedSender) }
     }
 
-    /** Replaces the rows of [messageId]; [active] false (spam, deleted) only clears them. */
+    /**
+     * Replaces the rows of [messageId]; [active] false (spam, deleted) only clears them. [freshRow] true (a row id
+     * just handed out by the AUTOINCREMENT key, which never reuses ids) skips the delete: nothing can exist yet.
+     */
     suspend fun derive(
         dao: CallRecordDao,
         messageId: Long,
         body: String,
         normalizedSender: String,
         active: Boolean = true,
+        freshRow: Boolean = false,
     ) {
-        dao.deleteForSource(messageId)
+        if (!freshRow) dao.deleteForSource(messageId)
         if (!active) return
         val rows = recordsFor(messageId, body, normalizedSender)
         if (rows.isNotEmpty()) dao.insertAll(rows)

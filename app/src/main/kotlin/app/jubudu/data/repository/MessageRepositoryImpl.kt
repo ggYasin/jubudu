@@ -1,5 +1,6 @@
 package app.jubudu.data.repository
 
+import android.os.SystemClock
 import androidx.paging.PagingSource
 import androidx.room.InvalidationTracker
 import androidx.room.withTransaction
@@ -74,6 +75,7 @@ import app.jubudu.domain.parser.TotalLimitStatement
 import app.jubudu.domain.parser.TransactionParser
 import app.jubudu.domain.rules.VerdictInventory
 import app.jubudu.domain.text.PersianText
+import app.jubudu.work.IntervalGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -1238,6 +1240,7 @@ class MessageRepositoryImpl(
         // across a resume) - the complement feeds the orphan sweep below.
         val touchedAccounts = mutableSetOf<Long>()
         resume?.let { touchedAccounts += it.touchedAccounts }
+        val checkpointGate = IntervalGate(RECATEGORIZE_CHECKPOINT_INTERVAL_MS)
         while (true) {
             val page = messageDao.pageAfter(afterId, recategorizePageSize)
             if (page.isEmpty()) break
@@ -1257,9 +1260,11 @@ class MessageRepositoryImpl(
             refreshClassifiedPage(classified, touchedAccounts)
             processed += page.size
             afterId = page.last().id
-            // Checkpoint AFTER the commit, so a kill in between redoes at
-            // most this one page (idempotent: same rows, same rules).
-            checkpoints?.set(RecategorizeCheckpoint(afterId, processed, touchedAccounts.toSet()))
+            // Checkpoint AFTER the commit, at most once a second (each write is a synced file replace), so a kill
+            // in between redoes about one second of pages (idempotent: same rows, same rules).
+            if (checkpoints != null && checkpointGate.tryPass(SystemClock.elapsedRealtime())) {
+                checkpoints.set(RecategorizeCheckpoint(afterId, processed, touchedAccounts.toSet()))
+            }
             onProgress(processed, total)
             // Pages are small on purpose (RECATEGORIZE_PAGE_SIZE) and the
             // writer is released between them: SQLite has ONE writer, and a
@@ -1297,7 +1302,9 @@ class MessageRepositoryImpl(
                 if (moved && !updated.isRead && CategoryBehaviours.of(behaviours, updated.category).markRead) {
                     updated = updated.copy(isRead = true)
                 }
-                messageDao.update(updated)
+                // An unchanged row is not rewritten (perf): a full-row UPDATE also re-indexes both search tables
+                // through their content triggers, and after the post-import re-sort most rows are unchanged.
+                if (updated != message) messageDao.update(updated)
                 rederiveFinance(message, enriched, touchedAccounts, null)
             }
         }
@@ -2101,7 +2108,7 @@ class MessageRepositoryImpl(
                     val row = page[index]
                     guardDerived("finance") { row.enriched?.let { persistDerived(id, row.timestampMs, it) } }
                     guardDerived("call record") {
-                        CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender)
+                        CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender, freshRow = true)
                     }
                 }
                 insertedList
@@ -3164,6 +3171,9 @@ class MessageRepositoryImpl(
          * while still amortising the commit over a 14k-message inbox.
          */
         const val RECATEGORIZE_PAGE_SIZE = 50
+
+        /** The re-sort's durable checkpoint is written at most this often. */
+        const val RECATEGORIZE_CHECKPOINT_INTERVAL_MS = 1_000L
 
         /** Rows per page when the relationship evidence is rebuilt (read-only, no write lock held). */
         const val RELATIONSHIP_PAGE_SIZE = 500

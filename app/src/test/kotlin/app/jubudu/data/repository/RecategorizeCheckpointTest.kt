@@ -149,15 +149,18 @@ class RecategorizeCheckpointTest {
         }
 
     @Test
-    fun `the checkpoint advances once per committed page and is cleared on completion`() =
+    fun `the checkpoint names a committed page boundary and is cleared on completion`() =
         runBlocking {
             val ids = seedPersonal(5)
             val store = RecordingStore()
 
             repository.recategorizeAll(store)
 
-            assertThat(store.writes.map { it.afterId }).containsExactly(ids[1], ids[3], ids[4]).inOrder()
-            assertThat(store.writes.map { it.processed }).containsExactly(2, 4, 5).inOrder()
+            // Written after the first committed page, then at most once a second (perf): every write names the
+            // last row of a committed page with the matching processed count.
+            val boundaries = mapOf(ids[1] to 2, ids[3] to 4, ids[4] to 5)
+            assertThat(store.writes.first().afterId).isEqualTo(ids[1])
+            assertThat(store.writes.all { boundaries[it.afterId] == it.processed }).isTrue()
             assertThat(store.stored).isNull()
         }
 
