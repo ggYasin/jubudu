@@ -28,7 +28,6 @@ import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.domain.calendar.CalendarStyle
-import app.jubudu.domain.calendar.CalendarSystem
 import app.jubudu.domain.categorizer.SenderIdLookup
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.ConversationSettings
@@ -380,18 +379,8 @@ class ConversationViewModel
         fun onDateTapped() {
             viewModelScope.launch(ioDispatcher) {
                 if (!settings.dateTapSwitchesCalendar.first()) return@launch
-                calendarSwitchEvents.send(settings.toggleCalendarSystem())
+                settings.toggleCalendarSystem()
             }
-        }
-
-        private val calendarSwitchEvents = Channel<CalendarSystem>(Channel.BUFFERED)
-
-        /** The calendar a tap switched to, so the screen can confirm it with a snackbar that offers Undo (m6). */
-        val calendarSwitched: Flow<CalendarSystem> = calendarSwitchEvents.receiveAsFlow()
-
-        /** Undo of a tap switch: flips back through the same atomic toggle, without another snackbar. */
-        fun undoCalendarSwitch() {
-            viewModelScope.launch(ioDispatcher) { settings.toggleCalendarSystem() }
         }
 
         /**

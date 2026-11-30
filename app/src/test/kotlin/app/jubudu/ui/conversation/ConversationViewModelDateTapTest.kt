@@ -55,7 +55,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -277,30 +276,6 @@ class ConversationViewModelDateTapTest {
             awaitUntil { vm.dateTapEnabled.value }
             vm.onDateTapped()
             awaitUntil { settings.calendarSystem.value == CalendarSystem.SHAMSI }
-        }
-
-    @Test
-    fun `a tap announces the new calendar and undo flips back without another announcement`() =
-        runBlocking<Unit> {
-            val vm = viewModel()
-            val seen = mutableListOf<CalendarSystem>()
-            // The collector never completes on its own: cancel it or runBlocking waits forever.
-            val collector = launch { vm.calendarSwitched.collect { seen += it } }
-
-            vm.onDateTapped()
-            awaitUntil { seen.size == 1 }
-            assertThat(seen).containsExactly(CalendarSystem.SHAMSI)
-
-            vm.undoCalendarSwitch()
-            awaitUntil { settings.calendarSystem.value == CalendarSystem.GREGORIAN }
-            shadowOf(Looper.getMainLooper()).idle()
-            assertThat(seen).containsExactly(CalendarSystem.SHAMSI)
-
-            vm.onDateTapped()
-            vm.onDateTapped()
-            awaitUntil { seen.size == 3 }
-            assertThat(seen).containsExactly(CalendarSystem.SHAMSI, CalendarSystem.SHAMSI, CalendarSystem.GREGORIAN).inOrder()
-            collector.cancel()
         }
 
     companion object {
