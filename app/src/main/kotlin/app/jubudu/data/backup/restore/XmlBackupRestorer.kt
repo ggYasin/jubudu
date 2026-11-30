@@ -689,7 +689,7 @@ class XmlBackupRestorer
                         body = m.body,
                         timestampMs = m.date,
                         isRead = m.read || outgoing,
-                        enriched = if (outgoing || p.directionUnknown) null else repository.classify(snapshot, m.address, m.body, m.date),
+                        enriched = if (outgoing) null else repository.classify(snapshot, m.address, m.body, m.date),
                         delivered = outgoing && m.status == 0,
                         subscriptionId = m.subscriptionId,
                         dateSentMs = if (outgoing) null else m.dateSent,
