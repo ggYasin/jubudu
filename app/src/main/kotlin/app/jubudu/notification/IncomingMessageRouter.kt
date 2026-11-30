@@ -15,6 +15,8 @@ import app.jubudu.domain.delivery.CodeKind
 import app.jubudu.domain.delivery.CodeNotificationStyle
 import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviours
+import app.jubudu.domain.model.CategoryNotify
 import app.jubudu.domain.model.SubCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -66,6 +68,8 @@ class IncomingMessageRouter
         private val codeEffects: CodeEffects =
             DefaultCodeEffects(context, otpNotifier, messageNotifier, applicationScope) { },
         private val clock: WallClock = WallClock { System.currentTimeMillis() },
+        private val categoryBehaviours: CategoryBehaviourSource = CategoryBehaviourSource { CategoryBehaviours.LEGACY },
+        private val neverRetrieve: NeverRetrieveSource = NeverRetrieveSource { false },
     ) {
         /** Routes [entity] to its notification (or to silence). */
         suspend fun route(entity: MessageEntity) {
@@ -100,6 +104,10 @@ class IncomingMessageRouter
                 deliverCode(entity, code, muted)
                 return
             }
+            // What the owner chose for this category (F26): marked read on arrival, and how (or whether) it notifies.
+            // A scam-flagged message keeps its warning whatever its category says.
+            val behaviour = if (entity.subCategory == SubCategory.SCAM) null else categoryBehaviour(entity.category)
+            if (behaviour?.markRead == true) markReadOnArrival(entity.id)
             // Muted sender: the ONE notification that survives is the scam
             // warning - muting is not accepting the risk that the sender
             // starts phishing. Everything else stays quiet (a verification
@@ -110,6 +118,11 @@ class IncomingMessageRouter
                 return
             }
             val selectedActions = settingsRepository.notificationActions.first()
+            if (behaviour?.notify == CategoryNotify.OFF) return
+            if (behaviour?.notify == CategoryNotify.SILENT) {
+                messageNotifier.notify(entity, selectedActions, channelId = Channels.QUIET)
+                return
+            }
             when {
                 entity.subCategory == SubCategory.SCAM -> {
                     messageNotifier.notifyScam(entity)
@@ -142,9 +155,7 @@ class IncomingMessageRouter
                 // Promotions always post to their own "Promotions" channel, which
                 // is created BLOCKED (IMPORTANCE_NONE) - so nothing is shown until
                 // the user enables the category in Android's notification settings.
-                // Posting unconditionally is what makes that switch meaningful: an
-                // extra in-app gate would silently swallow them and the Android
-                // toggle would appear to do nothing.
+                // (The in-app category setting, F26, decides BEFORE this point: off posts nothing.)
                 entity.category == Category.PROMOTIONAL -> {
                     messageNotifier.notify(entity, selectedActions, channelId = Channels.PROMOTIONS)
                 }
@@ -175,6 +186,25 @@ class IncomingMessageRouter
                 else -> {
                     Unit
                 }
+            }
+        }
+
+        private suspend fun categoryBehaviour(category: Category) =
+            try {
+                CategoryBehaviours.of(categoryBehaviours.current(), category)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CategoryBehaviours.of(CategoryBehaviours.DEFAULTS, category)
+            }
+
+        private suspend fun markReadOnArrival(messageId: Long) {
+            try {
+                codeEffects.markRead(messageId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Diag.e(TAG, "mark read on arrival failed", e, id("message", messageId))
             }
         }
 
@@ -240,8 +270,7 @@ class IncomingMessageRouter
                         neverFromContacts = settings.neverFromContacts,
                         markReadSetting = settings.markRead,
                         senderMuted = muted,
-                        // The per-conversation switch arrives with its own work order.
-                        neverRetrieveFromConversation = false,
+                        neverRetrieveFromConversation = neverRetrieveOf(entity.sender),
                         appShowingConversation = deviceState.isShowingConversation(entity.threadId),
                         deviceLocked = deviceState.isLocked(),
                         messageAgeMs = clock.nowMs() - entity.timestamp,
@@ -281,6 +310,15 @@ class IncomingMessageRouter
                 }
             }
         }
+
+        private suspend fun neverRetrieveOf(sender: String): Boolean =
+            try {
+                neverRetrieve.neverRetrieve(sender)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
 
         private companion object {
             const val TAG = "Router"

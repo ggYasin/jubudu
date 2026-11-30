@@ -22,6 +22,8 @@ import app.jubudu.domain.calendar.ShamsiMonthNames
 import app.jubudu.domain.model.BackupKeep
 import app.jubudu.domain.model.BinRetention
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryBehaviours
 import app.jubudu.domain.model.CodeArrivalMode
 import app.jubudu.domain.model.DelayedSendDelay
 import app.jubudu.domain.model.EnabledSections
@@ -701,6 +703,16 @@ class SettingsViewModel
         fun setNotificationActions(value: Set<NotificationAction>) = launchIo { settings.setNotificationActions(value) }
 
         fun setTransactionNotifications(value: Boolean) = launchIo { settings.setTransactionNotifications(value) }
+
+        /** The per-category arrival behaviour for the Notifications > Categories dialog (F26). */
+        val categoryBehaviours: StateFlow<Map<Category, CategoryBehaviour>> =
+            settings.categoryBehaviours
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryBehaviours.DEFAULTS)
+
+        fun setCategoryBehaviour(
+            category: Category,
+            behaviour: CategoryBehaviour,
+        ) = launchIo { settings.setCategoryBehaviour(category, behaviour) }
 
         // endregion
 

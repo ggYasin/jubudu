@@ -5,6 +5,7 @@ import app.jubudu.data.db.CategoryUnreadCount
 import app.jubudu.data.db.InboxThreadRow
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.ConversationSettings
 import app.jubudu.domain.model.MessageSortOrder
 import kotlinx.coroutines.flow.Flow
 
@@ -554,4 +555,16 @@ interface MessageRepository {
 
     /** Distinct senders flagged blocked at the row level (legacy reconcile input). */
     suspend fun legacyBlockedSenderFlags(): List<String> = emptyList()
+
+    /** The switches of the conversation with [sender] (F24); [ConversationSettings.NONE] when none is set. */
+    fun observeConversationSettings(sender: String): Flow<ConversationSettings> = kotlinx.coroutines.flow.flowOf(ConversationSettings.NONE)
+
+    /**
+     * Stores the switches of the conversation with [sender] and re-sorts that conversation only (spec 5.2). "I use this company"
+     * also becomes relationship evidence for the sender and its brand. Returns how many messages were re-decided.
+     */
+    suspend fun setConversationSettings(
+        sender: String,
+        settings: ConversationSettings,
+    ): Int = 0
 }

@@ -56,7 +56,10 @@ import app.jubudu.mms.AttachmentStore
 import app.jubudu.notification.AndroidDeviceState
 import app.jubudu.notification.CodeDeliverySettings
 import app.jubudu.notification.CodeEffects
+import app.jubudu.domain.model.CategoryBehaviours
+import app.jubudu.notification.CategoryBehaviourSource
 import app.jubudu.notification.CodeSettingsSource
+import app.jubudu.notification.NeverRetrieveSource
 import app.jubudu.notification.ContactStatusChecker
 import app.jubudu.notification.DefaultCodeEffects
 import app.jubudu.notification.DeviceState
@@ -364,6 +367,7 @@ object DataModule {
             blockedSenders = hotGate(appScope, settingsRepository.blockedSenders, emptySet()),
             recycleBinEnabled = hotGate(appScope, settingsRepository.recycleBinEnabled, true),
             attachmentFileCleaner = attachmentStore::deleteFor,
+            categoryBehaviours = hotGate(appScope, settingsRepository.categoryBehaviours, CategoryBehaviours.DEFAULTS),
         )
 
     @Provides
@@ -422,6 +426,7 @@ object DataModule {
         iranOverlay: IranOverlayRepository,
         iranPackLoader: dagger.Lazy<IranPackLoader>,
         messageRepository: MessageRepository,
+        impl: MessageRepositoryImpl,
     ): SettingsBackupManager =
         SettingsBackupManager(
             dataStore,
@@ -436,6 +441,25 @@ object DataModule {
                     override suspend fun attach(records: List<VerdictRecord>) = messageRepository.attachVerdicts(records)
                 },
             iranOverlay = RoomIranOverlayBackupStore(iranOverlay),
+            conversationSettings =
+                object : app.jubudu.data.backup.ConversationSettingsBackupStore {
+                    override suspend fun export() =
+                        impl.conversationSettingsRows().map {
+                            app.jubudu.data.backup.ConversationSettingsRow(
+                                it.senderKey, it.neverSpam, it.alwaysSpam, it.neverCode, it.usesCompany, it.strictness,
+                            )
+                        }
+
+                    override suspend fun restore(rows: List<app.jubudu.data.backup.ConversationSettingsRow>) =
+                        impl.restoreConversationSettings(
+                            rows.map {
+                                app.jubudu.data.db.ConversationSettingsEntity(
+                                    it.senderKey, it.neverSpam, it.alwaysSpam && !it.neverSpam, it.neverCode, it.usesCompany,
+                                    it.strictness, System.currentTimeMillis(),
+                                )
+                            },
+                        )
+                },
         )
 
     /**
@@ -461,6 +485,23 @@ object DataModule {
         val gate = hotGate(appScope, combined, CodeDeliverySettings(), CODE_SETTINGS_WAIT_MS)
         return CodeSettingsSource { gate() }
     }
+
+    @Provides
+    @Singleton
+    fun provideCategoryBehaviourSource(
+        @ApplicationScope appScope: CoroutineScope,
+        settingsRepository: SettingsRepository,
+    ): CategoryBehaviourSource {
+        val gate = hotGate(appScope, settingsRepository.categoryBehaviours, CategoryBehaviours.DEFAULTS)
+        return CategoryBehaviourSource { gate() }
+    }
+
+    @Provides
+    @Singleton
+    fun provideNeverRetrieveSource(database: JubuduDatabase): NeverRetrieveSource =
+        NeverRetrieveSource { sender ->
+            database.conversationSettingsDao().get(app.jubudu.data.repository.SenderNormalizer.normalize(sender))?.neverCode == true
+        }
 
     @Provides
     @Singleton

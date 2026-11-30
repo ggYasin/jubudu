@@ -17,6 +17,7 @@ import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.repository.MessageRepository
+import app.jubudu.domain.model.ConversationSettings
 import app.jubudu.data.repository.SenderMuter
 import app.jubudu.data.repository.UndoManager
 import app.jubudu.di.ApplicationScope
@@ -85,6 +86,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -694,6 +696,26 @@ class ConversationViewModel
             if (sender.isBlank()) return
             viewModelScope.launch(ioDispatcher) {
                 senderMuter.toggle(sender)?.let { muteEvents.send(MuteToggled(muted = it)) }
+            }
+        }
+
+        /** The per-conversation switches of this thread's sender (F24), for the overflow menu. */
+        val conversationSettings: StateFlow<ConversationSettings> by lazy {
+            uiState
+                .map { it.address }
+                .distinctUntilChanged()
+                .flatMapLatest { address ->
+                    if (address.isBlank()) flowOf(ConversationSettings.NONE) else messageRepository.observeConversationSettings(address)
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConversationSettings.NONE)
+        }
+
+        /** Changes one switch and re-sorts this conversation only (never spam and always spam exclude each other). */
+        fun changeConversationSettings(change: (ConversationSettings) -> ConversationSettings) {
+            val sender = uiState.value.address
+            if (sender.isBlank()) return
+            viewModelScope.launch(ioDispatcher) {
+                val current = messageRepository.observeConversationSettings(sender).first()
+                messageRepository.setConversationSettings(sender, change(current))
             }
         }
 

@@ -58,6 +58,7 @@ internal enum class SettingsDialog {
     SHAMSI_MONTH_NAMES,
     SHAMSI_DIGITS,
     NOTIFICATION_ACTIONS,
+    CATEGORY_BEHAVIOUR,
     SWIPE_START,
     SWIPE_END,
     SWIPE_DEAD_ZONE,

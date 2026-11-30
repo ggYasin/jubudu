@@ -16,6 +16,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.jubudu.R
+import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryBehaviours
+import app.jubudu.domain.model.CategoryNotify
 import app.jubudu.domain.model.NotificationAction
 
 /** Rows of the Notifications section (see [SettingsContext.settingsRowEntries]). */
@@ -52,6 +57,12 @@ internal fun SettingsContext.notificationsRow(
         SettingsItem.NOTIFICATION_ACTIONS -> {
             row(section, title, notificationActionsSummary(state.notificationActions)) {
                 openDialog(SettingsDialog.NOTIFICATION_ACTIONS)
+            }
+        }
+
+        SettingsItem.CATEGORY_BEHAVIOUR -> {
+            row(section, title, stringResource(R.string.settings_category_behaviour_summary)) {
+                openDialog(SettingsDialog.CATEGORY_BEHAVIOUR)
             }
         }
 
@@ -102,11 +113,93 @@ internal fun SettingsContext.notificationsDialogs(which: SettingsDialog) {
             )
         }
 
+        SettingsDialog.CATEGORY_BEHAVIOUR -> {
+            val behaviours by viewModel.categoryBehaviours.collectAsState()
+            CategoryBehaviourDialog(
+                behaviours = behaviours,
+                onChange = viewModel::setCategoryBehaviour,
+                onDismiss = { dialog = null },
+            )
+        }
+
         else -> {
             Unit
         }
     }
 }
+
+/** One row per category: its notification (on / silent / off, tap to cycle) and whether it is marked read on arrival. */
+@Composable
+private fun CategoryBehaviourDialog(
+    behaviours: Map<Category, CategoryBehaviour>,
+    onChange: (Category, CategoryBehaviour) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_category_behaviour)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.settings_category_behaviour_hint), style = MaterialTheme.typography.bodySmall)
+                for (category in CategoryBehaviours.CONFIGURABLE) {
+                    val b = CategoryBehaviours.of(behaviours, category)
+                    Text(
+                        categoryLabel(category),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                val next = CategoryNotify.entries[(b.notify.ordinal + 1) % CategoryNotify.entries.size]
+                                onChange(category, b.copy(notify = next))
+                            },
+                        ) { Text(notifyLabel(b.notify)) }
+                        Spacer(Modifier.weight(1f))
+                        Row(
+                            modifier =
+                                Modifier.toggleable(
+                                    value = b.markRead,
+                                    role = Role.Checkbox,
+                                    onValueChange = { onChange(category, b.copy(markRead = it)) },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = b.markRead, onCheckedChange = null)
+                            Text(stringResource(R.string.settings_category_mark_read), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+    )
+}
+
+@Composable
+private fun notifyLabel(notify: CategoryNotify): String =
+    stringResource(
+        when (notify) {
+            CategoryNotify.ON -> R.string.settings_category_notify_on
+            CategoryNotify.SILENT -> R.string.settings_category_notify_silent
+            CategoryNotify.OFF -> R.string.settings_category_notify_off
+        },
+    )
+
+@Composable
+private fun categoryLabel(category: Category): String =
+    stringResource(
+        when (category) {
+            Category.SPAM -> R.string.settings_category_spam
+            Category.PROMOTIONAL -> R.string.settings_category_promotional
+            Category.UNKNOWN -> R.string.settings_category_unknown
+            Category.IMPORTANT -> R.string.settings_category_important
+            else -> R.string.settings_category_personal
+        },
+    )
 
 /**
  * Multi-select picker for notification action buttons. Android renders at

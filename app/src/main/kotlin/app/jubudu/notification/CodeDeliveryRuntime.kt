@@ -153,3 +153,13 @@ class DefaultCodeEffects(
         popup.show(CodePopupCard(message.id, message.threadId, message.sender, code))
     }
 }
+
+/** The per-category arrival behaviour (F26), read once per incoming message. */
+fun interface CategoryBehaviourSource {
+    suspend fun current(): Map<app.jubudu.domain.model.Category, app.jubudu.domain.model.CategoryBehaviour>
+}
+
+/** The conversation switch "never retrieve codes" (F24) for the conversation with a sender. */
+fun interface NeverRetrieveSource {
+    suspend fun neverRetrieve(sender: String): Boolean
+}

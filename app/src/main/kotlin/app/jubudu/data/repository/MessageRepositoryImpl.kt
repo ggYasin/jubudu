@@ -39,7 +39,12 @@ import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.iranrules.IranRuntime
 import app.jubudu.domain.model.AccountType
 import app.jubudu.domain.model.CategorizationResult
+import app.jubudu.data.db.ConversationSettingsEntity
+import app.jubudu.domain.iranrules.ConversationSwitches
 import app.jubudu.domain.model.Category
+import app.jubudu.domain.model.CategoryBehaviour
+import app.jubudu.domain.model.CategoryBehaviours
+import app.jubudu.domain.model.ConversationSettings
 import app.jubudu.domain.model.CurrencyCatalog
 import app.jubudu.domain.model.ExtractedValue
 import app.jubudu.domain.model.MerchantCategory
@@ -141,6 +146,8 @@ class MessageRepositoryImpl(
      * files, never dangling rows).
      */
     private val attachmentFileCleaner: ((Long) -> Unit)? = null,
+    /** The per-category arrival behaviour (F26); a re-sort that moves a message into a category marked read marks it read (no notification). */
+    private val categoryBehaviours: suspend () -> Map<Category, CategoryBehaviour> = { CategoryBehaviours.DEFAULTS },
 ) : MessageRepository {
     /** Types rule-extract reminders from body evidence (see [reminderFromExtracts]). */
     private val reminderTypeClassifier = ReminderTypeClassifier()
@@ -1193,7 +1200,10 @@ class MessageRepositoryImpl(
         // import) - re-decoding per message made a full re-sort O(N×R).
         val snapshot = rulesSnapshot()
         // Two passes (spec section 9, point 4): evidence from the whole history first, then every row is decided.
-        snapshot.iran?.let { it.relationship.replaceWith(buildRelationship(it, onlyProtectedCandidates = false)) }
+        snapshot.iran?.let {
+            it.relationship.replaceWith(buildRelationship(it, onlyProtectedCandidates = false))
+            reapplyUsesCompany(it, it.relationship)
+        }
         relationshipWarm = snapshot.iran != null || relationshipWarm
         val total = messageDao.count()
         // Resume where a stopped run left off (see RecategorizeCheckpoint):
@@ -1266,8 +1276,15 @@ class MessageRepositoryImpl(
         touchedAccounts: MutableSet<Long>,
     ) {
         database.withTransaction {
+            val behaviours = categoryBehaviours()
             for ((message, enriched) in classified) {
-                messageDao.update(message.withClassification(enriched, json))
+                var updated = message.withClassification(enriched, json)
+                // A re-sort moving a message into a category that is marked read on arrival marks it read; never a notification.
+                val moved = updated.category != message.category
+                if (moved && !updated.isRead && CategoryBehaviours.of(behaviours, updated.category).markRead) {
+                    updated = updated.copy(isRead = true)
+                }
+                messageDao.update(updated)
                 rederiveFinance(message, enriched, touchedAccounts, null)
             }
         }
@@ -1424,6 +1441,7 @@ class MessageRepositoryImpl(
     internal suspend fun rulesSnapshot(): RulesSnapshot {
         bundledRuleLoader.ensureLoaded()
         ensureRulesObserver()
+        ensureConversationSettings()
         val revision = bundledRuleLoader.rulesRevision
         cachedRules?.takeIf { it.revision == revision.current }?.let { return it.snapshot }
         return rulesCacheMutex.withLock {
@@ -1437,6 +1455,111 @@ class MessageRepositoryImpl(
                 )
             cachedRules = CachedRules(seen, snapshot)
             snapshot
+        }
+    }
+
+    /** The per-conversation switches by sender key; null until read, reset by every write. A tiny table, read whole. */
+    @Volatile
+    private var conversationCache: Map<String, ConversationSettingsEntity>? = null
+
+    private suspend fun ensureConversationSettings() {
+        if (conversationCache != null) return
+        conversationCache = database.conversationSettingsDao().getAll().associateBy { it.senderKey }
+    }
+
+    private fun conversationOf(senderKey: String): ConversationSettings =
+        conversationCache?.get(senderKey)?.toModel() ?: ConversationSettings.NONE
+
+    private fun ConversationSettingsEntity.toModel() = ConversationSettings(neverSpam, alwaysSpam, neverCode, usesCompany, strictness)
+
+    override fun observeConversationSettings(sender: String): Flow<ConversationSettings> =
+        database
+            .conversationSettingsDao()
+            .observe(SenderNormalizer.normalize(sender))
+            .map { it?.toModel() ?: ConversationSettings.NONE }
+
+    override suspend fun setConversationSettings(
+        sender: String,
+        settings: ConversationSettings,
+    ): Int {
+        val key = SenderNormalizer.normalize(sender)
+        if (key.isEmpty()) return 0
+        persistConversationSettings(key, settings)
+        return resortConversation(key, settings.usesCompany)
+    }
+
+    private suspend fun persistConversationSettings(
+        key: String,
+        settings: ConversationSettings,
+    ) {
+        val dao = database.conversationSettingsDao()
+        if (settings.isDefault) {
+            dao.delete(key)
+        } else {
+            dao.upsert(
+                ConversationSettingsEntity(
+                    key,
+                    settings.neverSpam,
+                    settings.alwaysSpam && !settings.neverSpam,
+                    settings.neverCode,
+                    settings.usesCompany,
+                    settings.strictness,
+                    System.currentTimeMillis(),
+                ),
+            )
+        }
+        conversationCache = null
+    }
+
+    /** All rows, for the settings backup. */
+    internal suspend fun conversationSettingsRows(): List<ConversationSettingsEntity> = database.conversationSettingsDao().getAll()
+
+    /** Backup restore: adds the rows (same key replaced), then re-sorts the conversations they touch. */
+    internal suspend fun restoreConversationSettings(rows: List<ConversationSettingsEntity>): Int {
+        if (rows.isEmpty()) return 0
+        database.conversationSettingsDao().upsertAll(rows)
+        conversationCache = null
+        rows.forEach { resortConversation(it.senderKey, it.usesCompany) }
+        return rows.size
+    }
+
+    /** Re-decides the messages of one conversation (like [recategorizeSenderCore], for exactly that sender key). */
+    private suspend fun resortConversation(
+        key: String,
+        usesCompany: Boolean,
+    ): Int {
+        val snapshot = rulesSnapshot()
+        val messages = messageDao.liveMessagesBySenderCore(key).filter { it.normalizedSender == key }
+        if (usesCompany) snapshot.iran?.let { recordUsesCompany(it, it.relationship, key, messages) }
+        if (messages.isEmpty()) return 0
+        val touchedAccounts = mutableSetOf<Long>()
+        refreshClassifiedPage(messages.map { it to classifyRow(snapshot, it) }, touchedAccounts)
+        return messages.size
+    }
+
+    /** "I use this company": relationship evidence for the sender and the brands and links of its messages, valid since always. */
+    private fun recordUsesCompany(
+        runtime: IranRuntime,
+        into: IranRelationshipIndex,
+        key: String,
+        messages: List<MessageEntity>,
+    ) {
+        into.record(listOf("s:$key"), 0L)
+        for (m in messages) {
+            if (m.isOutgoing || !IranRegion.applies(SenderNormalizer.defaultRegion, m.body)) continue
+            val a = runtime.analyser.analyse(m.body, m.sender, key, isContact = false, code = IranCodeSignal.NONE)
+            into.record(a.brandKeys.map { "b:$it" } + a.linkDomains.map { "d:$it" }, 0L)
+        }
+    }
+
+    /** After a rebuild of the relationship index, the "I use this company" conversations count again. */
+    private suspend fun reapplyUsesCompany(
+        runtime: IranRuntime,
+        into: IranRelationshipIndex,
+    ) {
+        for (row in database.conversationSettingsDao().getAll()) {
+            if (!row.usesCompany) continue
+            recordUsesCompany(runtime, into, row.senderKey, messageDao.liveMessagesBySenderCore(row.senderKey).filter { it.normalizedSender == row.senderKey })
         }
     }
 
@@ -1500,9 +1623,13 @@ class MessageRepositoryImpl(
     ): IranInput? {
         val runtime = snapshot.iran ?: return null
         if (!IranRegion.applies(SenderNormalizer.defaultRegion, body)) return null
+        val key = SenderNormalizer.normalize(sender)
+        val conversation = conversationOf(key)
         return IranInput(
             runtime = runtime,
-            senderKey = SenderNormalizer.normalize(sender),
+            senderKey = key,
+            switches = conversation.toSwitches(),
+            neverRetrieveCodes = conversation.neverCode,
             timestampMs = timestampMs,
             arrival = arrival,
             onAnalysis = { analysis -> runtime.relationship.recordReceived(analysis, runtime.pack, timestampMs) },
@@ -1521,6 +1648,7 @@ class MessageRepositoryImpl(
         relationshipMutex.withLock {
             if (relationshipWarm) return
             runtime.relationship.replaceWith(buildRelationship(runtime, onlyProtectedCandidates = true))
+            reapplyUsesCompany(runtime, runtime.relationship)
             relationshipWarm = true
         }
     }

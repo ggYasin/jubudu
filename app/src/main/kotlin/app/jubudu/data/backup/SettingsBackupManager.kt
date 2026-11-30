@@ -15,6 +15,7 @@ import app.jubudu.data.rules.toDefinition
 import app.jubudu.domain.model.CodeArrivalMode
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -39,6 +40,8 @@ data class SettingsRestoreResult(
     val rules: Int = 0,
     /** Iranian pack overlay rows and family switches restored (0 for a file without the section). */
     val iranOverlay: Int = 0,
+    /** Per-conversation switches restored (0 for a file without the section). */
+    val conversationSettings: Int = 0,
     /** Manual Spam / Not spam choices re-attached to messages present now (0 when none or no messages yet). */
     val verdicts: Int = 0,
     /** Choices the file carried; [verdicts] of them found their message (the rest: messages not here yet). */
@@ -122,6 +125,7 @@ internal object SettingsBackupCatalog {
             // endregion
             // region Otp
             SettingsBackupEntry.StringEntry("code_arrival_mode"),
+            SettingsBackupEntry.StringEntry("category_behaviours"),
             SettingsBackupEntry.BooleanEntry("never_codes_from_contacts"),
             SettingsBackupEntry.BooleanEntry("mark_code_messages_read"),
             SettingsBackupEntry.StringEntry("otp_auto_delete_policy"),
@@ -313,6 +317,8 @@ class SettingsBackupManager(
     private val verdicts: VerdictBackupStore? = null,
     /** The Iranian pack overlay (rules-port-spec 5.3); null where the pack is not wired (tests). */
     private val iranOverlay: IranOverlayBackupStore? = null,
+    /** The per-conversation switches (F24); null where not wired (tests). */
+    private val conversationSettings: ConversationSettingsBackupStore? = null,
 ) {
     /**
      * Serializes every set, non-excluded preference and every user rule to
@@ -358,6 +364,9 @@ class SettingsBackupManager(
                 put("rules", json.encodeToJsonElement(RuleDocument.serializer(), rulesDocument))
                 put("disabledRuleIds", JsonArray(disabledRuleIds.map(::JsonPrimitive)))
                 iranOverlay?.let { put("iranOverlay", json.encodeToJsonElement(IranOverlayBackup.serializer(), it.export())) }
+                conversationSettings?.let { store ->
+                    put("conversationSettings", json.encodeToJsonElement(ListSerializer(ConversationSettingsRow.serializer()), store.export()))
+                }
                 // Choices re-attach after a restore by (sender key, timestamp, body hash).
                 verdicts?.let { store -> put("verdicts", JsonArray(store.records().map { it.toJson() })) }
             }
@@ -446,13 +455,23 @@ class SettingsBackupManager(
 
         // The overlay section is validated before any write too; a malformed one fails the whole restore.
         val overlayParsed = parseOverlaySection(document["iranOverlay"])
+        val conversationParsed =
+            document["conversationSettings"]?.takeIf { it !is JsonNull }?.let {
+                try {
+                    ConversationSettingsRow.parse(json, it)
+                } catch (e: IllegalArgumentException) {
+                    throw IllegalArgumentException("Settings backup has an invalid conversation switches section: ${e.message}", e)
+                }
+            }
 
         if (rows.isNotEmpty()) {
             userRules.upsertUserRules(rows)
         }
         val overlayRestore =
             if (overlayParsed != null && iranOverlay != null) iranOverlay.restore(overlayParsed.backup) else IranOverlayRestore(0, 0)
-        skipped += (overlayParsed?.skipped ?: 0) + overlayRestore.skipped
+        skipped += (overlayParsed?.skipped ?: 0) + overlayRestore.skipped + (conversationParsed?.second ?: 0)
+        val conversationsRestored =
+            if (conversationParsed != null && conversationSettings != null) conversationSettings.restore(conversationParsed.first) else 0
         if (writes.isNotEmpty()) {
             dataStore.edit { prefs -> writes.forEach { it(prefs) } }
         }
@@ -465,6 +484,7 @@ class SettingsBackupManager(
             skipped = skipped,
             rules = rows.size,
             iranOverlay = overlayRestore.applied,
+            conversationSettings = conversationsRestored,
             verdicts = reattached,
             verdictsInFile = if (verdicts == null) 0 else records.size,
         )
