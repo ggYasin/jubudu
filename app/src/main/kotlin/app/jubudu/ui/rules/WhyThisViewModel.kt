@@ -57,10 +57,19 @@ class WhyThisViewModel
 
         private suspend fun build(messageId: Long): WhyUi? {
             val m = messageDao.getById(messageId) ?: return null
-            val reason = RuleExplanation.of(m.matchedRuleId, m.userCategory != null, packs.getOrNull()?.overlayReport?.renamedFamilies.orEmpty())
-            val ruleName =
-                (reason as? WhyReason.UserRule)?.let { r -> rules.observeRules().first().firstOrNull { it.id == r.ruleId }?.name }
-            return WhyUi(m.id, m.body, m.userCategory ?: m.category, reason, ruleName, highlights(m.body, m.sender, m.normalizedSender, reason))
+            val renamed = packs.getOrNull()?.overlayReport?.renamedFamilies.orEmpty()
+            val reason = RuleExplanation.of(m.matchedRuleId, m.userCategory != null, renamed)
+            val userRuleId = (reason as? WhyReason.UserRule)?.ruleId
+            val ruleName = userRuleId?.let { id -> rules.observeRules().first().firstOrNull { it.id == id }?.name }
+            val marks = highlights(m.body, m.sender, m.normalizedSender, reason)
+            return WhyUi(
+                messageId = m.id,
+                body = m.body,
+                category = m.userCategory ?: m.category,
+                reason = reason,
+                ruleName = ruleName,
+                highlights = marks,
+            )
         }
 
         /** Re-runs the analyser on this one message; the phrases of the deciding family or class are the highlights. */

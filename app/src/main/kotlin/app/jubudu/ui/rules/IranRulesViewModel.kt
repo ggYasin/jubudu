@@ -83,8 +83,9 @@ class IranRulesViewModel
                 val detail =
                     openFamily?.let { name ->
                         p.family(name)?.let { f ->
-                            ui.value.detail?.takeIf { it.name == name }?.copy(phrases = RulesScreenModel.phrases(f, o))
-                                ?: FamilyDetail(name, RulesScreenModel.phrases(f, o))
+                            val phrases = RulesScreenModel.phrases(f, o)
+                            val current = ui.value.detail?.takeIf { it.name == name }
+                            current?.copy(phrases = phrases) ?: FamilyDetail(name, phrases)
                         }
                     }
                 ui.value = IranRulesUi(true, true, RulesScreenModel.build(p, o, settings), detail)

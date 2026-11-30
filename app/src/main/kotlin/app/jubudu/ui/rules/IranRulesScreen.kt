@@ -39,6 +39,7 @@ import app.jubudu.R
 import app.jubudu.domain.iranrules.FamilyRow
 import app.jubudu.domain.iranrules.OverlayPhrases
 import app.jubudu.domain.iranrules.PackOutcome
+import app.jubudu.domain.iranrules.PhraseError
 import app.jubudu.domain.iranrules.PhraseRow
 import app.jubudu.domain.iranrules.PhraseState
 import app.jubudu.ui.components.TooltipIconButton
@@ -73,14 +74,24 @@ fun IranRulesScreen(
         val state = ui.state
         val detail = ui.detail
         when {
-            ui.loaded && !ui.available -> Text(stringResource(R.string.iran_rules_unavailable), Modifier.padding(padding).padding(16.dp))
-            state == null -> Unit
+            ui.loaded && !ui.available -> {
+                Text(stringResource(R.string.iran_rules_unavailable), Modifier.padding(padding).padding(16.dp))
+            }
+
+            state == null -> {
+                Unit
+            }
+
             opened != null && detail != null -> {
                 val family = (state.blockFamilies + state.protectClasses).firstOrNull { it.name == opened }
                 FamilyPhrases(Modifier.padding(padding), family, detail, viewModel)
             }
-            opened != null -> Unit
-            else ->
+
+            opened != null -> {
+                Unit
+            }
+
+            else -> {
                 LazyColumn(Modifier.padding(padding)) {
                     items(state.blockFamilies, key = { "b:" + it.name }) { f -> FamilyListRow(f, viewModel) { opened = f.name } }
                     item { SectionTitle(stringResource(R.string.iran_rules_settings_section)) }
@@ -95,6 +106,7 @@ fun IranRulesScreen(
                     }
                     items(state.protectClasses, key = { "p:" + it.name }) { f -> FamilyListRow(f, viewModel) { opened = f.name } }
                 }
+            }
         }
     }
 }
@@ -115,9 +127,9 @@ private fun FamilyListRow(
     viewModel: IranRulesViewModel,
     onOpen: () -> Unit,
 ) {
-    val summary =
-        listOfNotNull(strengthLabel(f.strength), if (f.isProtect) null else outcomeLabel(f.outcome), stringResource(R.string.iran_rules_phrase_count, f.phraseCount))
-            .joinToString(" · ")
+    val outcome = if (f.isProtect) null else outcomeLabel(f.outcome)
+    val count = stringResource(R.string.iran_rules_phrase_count, f.phraseCount)
+    val summary = listOfNotNull(strengthLabel(f.strength), outcome, count).joinToString(" · ")
     ListItem(
         modifier = Modifier.clickable(onClick = onOpen),
         headlineContent = { Text(familyLabel(f.name)) },
@@ -177,14 +189,7 @@ private fun FamilyPhrases(
                     label = { Text(stringResource(R.string.iran_rules_new_phrase_hint)) },
                     isError = error != null || detail.rejected,
                     supportingText = {
-                        val msg =
-                            error?.let { phraseErrorLabel(it) } ?: if (detail.rejected) stringResource(R.string.iran_rules_error_rejected) else null
-                        val p = detail.preview
-                        when {
-                            msg != null -> Text(msg)
-                            p != null && p.matched == 0 -> Text(stringResource(R.string.iran_rules_test_none))
-                            p != null -> Text(stringResource(R.string.iran_rules_test_result, p.matched, p.scanned) + "\n" + p.examples.joinToString("\n"))
-                        }
+                        PhraseFeedback(error, detail)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -262,12 +267,56 @@ private fun PhraseListRow(
         headlineContent = { Text(p.text) },
         supportingContent = tag?.let { { Text(it) } },
         trailingContent = {
-            when {
-                p.state == PhraseState.SHIPPED && protect -> Unit
-                p.state == PhraseState.SHIPPED -> TextButton(onClick = { viewModel.disablePhrase(p) }) { Text(stringResource(R.string.iran_rules_phrase_disable)) }
-                p.state == PhraseState.DISABLED -> TextButton(onClick = { viewModel.restorePhrase(p) }) { Text(stringResource(R.string.iran_rules_phrase_enable)) }
-                else -> TextButton(onClick = { viewModel.restorePhrase(p) }) { Text(stringResource(R.string.iran_rules_phrase_delete)) }
-            }
+            val action =
+                when (p.state) {
+                    PhraseState.SHIPPED -> {
+                        if (protect) null else PhraseAction(R.string.iran_rules_phrase_disable) { viewModel.disablePhrase(p) }
+                    }
+
+                    PhraseState.DISABLED -> {
+                        PhraseAction(R.string.iran_rules_phrase_enable) { viewModel.restorePhrase(p) }
+                    }
+
+                    PhraseState.YOURS -> {
+                        PhraseAction(R.string.iran_rules_phrase_delete) { viewModel.restorePhrase(p) }
+                    }
+                }
+            if (action != null) TextButton(onClick = action.run) { Text(stringResource(action.label)) }
         },
     )
 }
+
+@Composable
+private fun PhraseFeedback(
+    error: PhraseError?,
+    detail: FamilyDetail,
+) {
+    val preview = detail.preview
+    when {
+        error != null -> {
+            Text(phraseErrorLabel(error))
+        }
+
+        detail.rejected -> {
+            Text(stringResource(R.string.iran_rules_error_rejected))
+        }
+
+        preview == null -> {
+            Unit
+        }
+
+        preview.matched == 0 -> {
+            Text(stringResource(R.string.iran_rules_test_none))
+        }
+
+        else -> {
+            val head = stringResource(R.string.iran_rules_test_result, preview.matched, preview.scanned)
+            Text(head + "\n" + preview.examples.joinToString("\n"))
+        }
+    }
+}
+
+private class PhraseAction(
+    val label: Int,
+    val run: () -> Unit,
+)

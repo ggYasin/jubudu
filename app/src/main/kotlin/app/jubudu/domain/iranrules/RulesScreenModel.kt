@@ -53,6 +53,7 @@ object RulesScreenModel {
         userSettings: Map<String, String>,
     ): IranRulesState {
         val edited = overlay.rows.mapTo(HashSet()) { it.family } + overlay.switches.map { it.family }
+
         fun row(f: PackFamily) =
             FamilyRow(
                 name = f.name,

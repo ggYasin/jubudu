@@ -52,8 +52,12 @@ fun WhyThisSheet(
                 Text(highlighted(w.body, w.highlights, mark))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { viewModel.verdict(VerdictAction.NOT_SPAM, onDismiss) }) { Text(stringResource(R.string.why_not_spam)) }
-                OutlinedButton(onClick = { viewModel.verdict(VerdictAction.SPAM, onDismiss) }) { Text(stringResource(R.string.why_spam)) }
+                OutlinedButton(onClick = { viewModel.verdict(VerdictAction.NOT_SPAM, onDismiss) }) {
+                    Text(stringResource(R.string.why_not_spam))
+                }
+                OutlinedButton(onClick = { viewModel.verdict(VerdictAction.SPAM, onDismiss) }) {
+                    Text(stringResource(R.string.why_spam))
+                }
             }
             RuleExplanation.familyOf(w.reason)?.let { family ->
                 TextButton(onClick = { onEditRule(family) }) { Text(stringResource(R.string.why_edit_rule)) }
@@ -81,29 +85,38 @@ private fun highlighted(
 private fun reasonText(
     reason: WhyReason,
     ruleName: String?,
-): String =
+): String {
+    val arg: String? =
+        when (reason) {
+            is WhyReason.UserRule -> ruleName ?: reason.ruleId
+            is WhyReason.Protected -> familyLabel(reason.name)
+            is WhyReason.Family -> familyLabel(reason.name)
+            is WhyReason.OtherRule -> reason.id
+            else -> null
+        }
+    val res = reasonRes(reason)
+    return if (arg == null) stringResource(res) else stringResource(res, arg)
+}
+
+private fun reasonRes(reason: WhyReason): Int =
     when (reason) {
-        WhyReason.ManualChoice -> stringResource(R.string.why_manual)
-        WhyReason.ConversationSpam -> stringResource(R.string.why_conv_spam)
-        WhyReason.ConversationNotSpam -> stringResource(R.string.why_conv_not_spam)
-        is WhyReason.UserRule -> stringResource(R.string.why_user_rule, ruleName ?: reason.ruleId)
-        is WhyReason.Protected -> stringResource(R.string.why_protected, familyLabel(reason.name))
-        is WhyReason.Family ->
-            stringResource(
-                if (reason.outcome == PackOutcome.SPAM) R.string.why_family_spam else R.string.why_family_promo,
-                familyLabel(reason.name),
-            )
-        is WhyReason.Stage ->
-            stringResource(
-                when (reason.stage) {
-                    "@directory" -> R.string.why_stage_directory
-                    "@code" -> R.string.why_stage_code
-                    "@scam" -> R.string.why_stage_scam
-                    "@contact" -> R.string.why_stage_contact
-                    "@invariant" -> R.string.why_stage_invariant
-                    else -> R.string.why_no_rule
-                },
-            )
-        is WhyReason.OtherRule -> stringResource(R.string.why_other_rule, reason.id)
-        WhyReason.NoRule -> stringResource(R.string.why_no_rule)
+        WhyReason.ManualChoice -> R.string.why_manual
+        WhyReason.ConversationSpam -> R.string.why_conv_spam
+        WhyReason.ConversationNotSpam -> R.string.why_conv_not_spam
+        is WhyReason.UserRule -> R.string.why_user_rule
+        is WhyReason.Protected -> R.string.why_protected
+        is WhyReason.Family -> if (reason.outcome == PackOutcome.SPAM) R.string.why_family_spam else R.string.why_family_promo
+        is WhyReason.Stage -> stageRes(reason.stage)
+        is WhyReason.OtherRule -> R.string.why_other_rule
+        WhyReason.NoRule -> R.string.why_no_rule
+    }
+
+private fun stageRes(stage: String): Int =
+    when (stage) {
+        "@directory" -> R.string.why_stage_directory
+        "@code" -> R.string.why_stage_code
+        "@scam" -> R.string.why_stage_scam
+        "@contact" -> R.string.why_stage_contact
+        "@invariant" -> R.string.why_stage_invariant
+        else -> R.string.why_no_rule
     }

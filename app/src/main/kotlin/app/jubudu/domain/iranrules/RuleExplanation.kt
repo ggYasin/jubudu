@@ -9,19 +9,31 @@ sealed interface WhyReason {
 
     data object ConversationNotSpam : WhyReason
 
-    data class UserRule(val ruleId: String) : WhyReason
+    data class UserRule(
+        val ruleId: String,
+    ) : WhyReason
 
     /** A protect class kept the message; [name] is the class (`bank`, `code`, ...). */
-    data class Protected(val name: String) : WhyReason
+    data class Protected(
+        val name: String,
+    ) : WhyReason
 
     /** A block family decided; [outcome] is its result, [variant] the id tail (`campaign`, `marker`, `weak`) or null. */
-    data class Family(val name: String, val outcome: PackOutcome, val variant: String?) : WhyReason
+    data class Family(
+        val name: String,
+        val outcome: PackOutcome,
+        val variant: String?,
+    ) : WhyReason
 
     /** A stage of the categorizer other than the Iranian rules (`@directory`, `@code`, `@scam`, `@contact`, `@none`, `@invariant`). */
-    data class Stage(val stage: String) : WhyReason
+    data class Stage(
+        val stage: String,
+    ) : WhyReason
 
     /** A bundled or older rule id of another shape. */
-    data class OtherRule(val id: String) : WhyReason
+    data class OtherRule(
+        val id: String,
+    ) : WhyReason
 
     data object NoRule : WhyReason
 }
