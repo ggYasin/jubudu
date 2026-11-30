@@ -39,6 +39,13 @@ data class CodeDeliveryInput(
     /** The app is in the foreground showing this message's conversation. */
     val appShowingConversation: Boolean,
     val deviceLocked: Boolean,
+    /** Now minus the message's sent/received time. Negative (clock skew) counts as fresh. */
+    val messageAgeMs: Long = 0L,
+    /**
+     * A code notification can actually be posted (notifications allowed, the code channel not
+     * blocked, the Inbox section on). When false a notification does not count as "shown".
+     */
+    val canPostCodeNotification: Boolean = true,
 )
 
 data class CodeActions(
@@ -72,17 +79,34 @@ data class CodeActions(
  *  - While the app shows the conversation, there is no notification and no
  *    popup, and the code is copied (a foreground app may write the clipboard).
  *  - On a locked device the popup is not requested (the heads-up stands in).
- *  - Mark read applies only after the code was copied or shown (copy, a
- *    notification or a popup), and runs before the notification is posted,
+ *  - A code older than [FRESH_CODE_MS] (catch-up import, late delivery, restore) is not
+ *    a code message: no copy, code notification, popup or mark read, only what an
+ *    ordinary old message gets. CODE and HEADS_UP are the same notification on the
+ *    high-importance code channel, so "Copy and notify" is also a heads-up.
+ *  - Mark read applies only after the code was copied or shown (copy, or a code
+ *    notification that can really be posted), and runs before the notification is posted,
  *    because marking read cancels the message's notifications.
  */
 object CodeDelivery {
+    /** A code older than this is stale: it gets what an ordinary old message gets (10 minutes, as the inbox banner). */
+    const val FRESH_CODE_MS = 10L * 60 * 1000
+
+    /**
+     * Whether a code from this sender / conversation may be offered at all (copied, notified, or shown
+     * in the inbox banner). The one rule shared by [decide] and the banner.
+     */
+    fun codeAllowed(
+        contact: ContactStatus,
+        neverFromContacts: Boolean,
+        neverRetrieveFromConversation: Boolean,
+    ): Boolean = !(neverFromContacts && contact == ContactStatus.YES) && !neverRetrieveFromConversation
+
     fun decide(input: CodeDeliveryInput): CodeActions {
         val handled =
             input.codeKind == CodeKind.VERIFICATION &&
+                input.messageAgeMs <= FRESH_CODE_MS &&
                 input.mode != CodeArrivalMode.OFF &&
-                !(input.neverFromContacts && input.contact == ContactStatus.YES) &&
-                !input.neverRetrieveFromConversation
+                codeAllowed(input.contact, input.neverFromContacts, input.neverRetrieveFromConversation)
         if (!handled) {
             return CodeActions(
                 copyToClipboard = false,
@@ -108,7 +132,10 @@ object CodeDelivery {
                 mode == CodeArrivalMode.COPY_AND_NOTIFY -> CodeNotificationStyle.CODE
                 else -> CodeNotificationStyle.HEADS_UP
             }
-        val shown = copy || wantsPopup || notification == CodeNotificationStyle.CODE || notification == CodeNotificationStyle.HEADS_UP
+        // "Shown" for mark read: copied, or a code notification that can really be posted. The popup flag does
+        // not count yet (no overlay exists; the overlay work order adds it once the popup really appears).
+        val codeNotification = notification == CodeNotificationStyle.CODE || notification == CodeNotificationStyle.HEADS_UP
+        val shown = copy || (codeNotification && input.canPostCodeNotification)
         val markRead = input.markReadSetting && shown
         val order =
             buildList {

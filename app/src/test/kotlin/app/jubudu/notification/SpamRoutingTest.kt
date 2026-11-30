@@ -70,6 +70,7 @@ class SpamRoutingTest {
             transactionNotifier = transactionNotifier,
             mutedSenderGate = mutedGate,
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
+            clock = { 60_000L },
         )
 
     private fun shade() = shadowOf(context.getSystemService(NotificationManager::class.java))

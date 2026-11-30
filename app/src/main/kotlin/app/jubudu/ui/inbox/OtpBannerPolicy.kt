@@ -14,7 +14,7 @@ object OtpBannerPolicy {
      * on launch: 10 minutes keeps every still-usable code visible without
      * ever resurrecting a dead one.
      */
-    const val MAX_AGE_MS = 10L * 60 * 1000
+    const val MAX_AGE_MS = app.jubudu.domain.delivery.CodeDelivery.FRESH_CODE_MS
 
     /**
      * Picks the newest still-fresh OTP the user has not handled.

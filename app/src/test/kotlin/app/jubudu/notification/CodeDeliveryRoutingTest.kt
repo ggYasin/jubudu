@@ -50,14 +50,22 @@ class CodeDeliveryRoutingTest {
     private var contact = ContactStatus.NO
     private var contactLookups = 0
     private var locked = false
+    private var now = 5_000L
+    private var canPost = true
+    private var copyThrows = false
+    private var markReadThrows = false
 
     private val effects =
         object : CodeEffects {
             override fun copy(code: String) {
+                if (copyThrows) throw SecurityException("blocked")
                 events += "copy:$code"
             }
 
+            override suspend fun canPostCodeNotification() = canPost
+
             override suspend fun markRead(messageId: Long) {
+                if (markReadThrows) error("db")
                 events += "markRead:$messageId"
             }
 
@@ -106,6 +114,7 @@ class CodeDeliveryRoutingTest {
                     override fun isShowingConversation(threadId: Long) = false
                 },
             codeEffects = effects,
+            clock = { now },
         )
 
     private fun otp(
@@ -244,10 +253,76 @@ class CodeDeliveryRoutingTest {
                 contactChecker = { ContactStatus.NO },
                 deviceState = AndroidDeviceState(context),
                 codeEffects = real,
+                clock = { now },
             )
         runBlocking { deliver.route(message) }
         val clip = clipboard.primaryClip
         assertThat(clip?.getItemAt(0)?.text?.toString()).isEqualTo("482913")
         assertThat(manager.activeNotifications.map { it.id }).contains(NotificationIds.otp(message.id))
+    }
+
+    @Test
+    fun `a throwing copy still leaves the code notification with its Copy action`() {
+        copyThrows = true
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsExactly("notify:CODE")
+    }
+
+    @Test
+    fun `a throwing copy with mark read on still marks read because the notification shows the code`() {
+        copyThrows = true
+        codeSettings = CodeDeliverySettings(markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsExactly("markRead:7", "notify:CODE").inOrder()
+    }
+
+    @Test
+    fun `a failed copy in silent mode marks nothing read, nobody saw the code`() {
+        copyThrows = true
+        codeSettings = CodeDeliverySettings(mode = CodeArrivalMode.COPY_SILENT, markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsExactly("notify:NORMAL")
+    }
+
+    @Test
+    fun `a throwing mark read does not stop the notification`() {
+        markReadThrows = true
+        codeSettings = CodeDeliverySettings(markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsExactly("copy:482913", "notify:CODE").inOrder()
+    }
+
+    @Test
+    fun `popup mode with notifications blocked marks nothing read`() {
+        canPost = false
+        codeSettings = CodeDeliverySettings(mode = CodeArrivalMode.POPUP, markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).doesNotContain("markRead:7")
+    }
+
+    @Test
+    fun `copy and notify with notifications blocked still copies and marks read because it was copied`() {
+        canPost = false
+        codeSettings = CodeDeliverySettings(markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsAtLeast("copy:482913", "markRead:7").inOrder()
+    }
+
+    @Test
+    fun `an old code message gets only the ordinary notification`() {
+        now = 1_000L + 3L * 60 * 60 * 1000
+        codeSettings = CodeDeliverySettings(markRead = true)
+        runBlocking { router.route(otp()) }
+        assertThat(events).containsExactly("notify:NORMAL")
+    }
+
+    @Test
+    fun `a scam flagged code message is never copied or code-notified, muted or not`() {
+        runBlocking {
+            router.route(otp().copy(subCategory = app.jubudu.domain.model.SubCategory.SCAM))
+            settings.setMutedSenders(setOf("TESTBK"))
+            router.route(otp().copy(subCategory = app.jubudu.domain.model.SubCategory.SCAM))
+        }
+        assertThat(events).isEmpty()
     }
 }

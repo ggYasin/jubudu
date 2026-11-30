@@ -44,6 +44,9 @@ class CatchUpNotifierTest {
 
     private val settings = FakeSettingsRepository()
 
+    /** The router's clock: the fixtures' timestamps are a few seconds after zero, so "now" starts just after them. */
+    private var now = 3_000L
+
     private val router =
         IncomingMessageRouter(
             context = context,
@@ -76,6 +79,7 @@ class CatchUpNotifierTest {
                 ),
             mutedSenderGate = MutedSenderGate(settings),
             applicationScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
+            clock = { now },
         )
     private val notifier = CatchUpNotifier(context, router, NotificationSectionGate(FakeSettingsRepository()))
 
@@ -141,6 +145,38 @@ class CatchUpNotifierTest {
         runBlocking {
             notifier.notifyFresh(listOf(otpMessage), 1)
             assertThat(shade().getNotification(NotificationIds.otp(otpMessage.id))).isNotNull()
+        }
+
+    private val clipboard get() = context.getSystemService(android.content.ClipboardManager::class.java)!!
+
+    private fun clipText() =
+        clipboard.primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString()
+
+    private fun oldCode(i: Int) = otpMessage.copy(id = 100L + i, threadId = 100L + i, timestamp = 2_000L, extractedOtp = "50000$i")
+
+    @Test
+    fun `five old code messages caught up produce zero clipboard writes and no code notification`() =
+        runBlocking {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("user", "user data"))
+            now = 2_000L + 2L * 60 * 60 * 1000 // two hours later
+            val old = (1..5).map(::oldCode)
+            notifier.notifyFresh(old, old.size)
+            assertThat(clipText()).isEqualTo("user data")
+            old.forEach { assertThat(shade().getNotification(NotificationIds.otp(it.id))).isNull() }
+        }
+
+    @Test
+    fun `a code seconds old is still copied, an old one in the same batch is not`() =
+        runBlocking {
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("user", "user data"))
+            now = 2_000L + 2L * 60 * 60 * 1000
+            notifier.notifyFresh(listOf(oldCode(1)), 1)
+            assertThat(clipText()).isEqualTo("user data")
+            notifier.notifyFresh(listOf(oldCode(2).copy(timestamp = now - 5_000L)), 1)
+            assertThat(clipText()).isEqualTo("500002")
         }
 
     @Test

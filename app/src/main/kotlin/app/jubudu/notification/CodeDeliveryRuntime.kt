@@ -87,6 +87,9 @@ interface CodeEffects {
 
     suspend fun markRead(messageId: Long)
 
+    /** Whether a code notification can really be posted now (see [OtpNotifier.canPost]). */
+    suspend fun canPostCodeNotification(): Boolean = true
+
     /** Posts the notification for [style]; [NONE][CodeNotificationStyle.NONE] is never passed. */
     suspend fun notify(
         message: MessageEntity,
@@ -112,6 +115,8 @@ class DefaultCodeEffects(
     }
 
     override suspend fun markRead(messageId: Long) = markReadAction(messageId)
+
+    override suspend fun canPostCodeNotification(): Boolean = otpNotifier.canPost()
 
     override suspend fun notify(
         message: MessageEntity,

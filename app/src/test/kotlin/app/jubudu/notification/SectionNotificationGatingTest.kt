@@ -136,6 +136,7 @@ class SectionNotificationGatingTest {
                     transactionNotifier,
                     mutedGate,
                     this,
+                    clock = { 60_000L },
                 )
             val catchUp = CatchUpNotifier(context, router, gate)
             sections(inbox = false)

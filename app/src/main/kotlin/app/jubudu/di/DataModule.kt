@@ -90,6 +90,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -440,12 +441,18 @@ object DataModule {
         @ApplicationScope appScope: CoroutineScope,
         settingsRepository: SettingsRepository,
     ): CodeSettingsSource {
-        val mode = hotGate(appScope, settingsRepository.codeArrivalMode, CodeArrivalMode.DEFAULT)
-        val never = hotGate(appScope, settingsRepository.neverCodesFromContacts, true)
-        val markRead = hotGate(appScope, settingsRepository.markCodeMessagesRead, false)
-        val size = hotGate(appScope, settingsRepository.otpDisplaySize, OtpDisplaySize.DEFAULT)
-        val actions = hotGate(appScope, settingsRepository.notificationActions, MessageNotifier.DEFAULT_SELECTED)
-        return CodeSettingsSource { CodeDeliverySettings(mode(), never(), markRead(), size(), actions()) }
+        // ONE combined warm source with ONE short bounded wait; if it is not warm in time the receive path
+        // uses the safe defaults (copy and notify, never from contacts on, mark read off) instead of blocking.
+        val combined =
+            combine(
+                settingsRepository.codeArrivalMode,
+                settingsRepository.neverCodesFromContacts,
+                settingsRepository.markCodeMessagesRead,
+                settingsRepository.otpDisplaySize,
+                settingsRepository.notificationActions,
+            ) { mode, never, markRead, size, actions -> CodeDeliverySettings(mode, never, markRead, size, actions) }
+        val gate = hotGate(appScope, combined, CodeDeliverySettings(), CODE_SETTINGS_WAIT_MS)
+        return CodeSettingsSource { gate() }
     }
 
     @Provides
@@ -471,13 +478,17 @@ object DataModule {
         messageRepository: dagger.Lazy<MessageRepository>,
     ): CodeEffects = DefaultCodeEffects(context, otpNotifier, messageNotifier, appScope) { messageRepository.get().markRead(it) }
 
+    /** The receive path never waits longer than this for the code settings; then it uses the defaults. */
+    private const val CODE_SETTINGS_WAIT_MS = 500L
+
     /** Test seam for [hotGate] - the contract is pinned by HotGateTest. */
     @androidx.annotation.VisibleForTesting
     fun <T> hotGateForTest(
         scope: CoroutineScope,
         source: Flow<T>,
         initial: T,
-    ): suspend () -> T = hotGate(scope, source, initial)
+        waitMs: Long = 2_000,
+    ): suspend () -> T = hotGate(scope, source, initial, waitMs)
 
     /**
      * Bridges a DataStore-backed settings flow to a suspend getter that can
@@ -494,6 +505,7 @@ object DataModule {
         scope: CoroutineScope,
         source: Flow<T>,
         initial: T,
+        waitMs: Long = 2_000,
     ): suspend () -> T {
         val ready = CompletableDeferred<Unit>()
         val state =
@@ -501,7 +513,7 @@ object DataModule {
                 .onEach { if (!ready.isCompleted) ready.complete(Unit) }
                 .stateIn(scope, SharingStarted.Eagerly, initial)
         return {
-            withTimeoutOrNull(2_000) { ready.await() }
+            withTimeoutOrNull(waitMs) { ready.await() }
             state.value
         }
     }

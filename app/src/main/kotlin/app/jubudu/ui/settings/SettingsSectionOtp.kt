@@ -109,7 +109,7 @@ internal fun SettingsContext.otpDialogs(which: SettingsDialog) {
                     dialog = null
                 },
                 onDismiss = { dialog = null },
-                note = stringResource(R.string.code_arrival_note),
+                note = stringResource(codeArrivalNoteRes(state.codeArrivalMode)),
             )
         }
 
@@ -294,4 +294,13 @@ private fun otpSizeLabel(size: OtpDisplaySize): String =
         OtpDisplaySize.OPTION_3 -> stringResource(R.string.otp_size_3)
         OtpDisplaySize.OPTION_4 -> stringResource(R.string.otp_size_4)
         OtpDisplaySize.OPTION_5 -> stringResource(R.string.otp_size_5)
+    }
+
+/** The note under the "When a code arrives" choice, accurate for the selected mode (only the notification modes have a Copy button). */
+internal fun codeArrivalNoteRes(mode: CodeArrivalMode): Int =
+    when (mode) {
+        CodeArrivalMode.OFF -> R.string.code_arrival_note_off
+        CodeArrivalMode.COPY_SILENT -> R.string.code_arrival_note_copy_silent
+        CodeArrivalMode.COPY_AND_NOTIFY -> R.string.code_arrival_note_copy_notify
+        CodeArrivalMode.POPUP -> R.string.code_arrival_note_popup
     }

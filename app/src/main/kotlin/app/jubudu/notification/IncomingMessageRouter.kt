@@ -12,10 +12,12 @@ import app.jubudu.domain.delivery.CodeDelivery
 import app.jubudu.domain.delivery.CodeDeliveryInput
 import app.jubudu.domain.delivery.CodeEffect
 import app.jubudu.domain.delivery.CodeKind
+import app.jubudu.domain.delivery.CodeNotificationStyle
 import app.jubudu.domain.delivery.ContactStatus
 import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.SubCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -63,6 +65,7 @@ class IncomingMessageRouter
         private val deviceState: DeviceState = AndroidDeviceState(context),
         private val codeEffects: CodeEffects =
             DefaultCodeEffects(context, otpNotifier, messageNotifier, applicationScope) { },
+        private val clock: () -> Long = System::currentTimeMillis,
     ) {
         /** Routes [entity] to its notification (or to silence). */
         suspend fun route(entity: MessageEntity) {
@@ -91,9 +94,9 @@ class IncomingMessageRouter
             // below, so a muted sender still gets the code actions; only its
             // ordinary message notification is dropped (the decision says so).
             val code = entity.extractedOtp
-            // Exception: a scam-flagged code message from a muted sender keeps the
-            // old behaviour (the scam warning only; no code is copied from it).
-            if (entity.category == Category.OTP && code != null && !(muted && entity.subCategory == SubCategory.SCAM)) {
+            // Exception: a scam-flagged code message, muted sender or not, is never a code
+            // delivery: nothing is copied, no code notification, only the scam warning below.
+            if (entity.category == Category.OTP && code != null && entity.subCategory != SubCategory.SCAM) {
                 deliverCode(entity, code, muted)
                 return
             }
@@ -192,12 +195,41 @@ class IncomingMessageRouter
             code: String,
             muted: Boolean,
         ) {
+            // Nothing in here may throw out of the receive path: the message is already stored.
+            try {
+                runDelivery(entity, code, muted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Diag.e(TAG, "code delivery failed", e, id("message", entity.id))
+            }
+        }
+
+        private suspend fun runDelivery(
+            entity: MessageEntity,
+            code: String,
+            muted: Boolean,
+        ) {
             val settings = codeSettings.current()
             val senderStatus =
                 if (settings.neverFromContacts) {
-                    withContext(Dispatchers.IO) { contactChecker.check(entity.sender) }
+                    try {
+                        withContext(Dispatchers.IO) { contactChecker.check(entity.sender) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        ContactStatus.UNKNOWN
+                    }
                 } else {
                     ContactStatus.UNKNOWN
+                }
+            val canPost =
+                try {
+                    codeEffects.canPostCodeNotification()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    true
                 }
             val actions =
                 CodeDelivery.decide(
@@ -212,6 +244,8 @@ class IncomingMessageRouter
                         neverRetrieveFromConversation = false,
                         appShowingConversation = deviceState.isShowingConversation(entity.threadId),
                         deviceLocked = deviceState.isLocked(),
+                        messageAgeMs = clock() - entity.timestamp,
+                        canPostCodeNotification = canPost,
                     ),
                 )
             Diag.d(
@@ -222,14 +256,28 @@ class IncomingMessageRouter
                 label("senderStatus", senderStatus),
                 flag("handled", actions.codeHandled),
             )
+            val codeNotification =
+                actions.notification == CodeNotificationStyle.CODE || actions.notification == CodeNotificationStyle.HEADS_UP
+            var copyFailed = false
             for (effect in actions.order) {
+                // Mark read only after something was really copied or can really be seen: a failed copy
+                // with no postable code notification means nobody saw the code.
+                if (effect == CodeEffect.MARK_READ && copyFailed && !(codeNotification && canPost)) continue
                 // One line per effect, in the order they run (the emulator scenario reads these; never the code).
                 Diag.i(TAG, "code effect", id("message", entity.id), label("effect", effect))
-                when (effect) {
-                    CodeEffect.COPY -> codeEffects.copy(code)
-                    CodeEffect.MARK_READ -> codeEffects.markRead(entity.id)
-                    CodeEffect.NOTIFY -> codeEffects.notify(entity, code, actions.notification, settings)
-                    CodeEffect.POPUP -> codeEffects.requestPopup(entity)
+                // Each effect is isolated: a failing copy must not stop the code notification with its Copy action.
+                try {
+                    when (effect) {
+                        CodeEffect.COPY -> codeEffects.copy(code)
+                        CodeEffect.MARK_READ -> codeEffects.markRead(entity.id)
+                        CodeEffect.NOTIFY -> codeEffects.notify(entity, code, actions.notification, settings)
+                        CodeEffect.POPUP -> codeEffects.requestPopup(entity)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (effect == CodeEffect.COPY) copyFailed = true
+                    Diag.e(TAG, "code effect failed", e, id("message", entity.id), label("effect", effect))
                 }
             }
         }

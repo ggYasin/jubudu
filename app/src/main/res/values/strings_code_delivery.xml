@@ -5,7 +5,10 @@
     <string name="code_arrival_copy_silent">Copy silently</string>
     <string name="code_arrival_copy_notify">Copy and notify</string>
     <string name="code_arrival_popup">Popup</string>
-    <string name="code_arrival_note">Copying runs in the background. Android lets apps write to the clipboard without being open, but some phone makers block it. When your phone blocks it, use the Copy button on the code notification. The popup window is coming in a later update; until then this choice shows the code as a pop-up notification with a Copy button.</string>
+    <string name="code_arrival_note_off">Messages with a code arrive as ordinary notifications. Nothing is copied and no code notification is shown.</string>
+    <string name="code_arrival_note_copy_silent">The code is copied without a notification of its own, and the ordinary message notification has no Copy button. Some phones block copying while the app is closed; if yours does, choose Copy and notify, which gives the notification a Copy button.</string>
+    <string name="code_arrival_note_copy_notify">The code is copied and a notification with a Copy button appears. If your phone blocks copying while the app is closed, tap that button.</string>
+    <string name="code_arrival_note_popup">Nothing is copied automatically. The popup window is coming in a later update; until then a code shows as a pop-up notification with a Copy button.</string>
     <string name="settings_code_never_contacts">Never use codes from my contacts</string>
     <string name="settings_code_never_contacts_summary">Messages from people in your contacts are never copied or shown as codes. Without the contacts permission the app cannot tell, so every sender counts as not a contact.</string>
     <string name="settings_code_mark_read">Mark code messages as read</string>

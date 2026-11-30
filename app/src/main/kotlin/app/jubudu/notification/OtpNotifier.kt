@@ -87,6 +87,19 @@ class OtpNotifier
             }
         }
 
+        /**
+         * Whether [notify] would really post: the Inbox section on, notifications allowed for the app and the
+         * code channel not blocked. The router asks BEFORE marking read, so a code nobody could see is not marked.
+         */
+        suspend fun canPost(): Boolean {
+            if (!sectionGate.allows(StartDestination.INBOX)) return false
+            Channels.ensureCreated(context)
+            val manager = NotificationManagerCompat.from(context)
+            if (!manager.areNotificationsEnabled()) return false
+            val importance = manager.getNotificationChannel(Channels.OTP)?.importance
+            return importance != NotificationManagerCompat.IMPORTANCE_NONE
+        }
+
         /** Builds the notification; internal so tests can inspect it without posting. */
         internal fun build(
             message: MessageEntity,

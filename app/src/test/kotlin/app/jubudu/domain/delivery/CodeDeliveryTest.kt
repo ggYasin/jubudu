@@ -19,7 +19,9 @@ class CodeDeliveryTest {
         neverRetrieve: Boolean = false,
         showing: Boolean = false,
         locked: Boolean = false,
-    ) = CodeDeliveryInput(kind, contact, mode, neverFromContacts, markRead, muted, neverRetrieve, showing, locked)
+        ageMs: Long = 0L,
+        canPost: Boolean = true,
+    ) = CodeDeliveryInput(kind, contact, mode, neverFromContacts, markRead, muted, neverRetrieve, showing, locked, ageMs, canPost)
 
     @Test
     fun `copy and notify copies then notifies with the code notification`() {
@@ -154,14 +156,17 @@ class CodeDeliveryTest {
         for (kind in listOf(null, CodeKind.VERIFICATION, CodeKind.OTHER)) {
             for (contact in ContactStatus.entries) {
                 for (mode in CodeArrivalMode.entries) {
-                    for (bits in 0 until 64) {
+                    for (bits in 0 until 256) {
                         val never = bits and 1 != 0
                         val mark = bits and 2 != 0
                         val muted = bits and 4 != 0
                         val nr = bits and 8 != 0
                         val show = bits and 16 != 0
                         val lock = bits and 32 != 0
-                        val a = CodeDelivery.decide(CodeDeliveryInput(kind, contact, mode, never, mark, muted, nr, show, lock))
+                        val stale = bits and 64 != 0
+                        val canPost = bits and 128 != 0
+                        val age = if (stale) CodeDelivery.FRESH_CODE_MS + 1 else CodeDelivery.FRESH_CODE_MS
+                        val a = CodeDelivery.decide(CodeDeliveryInput(kind, contact, mode, never, mark, muted, nr, show, lock, age, canPost))
                         count++
                         // Order lists exactly the effects that apply, in the fixed relative order.
                         assertThat(a.order).containsNoDuplicates()
@@ -174,8 +179,11 @@ class CodeDeliveryTest {
                         if (a.markRead) {
                             assertThat(mark).isTrue()
                             assertThat(a.codeHandled).isTrue()
-                            assertThat(a.copyToClipboard || a.popup || a.notification != CodeNotificationStyle.NONE).isTrue()
+                            val codeNote = a.notification == CodeNotificationStyle.CODE || a.notification == CodeNotificationStyle.HEADS_UP
+                            assertThat(a.copyToClipboard || (codeNote && canPost)).isTrue()
                         }
+                        // An old code is only an ordinary old message.
+                        if (stale) assertThat(a.codeHandled).isFalse()
                         // Nothing code-like for an unhandled message.
                         if (!a.codeHandled) {
                             assertThat(a.copyToClipboard || a.popup || a.markRead).isFalse()
@@ -195,6 +203,37 @@ class CodeDeliveryTest {
                 }
             }
         }
-        assertThat(count).isEqualTo(3 * 3 * 4 * 64)
+        assertThat(count).isEqualTo(3 * 3 * 4 * 256)
+    }
+
+    @Test
+    fun `a stale code gets no copy, popup, code notification or mark read`() {
+        for (mode in CodeArrivalMode.entries) {
+            val a = CodeDelivery.decide(input(mode = mode, markRead = true, ageMs = CodeDelivery.FRESH_CODE_MS + 1))
+            assertThat(a.codeHandled).isFalse()
+            assertThat(a.copyToClipboard).isFalse()
+            assertThat(a.popup).isFalse()
+            assertThat(a.markRead).isFalse()
+            assertThat(a.notification).isEqualTo(CodeNotificationStyle.NORMAL)
+        }
+        val muted = CodeDelivery.decide(input(muted = true, ageMs = CodeDelivery.FRESH_CODE_MS + 1))
+        assertThat(muted.order).isEmpty()
+    }
+
+    @Test
+    fun `a code from seconds ago and one exactly at the limit are fresh, a skewed future one too`() {
+        for (age in listOf(5_000L, CodeDelivery.FRESH_CODE_MS, -60_000L)) {
+            assertThat(CodeDelivery.decide(input(ageMs = age)).copyToClipboard).isTrue()
+        }
+    }
+
+    @Test
+    fun `mark read does not apply when the code notification cannot be posted and nothing was copied`() {
+        val a = CodeDelivery.decide(input(mode = CodeArrivalMode.POPUP, markRead = true, canPost = false))
+        assertThat(a.markRead).isFalse()
+        val b = CodeDelivery.decide(input(mode = CodeArrivalMode.POPUP, markRead = true, canPost = true))
+        assertThat(b.markRead).isTrue()
+        // A copy alone is enough.
+        assertThat(CodeDelivery.decide(input(markRead = true, canPost = false)).markRead).isTrue()
     }
 }
