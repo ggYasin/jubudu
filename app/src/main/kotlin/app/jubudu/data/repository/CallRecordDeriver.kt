@@ -24,8 +24,7 @@ internal object CallRecordDeriver {
                     count = it.count,
                     sourceMessageId = messageId,
                 )
-            }
-            .filterNot { it.callerKey == normalizedSender || PhoneNumberKey.looselySame(it.callerKey, normalizedSender) }
+            }.filterNot { it.callerKey == normalizedSender || PhoneNumberKey.looselySame(it.callerKey, normalizedSender) }
     }
 
     /** Replaces the rows of [messageId]; [active] false (spam, deleted) only clears them. */
