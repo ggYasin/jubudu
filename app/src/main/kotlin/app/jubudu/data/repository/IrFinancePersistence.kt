@@ -246,12 +246,13 @@ internal class IrFinancePersistence(
         val candidates = authorisationsAround(receivedAt, extractor)
         if (candidates.isEmpty()) return null
         val used = transactionDao.usedMerchantSources(candidates.map { it.id }).toSet()
-        val competing =
+        val unjoined =
             transactionDao.unjoinedDebits(
                 row.bankName,
                 debit.occurredAt - MerchantJoin.WINDOW_AFTER_MS,
                 debit.occurredAt + MerchantJoin.WINDOW_BEFORE_MS,
-            ).mapNotNull { joinDebit(it, extractor) }
+            )
+        val competing = unjoined.mapNotNull { joinDebit(it, extractor) }
         return MerchantJoin.join(debit, candidates, used, settingsOf(extractor, debit.bank), competing)
     }
 
