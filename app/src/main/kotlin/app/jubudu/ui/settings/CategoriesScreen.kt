@@ -173,6 +173,7 @@ fun CategoriesScreen(
                 val handle = stringResource(R.string.pill_order_drag_handle, name)
                 val moveUp = stringResource(R.string.pill_order_move_up, name)
                 val moveDown = stringResource(R.string.pill_order_move_down, name)
+                val showLabel = stringResource(R.string.categories_show, name)
                 val position = stringResource(R.string.pill_order_position, index + 1, drag.order.size)
                 Row(
                     modifier =
@@ -249,7 +250,7 @@ fun CategoriesScreen(
                     Switch(
                         checked = pill !in config.hidden,
                         onCheckedChange = { viewModel.toggleHidden(pill) },
-                        modifier = Modifier.semantics { contentDescription = stringResource(R.string.categories_show, name) },
+                        modifier = Modifier.semantics { contentDescription = showLabel },
                     )
                 }
             }
