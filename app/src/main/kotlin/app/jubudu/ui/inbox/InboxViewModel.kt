@@ -26,6 +26,8 @@ import app.jubudu.domain.model.Category
 import app.jubudu.domain.model.InboxPill
 import app.jubudu.domain.model.MessageSortOrder
 import app.jubudu.domain.model.OtpDisplaySize
+import app.jubudu.domain.model.PillAppearance
+import app.jubudu.domain.model.PillIcon
 import app.jubudu.domain.model.SwipeAction
 import app.jubudu.domain.model.SwipeDeadZone
 import app.jubudu.domain.model.TimeFormat
@@ -176,6 +178,8 @@ data class InboxUiState(
     val otpDisplaySize: OtpDisplaySize = OtpDisplaySize.DEFAULT,
     /** Master switch: when false rows ignore horizontal drags entirely. */
     val swipeActionsEnabled: Boolean = true,
+    /** F22: horizontal swipes move between categories. */
+    val swipeBetweenCategories: Boolean = true,
     val swipeStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
@@ -348,7 +352,13 @@ class InboxViewModel
 
         /** The Settings-side pill customisation, resolved for rendering. */
         private val pillConfig: Flow<InboxPillConfig> =
-            combine(settings.inboxPillOrder, settings.inboxHiddenPills, ::InboxPillConfig)
+            combine(
+                settings.inboxPillOrder,
+                settings.inboxHiddenPills,
+                settings.inboxPillNames,
+                settings.inboxPillIcons,
+                ::InboxPillConfig,
+            )
 
         /**
          * The filter every query and the chip row actually use: the user's
@@ -460,6 +470,7 @@ class InboxViewModel
             val swipeDeadZone: SwipeDeadZone = SwipeDeadZone.DEFAULT,
             val showUnreadToggle: Boolean = true,
             val swipeActionsEnabled: Boolean = true,
+            val swipeBetweenCategories: Boolean = true,
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
         )
@@ -475,6 +486,7 @@ class InboxViewModel
                 .combine(settings.swipeDeadZone) { chrome, zone -> chrome.copy(swipeDeadZone = zone) }
                 .combine(settings.inboxUnreadToggle) { chrome, shown -> chrome.copy(showUnreadToggle = shown) }
                 .combine(settings.swipeActionsEnabled) { chrome, on -> chrome.copy(swipeActionsEnabled = on) }
+                .combine(settings.swipeBetweenCategories) { chrome, on -> chrome.copy(swipeBetweenCategories = on) }
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
 
@@ -494,6 +506,7 @@ class InboxViewModel
                     richAvatars = chromeState.richAvatars,
                     otpDisplaySize = chromeState.otpDisplaySize,
                     swipeActionsEnabled = chromeState.swipeActionsEnabled,
+                    swipeBetweenCategories = chromeState.swipeBetweenCategories,
                     swipeStart = chromeState.swipeStart,
                     swipeEnd = chromeState.swipeEnd,
                     swipeDeadZone = chromeState.swipeDeadZone,
@@ -512,6 +525,50 @@ class InboxViewModel
             // The chips are gated on the loaded state, so this cannot run on
             // the null placeholder; the fallback only keeps the type honest.
             filter.update { (it ?: InboxFilterState()).selectPill(pill) }
+        }
+
+        /** F22: moves to the previous/next visible category (or All at the start). */
+        fun swipeCategory(forward: Boolean) {
+            val visible = uiState.value.pills.visible
+            filter.update { current ->
+                val state = current ?: InboxFilterState()
+                val landing = CategoryTabs.swipeTarget(visible, state.pill, forward) ?: return@update state
+                state.copy(pill = landing.pill)
+            }
+        }
+
+        /** F27: long-press "Rename"; blank restores the built-in name. */
+        fun renamePill(
+            pill: InboxPill,
+            name: String,
+        ) {
+            viewModelScope.launch {
+                val cleaned = PillAppearance.cleanLabel(name)
+                val labels = settings.inboxPillNames.first()
+                settings.setInboxPillNames(if (cleaned.isEmpty()) labels - pill else labels + (pill to cleaned))
+            }
+        }
+
+        /** F27: long-press "Change icon". */
+        fun setPillIcon(
+            pill: InboxPill,
+            icon: PillIcon,
+        ) {
+            viewModelScope.launch {
+                val icons = settings.inboxPillIcons.first()
+                settings.setInboxPillIcons(if (icon == PillIcon.DEFAULT) icons - pill else icons + (pill to icon))
+            }
+        }
+
+        /** F27: long-press "Move left/right" ([delta] -1 / +1 in reading order). */
+        fun movePill(
+            pill: InboxPill,
+            delta: Int,
+        ) {
+            viewModelScope.launch {
+                val config = InboxPillConfig(settings.inboxPillOrder.first(), settings.inboxHiddenPills.first())
+                settings.setInboxPillOrder(CategoryTabs.moveAmongVisible(config.ordered, config.hidden, pill, delta))
+            }
         }
 
         /**

@@ -210,12 +210,14 @@ enum class SettingsItem(
     // Pill customisation (issue #49), grouped right under the order they
     // refine: which pills show, and the Unread switch.
     INBOX_VISIBLE_PILLS(SettingsSection.INBOX, R.string.settings_inbox_visible_pills),
+    INBOX_CATEGORIES(SettingsSection.INBOX, R.string.settings_edit_categories),
     INBOX_UNREAD_TOGGLE(SettingsSection.INBOX, R.string.settings_inbox_unread_toggle),
     DEFAULT_INBOX_FILTER(SettingsSection.INBOX, R.string.settings_default_inbox_filter),
     SWIPE_ACTIONS_ENABLED(SettingsSection.INBOX, R.string.settings_swipe_actions_enabled),
     SWIPE_RIGHT(SettingsSection.INBOX, R.string.settings_swipe_right),
     SWIPE_LEFT(SettingsSection.INBOX, R.string.settings_swipe_left),
     SWIPE_DEAD_ZONE(SettingsSection.INBOX, R.string.settings_swipe_dead_zone),
+    SWIPE_BETWEEN_CATEGORIES(SettingsSection.INBOX, R.string.settings_swipe_between_categories),
     // endregion
 
     // region Finance

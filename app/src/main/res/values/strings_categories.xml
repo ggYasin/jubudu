@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Category tabs managed like Telegram folders (F27) and swiping between them (F22) -->
+    <string name="category_menu_rename">Rename</string>
+    <string name="category_menu_change_icon">Change icon</string>
+    <string name="category_menu_move_left">Move left</string>
+    <string name="category_menu_move_right">Move right</string>
+    <string name="category_menu_edit">Edit categories</string>
+    <string name="category_rename_title">Rename category</string>
+    <string name="category_rename_hint">Only the tab name changes. Leave empty for the original name.</string>
+    <string name="category_icon_title">Choose an icon</string>
+    <string name="categories_title">Categories</string>
+    <string name="categories_hint">Drag to reorder. Switch a category off to hide its tab. Renaming and icons change only how the tab looks.</string>
+    <string name="categories_reset">Reset to defaults</string>
+    <string name="categories_show">Show %1$s</string>
+    <string name="categories_rename">Rename %1$s</string>
+    <string name="categories_change_icon">Change icon of %1$s</string>
+    <string name="settings_edit_categories">Edit categories</string>
+    <string name="settings_edit_categories_summary">Reorder, show or hide, rename and choose icons</string>
+    <string name="settings_swipe_between_categories">Swipe between categories</string>
+    <string name="settings_swipe_between_categories_on">Swipe the list (when row swipe actions are off) or the tab bar to change category</string>
+    <string name="settings_swipe_between_categories_off">Off</string>
+    <string name="pill_icon_none">No icon</string>
+    <string name="pill_icon_none_glyph">None</string>
+    <string name="pill_icon_star">Star</string>
+    <string name="pill_icon_bank">Bank</string>
+    <string name="pill_icon_cart">Cart</string>
+    <string name="pill_icon_person">Person</string>
+    <string name="pill_icon_lock">Lock</string>
+    <string name="pill_icon_warning">Warning</string>
+    <string name="pill_icon_bell">Bell</string>
+    <string name="pill_icon_home">Home</string>
+    <string name="pill_icon_work">Work</string>
+    <string name="pill_icon_heart">Heart</string>
+    <string name="pill_icon_tag">Tag</string>
+</resources>

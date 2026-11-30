@@ -67,6 +67,7 @@ internal class SettingsContext(
     val onManageRules: () -> Unit,
     val onArchived: () -> Unit,
     val onRecycleBin: () -> Unit,
+    val onEditCategories: () -> Unit,
     val onPermissions: () -> Unit,
     val onPrivacyPolicy: () -> Unit,
     val onLicenses: () -> Unit,
