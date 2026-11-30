@@ -20,6 +20,7 @@ import app.jubudu.data.db.ThreadPinEntity
 import app.jubudu.data.db.TransactionEntity
 import app.jubudu.data.db.isSameMessageAs
 import app.jubudu.data.db.searchBodyFor
+import app.jubudu.data.iranrules.IranPackProvider
 import app.jubudu.data.prefs.BlockedKeywords
 import app.jubudu.data.rules.BundledRuleLoader
 import app.jubudu.data.rules.RuleDefinition
@@ -27,7 +28,6 @@ import app.jubudu.data.rules.RuleSources
 import app.jubudu.data.rules.toDefinition
 import app.jubudu.diagnostics.Diag
 import app.jubudu.diagnostics.DiagField
-import app.jubudu.data.iranrules.IranPackProvider
 import app.jubudu.domain.categorizer.MessageCategorizer
 import app.jubudu.domain.iranrules.CodeKind
 import app.jubudu.domain.iranrules.CodeResult

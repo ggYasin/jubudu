@@ -68,7 +68,13 @@ class IranRelationshipIndex {
     ): List<String> {
         val cls = analysis.protectClass ?: return emptyList()
         if (cls !in pack.relationshipFrom) return emptyList()
-        if (pack.notEvidence.any { it.compiled.pattern.matcher(analysis.ruleText).find() }) return emptyList()
+        val notEvidence =
+            pack.notEvidence.any { phrase ->
+                phrase.compiled.pattern
+                    .matcher(analysis.ruleText)
+                    .find()
+            }
+        if (notEvidence) return emptyList()
         val keys = ArrayList<String>()
         keys.add("s:${analysis.senderKey}")
         analysis.brands.filter { BrandVia.SENDER_ID in it.via }.forEach { keys.add("b:${it.key}") }

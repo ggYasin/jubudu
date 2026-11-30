@@ -16,9 +16,9 @@ import app.jubudu.sms.SenderRegion
 import app.jubudu.work.AutoResortScheduler
 import app.jubudu.work.SimBackfillWorker
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
-import kotlinx.coroutines.launch
 
 /**
  * Application entry point.

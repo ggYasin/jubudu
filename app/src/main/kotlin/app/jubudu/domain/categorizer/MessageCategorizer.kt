@@ -189,19 +189,26 @@ class MessageCategorizer(
         val outcome = if (ignoreSpam && decision.outcome == PackOutcome.SPAM) PackOutcome.OK else decision.outcome
         val verdict =
             when {
-                outcome == PackOutcome.SPAM -> CategorizationResult(Category.SPAM, matchedRuleId = id)
+                outcome == PackOutcome.SPAM -> {
+                    CategorizationResult(Category.SPAM, matchedRuleId = id)
+                }
 
-                outcome == PackOutcome.PROMO -> CategorizationResult(Category.PROMOTIONAL, matchedRuleId = id)
+                outcome == PackOutcome.PROMO -> {
+                    CategorizationResult(Category.PROMOTIONAL, matchedRuleId = id)
+                }
 
-                decision.protectClass == "code" && found?.kind == CodeKind.CODE ->
+                decision.protectClass == "code" && found?.kind == CodeKind.CODE -> {
                     CategorizationResult(
                         category = Category.OTP,
                         subCategory = SubCategory.OTP,
                         extracted = mapOf(EXTRACT_OTP_CODE to found.value),
                         matchedRuleId = id ?: "ir:protect:code",
                     )
+                }
 
-                else -> null
+                else -> {
+                    null
+                }
             }
         val protectId = if (decision.step.spec == "2") id else decision.protectClass?.let { "ir:protect:$it" }
         return IranStage(
@@ -391,13 +398,15 @@ class MessageCategorizer(
         ignoreSpam: Boolean = false,
         genericOtp: Boolean = true,
     ): CategorizationResult? {
-        if (genericOtp) otpParser.parse(body)?.let { otp ->
-            return CategorizationResult(
-                category = Category.OTP,
-                subCategory = SubCategory.OTP,
-                extracted = mapOf(EXTRACT_OTP_CODE to otp.code),
-                matchedRuleId = STAGE_CODE,
-            )
+        if (genericOtp) {
+            otpParser.parse(body)?.let { otp ->
+                return CategorizationResult(
+                    category = Category.OTP,
+                    subCategory = SubCategory.OTP,
+                    extracted = mapOf(EXTRACT_OTP_CODE to otp.code),
+                    matchedRuleId = STAGE_CODE,
+                )
+            }
         }
         // A collect / payment request or mandate notice quotes an amount but
         // moves no money: an IMPORTANT bank alert, never a transaction. Must
