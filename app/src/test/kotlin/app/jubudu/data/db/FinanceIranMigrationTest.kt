@@ -21,7 +21,10 @@ class FinanceIranMigrationTest {
                 "INSERT INTO transactions (amount, currency, type, accountNumber, bankName, timestamp, category, rawSmsId) " +
                     "VALUES (100.0, 'INR', 'DEBIT', '1234', 'TESTBANK', 1000, 'OTHER', 1)",
             )
-            execSQL("INSERT INTO accounts (accountNumber, bankName, type, currency, lastUpdated) VALUES ('1234', 'TESTBANK', 'SAVINGS', 'INR', 1000)")
+            execSQL(
+                "INSERT INTO accounts (accountNumber, bankName, type, currency, lastUpdated) " +
+                    "VALUES ('1234', 'TESTBANK', 'SAVINGS', 'INR', 1000)",
+            )
             close()
         }
         val db = helper.runMigrationsAndValidate(TEST_DB, 29, true)

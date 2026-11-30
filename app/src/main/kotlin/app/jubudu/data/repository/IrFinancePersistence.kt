@@ -237,7 +237,8 @@ internal class IrFinancePersistence(
                 ?.let { extractor.pack.merchantCategory(it) }
                 ?.let { runCatching { MerchantCategory.valueOf(it) }.getOrNull() }
                 ?: row.category
-        val flags = if (r.uncertain) row.flags or TransactionFlags.MERCHANT_UNCERTAIN else row.flags and TransactionFlags.MERCHANT_UNCERTAIN.inv()
+        val uncertain = TransactionFlags.MERCHANT_UNCERTAIN
+        val flags = if (r.uncertain) row.flags or uncertain else row.flags and uncertain.inv()
         val updated = row.copy(merchantName = name, merchantSourceSmsId = r.authorisationId, category = category, flags = flags)
         transactionDao.update(updated)
         writeMerchantToMessage(row.rawSmsId, name)
@@ -250,7 +251,8 @@ internal class IrFinancePersistence(
     ) {
         val message = messageDao.getById(messageId) ?: return
         val serializer = MapSerializer(String.serializer(), String.serializer())
-        val map = LinkedHashMap(message.extractedDataJson?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty())
+        val old = message.extractedDataJson?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
+        val map = LinkedHashMap(old.orEmpty())
         if (merchant == null) map.remove("merchant") else map["merchant"] = merchant
         messageDao.setExtractedData(messageId, if (map.isEmpty()) null else json.encodeToString(serializer, map))
     }
