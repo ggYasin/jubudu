@@ -1,22 +1,28 @@
 package app.jubudu.sms
 
 import android.content.Context
+import android.os.SystemClock
 import android.provider.Telephony
 import app.jubudu.data.backup.restore.RestoredProviderMarks
 import app.jubudu.data.db.MessageEntity
 import app.jubudu.data.repository.ImportedSmsRow
 import app.jubudu.data.repository.MessageRepositoryImpl
+import app.jubudu.data.repository.RulesSnapshot
 import app.jubudu.di.IoDispatcher
 import app.jubudu.diagnostics.Diag
+import app.jubudu.diagnostics.DiagField.Companion.count
 import app.jubudu.domain.model.sentTimestampOrNull
 import app.jubudu.notification.MutedSenderGate
+import app.jubudu.work.IntervalGate
 import app.jubudu.work.SyncCheckpointStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import javax.inject.Inject
@@ -139,83 +145,136 @@ class SystemSmsImporter
                 val parallelism = Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
                 val classifyDispatcher = Dispatchers.Default.limitedParallelism(parallelism)
 
-                var cursorId = checkpoint.lastSystemSmsId
+                val startedMs = SystemClock.elapsedRealtime()
                 var inserted = 0
                 val freshMessages = ArrayList<MessageEntity>(FRESH_SAMPLE_LIMIT)
                 var freshCount = 0
-                while (true) {
-                    val page = readPage(cursorId, PAGE_SIZE)
-                    if (page.isEmpty()) break
-                    val rows =
-                        coroutineScope {
-                            page
-                                .mapNotNull { raw ->
-                                    val address = raw.address ?: return@mapNotNull null
-                                    val body = raw.body ?: return@mapNotNull null
-                                    async(classifyDispatcher) {
-                                        ImportedSmsRow(
-                                            systemSmsId = raw.id,
-                                            sender = address,
-                                            body = body,
-                                            timestampMs = raw.date,
-                                            isRead = raw.read,
-                                            enriched =
-                                                if (raw.incoming) {
-                                                    repository.classify(snapshot, address, body, raw.date)
-                                                } else {
-                                                    null
-                                                },
-                                            delivered = raw.delivered,
-                                            subscriptionId = raw.subscriptionId,
-                                            // Only an incoming row has a sender
-                                            // timestamp distinct from its own;
-                                            // an outgoing row's send time IS date.
-                                            dateSentMs = if (raw.incoming) raw.dateSent else null,
-                                            providerThreadId = raw.threadId,
-                                        )
-                                    }
-                                }.awaitAll()
-                        }
-                    val insertedEntities = repository.persistImportedPage(rows)
-                    inserted += insertedEntities.size
-                    if (watermark != null) {
-                        // Rows a restore wrote into the phone's store (and that a crash left unlinked) are not new messages.
-                        val restoredRows = RestoredProviderMarks.read(context)
-                        for (entity in insertedEntities) {
-                            if (entity.systemSmsId in restoredRows) continue
-                            // deletedAt != null = keyword-binned at import:
-                            // never "fresh", never notified. A muted sender is
-                            // not fresh either: the summary is the one catch-up
-                            // notification that never sees a sender, so the
-                            // mute must be applied where the count is made.
-                            if (entity.isOutgoing ||
-                                entity.isBlockedSender ||
-                                entity.deletedAt != null ||
-                                entity.timestamp <= watermark ||
-                                mutedSenderGate.isMuted(entity.sender)
-                            ) {
-                                continue
+                val checkpointGate = IntervalGate(CHECKPOINT_INTERVAL_MS)
+                var pendingCheckpoint: SyncCheckpointStore.Checkpoint? = null
+                coroutineScope {
+                    // Pipeline (perf): the provider read and the classification of the NEXT page run while this page is
+                    // written. Classification order is unchanged - pages are classified one after another, in `_id` order,
+                    // exactly as before; only the write of page N now overlaps the read and classification of page N+1.
+                    // The channel holds one classified page, so at most three pages are in memory at once.
+                    val classified = Channel<ClassifiedPage>(capacity = 1)
+                    launch {
+                        try {
+                            var cursorId = checkpoint.lastSystemSmsId
+                            while (true) {
+                                // One provider query per READ_PAGE_SIZE rows (was one per 50): the provider IPC and
+                                // query setup are paid ten times less often; the write transaction stays PAGE_SIZE rows.
+                                val read = readPage(cursorId, READ_PAGE_SIZE)
+                                if (read.isEmpty()) break
+                                for (chunk in read.chunked(PAGE_SIZE)) {
+                                    val rows = classifyPage(chunk, snapshot, classifyDispatcher)
+                                    classified.send(ClassifiedPage(chunk.size, chunk.last().id, rows))
+                                }
+                                cursorId = read.last().id
                             }
-                            freshCount++
-                            if (freshMessages.size < FRESH_SAMPLE_LIMIT) freshMessages += entity
+                        } finally {
+                            classified.close()
                         }
                     }
-                    processed += page.size
-                    cursorId = page.last().id
-                    // Advance the checkpoint only after the page's transaction
-                    // committed, so an interruption redoes at most one page.
-                    checkpointStore.set(SyncCheckpointStore.Checkpoint(cursorId, processed))
-                    onProgress(processed, total)
-                    // Release the single SQLite writer between pages: a
-                    // message received or sent during the import is queued
-                    // behind the page transaction (issue #153), and the page
-                    // size above is chosen so that wait stays short.
-                    yield()
+                    for (page in classified) {
+                        val insertedEntities = repository.persistImportedPage(page.rows)
+                        inserted += insertedEntities.size
+                        if (watermark != null) {
+                            // Rows a restore wrote into the phone's store (and that a crash left unlinked) are not new messages.
+                            val restoredRows = RestoredProviderMarks.read(context)
+                            for (entity in insertedEntities) {
+                                if (entity.systemSmsId in restoredRows) continue
+                                // deletedAt != null = keyword-binned at import:
+                                // never "fresh", never notified. A muted sender is
+                                // not fresh either: the summary is the one catch-up
+                                // notification that never sees a sender, so the
+                                // mute must be applied where the count is made.
+                                if (entity.isOutgoing ||
+                                    entity.isBlockedSender ||
+                                    entity.deletedAt != null ||
+                                    entity.timestamp <= watermark ||
+                                    mutedSenderGate.isMuted(entity.sender)
+                                ) {
+                                    continue
+                                }
+                                freshCount++
+                                if (freshMessages.size < FRESH_SAMPLE_LIMIT) freshMessages += entity
+                            }
+                        }
+                        processed += page.size
+                        // Advance the checkpoint only after the page's transaction committed. Written at most once per
+                        // CHECKPOINT_INTERVAL_MS (each write is a synced file replace): an interruption redoes at most
+                        // about one second of pages, which the unique systemSmsId index makes harmless.
+                        val committed = SyncCheckpointStore.Checkpoint(page.lastId, processed)
+                        if (checkpointGate.tryPass(SystemClock.elapsedRealtime())) {
+                            checkpointStore.set(committed)
+                            pendingCheckpoint = null
+                        } else {
+                            pendingCheckpoint = committed
+                        }
+                        onProgress(processed, total)
+                        // Release the single SQLite writer between pages: a
+                        // message received or sent during the import is queued
+                        // behind the page transaction (issue #153), and the page
+                        // size above is chosen so that wait stays short.
+                        yield()
+                    }
                 }
+                pendingCheckpoint?.let { checkpointStore.set(it) }
+                // Debug timing (no content): lets a phone run be measured from the diagnostic log.
+                Diag.d(
+                    TAG,
+                    "import timing",
+                    count("rows", processed - checkpoint.processedCount),
+                    count("inserted", inserted),
+                    count("ms", SystemClock.elapsedRealtime() - startedMs),
+                )
                 // Every orphan of a crashed or failed restore has now been imported (a restore holds the import lock), so
                 // the marks have done their job. Keeping them would silence a real SMS that later reuses one of these ids.
                 RestoredProviderMarks.clear(context)
                 ImportResult(inserted, freshMessages, freshCount, initialRun = watermark == null)
+            }
+
+        /** One classified write page: [size] provider rows read (some may be skipped), ending at provider id [lastId]. */
+        private class ClassifiedPage(
+            val size: Int,
+            val lastId: Long,
+            val rows: List<ImportedSmsRow>,
+        )
+
+        /** Classifies one page across [dispatcher] (pure CPU, no writes); rows without an address or body are skipped. */
+        private suspend fun classifyPage(
+            page: List<RawSms>,
+            snapshot: RulesSnapshot,
+            dispatcher: CoroutineDispatcher,
+        ): List<ImportedSmsRow> =
+            coroutineScope {
+                page
+                    .mapNotNull { raw ->
+                        val address = raw.address ?: return@mapNotNull null
+                        val body = raw.body ?: return@mapNotNull null
+                        async(dispatcher) {
+                            ImportedSmsRow(
+                                systemSmsId = raw.id,
+                                sender = address,
+                                body = body,
+                                timestampMs = raw.date,
+                                isRead = raw.read,
+                                enriched =
+                                    if (raw.incoming) {
+                                        repository.classify(snapshot, address, body, raw.date)
+                                    } else {
+                                        null
+                                    },
+                                delivered = raw.delivered,
+                                subscriptionId = raw.subscriptionId,
+                                // Only an incoming row has a sender
+                                // timestamp distinct from its own;
+                                // an outgoing row's send time IS date.
+                                dateSentMs = if (raw.incoming) raw.dateSent else null,
+                                providerThreadId = raw.threadId,
+                            )
+                        }
+                    }.awaitAll()
             }
 
         /** Counts importable rows past the checkpoint (for progress totals). */
@@ -326,6 +385,15 @@ class SystemSmsImporter
              * many) are milliseconds each against a multi-minute import.
              */
             const val PAGE_SIZE = 50
+
+            /**
+             * Rows per provider query, split into [PAGE_SIZE] write pages. One query per 50 rows cost a provider
+             * round trip (IPC, query setup, cursor window) every 50 rows; 500 rows is still a small cursor window.
+             */
+            const val READ_PAGE_SIZE = 500
+
+            /** The durable checkpoint is written at most this often (each write is a synced file replace). */
+            const val CHECKPOINT_INTERVAL_MS = 1_000L
 
             /**
              * At most this many fresh entities are materialized for

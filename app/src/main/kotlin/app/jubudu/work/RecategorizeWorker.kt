@@ -2,6 +2,7 @@ package app.jubudu.work
 
 import android.app.Notification
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
@@ -76,8 +77,11 @@ class RecategorizeWorker
             return try {
                 val auto = TAG_AUTO in tags
                 if (!auto && runAttemptCount == 0) checkpoints.clear()
+                // Progress at most once a second plus the final tick (was every page): see InitialSyncWorker.
+                val progressGate = IntervalGate(PROGRESS_INTERVAL_MS)
                 val count =
                     messageRepository.recategorizeAll(checkpoints) { processed, total ->
+                        if (processed < total && !progressGate.tryPass(SystemClock.elapsedRealtime())) return@recategorizeAll
                         setProgress(
                             Data
                                 .Builder()
@@ -153,6 +157,7 @@ class RecategorizeWorker
             const val OUTPUT_COUNT = "count"
             private const val TAG = "RecategorizeWorker"
             private const val NOTIFICATION_ID = 70_002
+            private const val PROGRESS_INTERVAL_MS = 1_000L
 
             fun request(auto: Boolean = false): OneTimeWorkRequest =
                 OneTimeWorkRequestBuilder<RecategorizeWorker>()

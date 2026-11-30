@@ -307,12 +307,16 @@ interface MessageDao {
      * with the optional category and date-range filters in SQL so filtering
      * never materializes the full match set. [match] is an FTS4 MATCH
      * expression (see `SearchQueryFormat.toFtsMatch`), not raw user input.
+     *
+     * Speed (WO-v2-perf): the two indexes are one UNION set (probed by rowid, not a scan of every message per
+     * index), and the rows are walked in timestamp order through `index_messages_timestamp`, so a page stops after
+     * its rows instead of sorting every match first: a common word used to sort thousands of full rows per page.
      */
     @Query(
         """
-        SELECT m.* FROM messages m
-        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
-               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
+        SELECT m.* FROM messages m INDEXED BY index_messages_timestamp
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match
+                       UNION SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
           AND (:cutoffMs IS NULL OR m.timestamp >= :cutoffMs)
@@ -334,9 +338,9 @@ interface MessageDao {
      */
     @Query(
         """
-        SELECT m.* FROM messages m
-        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
-               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match)
+        SELECT m.* FROM messages m INDEXED BY index_messages_timestamp
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match
+                       UNION SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match)
                OR m.sender IN (:senders))
           AND m.deletedAt IS NULL
           AND (:category IS NULL OR m.category = :category)
@@ -358,9 +362,9 @@ interface MessageDao {
     /** Non-paged FTS search (repository contract / tests); newest first. */
     @Query(
         """
-        SELECT m.* FROM messages m
-        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match)
-               OR m.id IN (SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
+        SELECT m.* FROM messages m INDEXED BY index_messages_timestamp
+        WHERE (m.id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH :match
+                       UNION SELECT rowid FROM messages_search_fts WHERE messages_search_fts MATCH :match))
           AND m.deletedAt IS NULL
         ORDER BY m.timestamp DESC
         """,

@@ -141,6 +141,27 @@ class SearchViewModelTest {
         }
 
     @Test
+    fun `the sender list is read once per screen, not once per query`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            val job = collectResults(viewModel)
+
+            for (q in listOf("salary", "credited", "balance")) {
+                viewModel.onQueryChange(q)
+                advanceTimeBy(SearchViewModel.DEBOUNCE_MS + 100)
+            }
+
+            assertThat(repository.pagedSearchCalls).hasSize(3)
+            assertThat(repository.distinctSendersCalls).isEqualTo(1)
+            job.cancel()
+        }
+
+    @Test
+    fun `debounce stays short enough for results under 300 ms`() {
+        assertThat(SearchViewModel.DEBOUNCE_MS).isAtMost(150L)
+    }
+
+    @Test
     fun `minimum length constant matches the format gate`() {
         assertThat(SearchQueryFormat.MIN_QUERY_LENGTH).isAtLeast(2)
     }

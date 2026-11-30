@@ -2,6 +2,7 @@ package app.jubudu.work
 
 import android.app.Notification
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
@@ -70,8 +71,12 @@ class InitialSyncWorker
             Channels.ensureCreated(applicationContext)
             val manager = NotificationManagerCompat.from(applicationContext)
             return try {
+                // Progress (WorkManager's own database write + a notification update) at most once a second, plus the
+                // final tick: it used to run on every 50-row page, about four times a second for a whole import.
+                val progressGate = IntervalGate(PROGRESS_INTERVAL_MS)
                 val result =
                     systemSmsImporter.importAll { imported, total ->
+                        if (imported < total && !progressGate.tryPass(SystemClock.elapsedRealtime())) return@importAll
                         setProgress(
                             Data
                                 .Builder()
@@ -187,6 +192,7 @@ class InitialSyncWorker
             private const val TAG = "InitialSyncWorker"
             private const val SYNC_NOTIFICATION_ID = 70_001
             private const val MAX_ATTEMPTS = 5
+            private const val PROGRESS_INTERVAL_MS = 1_000L
 
             /** The import request; expedited, with resume-friendly retry backoff. */
             fun request(): OneTimeWorkRequest =

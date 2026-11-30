@@ -34,6 +34,9 @@ import app.jubudu.domain.text.PersianText
         // Serves the thread-identity anchor lookup on every insert (see
         // [app.jubudu.data.repository.ThreadIdentity]).
         Index("providerThreadId"),
+        // Covers the latest-per-thread join (LatestPerThreadSql) for both sort keys: the inbox pager, its count and
+        // the unread counts read only this index instead of every message row (measured about 6x faster on 53k rows).
+        Index("deletedAt", "threadId", "timestamp", "dateSent"),
     ],
 )
 data class MessageEntity(

@@ -230,8 +230,16 @@ class InboxPreviewRowDaoTest {
             """.trimIndent()
         val plan = explain(sql)
 
-        assertThat(plan.any { it.contains("USING INDEX index_messages_threadId_timestamp (threadId=? AND timestamp=?)") })
-            .isTrue()
+        // Since v31 the probe may use the covering (deletedAt, threadId, timestamp, dateSent) index instead.
+        assertThat(
+            plan.any {
+                it.contains("USING INDEX index_messages_threadId_timestamp (threadId=? AND timestamp=?)") ||
+                    it.contains(
+                        "USING COVERING INDEX index_messages_deletedAt_threadId_timestamp_dateSent " +
+                            "(deletedAt=? AND threadId=? AND timestamp=?)",
+                    )
+            },
+        ).isTrue()
         assertThat(plan.any { it.contains("SEARCH m USING INTEGER PRIMARY KEY") || it.contains("SEARCH m USING INDEX") })
             .isTrue()
         assertThat(plan.none { it.startsWith("SCAN m") || it.contains("SCAN m ") }).isTrue()
@@ -255,8 +263,12 @@ class InboxPreviewRowDaoTest {
         val plan = explain(sql)
 
         assertThat(plan.any { it.startsWith("SCAN newest") }).isTrue()
-        assertThat(plan.any { it.startsWith("SEARCH messages USING INDEX index_messages_threadId") && it.contains("(threadId=?") })
-            .isTrue()
+        assertThat(
+            plan.any {
+                (it.startsWith("SEARCH messages USING INDEX index_messages_threadId") && it.contains("(threadId=?")) ||
+                    (it.startsWith("SEARCH messages USING COVERING INDEX index_messages_deletedAt_threadId") && it.contains("threadId=?"))
+            },
+        ).isTrue()
         assertThat(plan.none { it.startsWith("SCAN m") || it.contains("SCAN m ") }).isTrue()
     }
 

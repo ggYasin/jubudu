@@ -73,4 +73,13 @@ class InboxPagerKeyTest {
                 expectNoEvents()
             }
         }
+
+    @Test
+    fun `the key decides the category tags exactly as the filter it came from`() {
+        val filters =
+            listOf(InboxFilterState(), InboxFilterState(unreadOnly = true), important, important.copy(unreadOnly = true))
+        for (filter in filters) {
+            assertThat(InboxPagerKey.of(filter, MessageSortOrder.RECEIVED).showsCategoryTags).isEqualTo(filter.showsCategoryTags)
+        }
+    }
 }
