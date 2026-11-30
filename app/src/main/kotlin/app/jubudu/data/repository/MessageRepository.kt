@@ -437,6 +437,7 @@ interface MessageRepository {
         subscriptionId: Int?,
         recipients: List<String>,
         attachments: List<MmsAttachmentDraft>,
+        dateKnown: Boolean = true,
     ): MessageEntity? = null
 
     /**

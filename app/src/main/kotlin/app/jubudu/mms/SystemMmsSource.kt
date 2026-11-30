@@ -34,6 +34,8 @@ data class ProviderMms(
     val body: String,
     /** When this device received the message, in MILLIseconds. */
     val timestampMs: Long,
+    /** False when the provider row has no usable date (timestampMs is then the import time). */
+    val dateKnown: Boolean = true,
     /** The sender's network timestamp in milliseconds, or null when unreported. */
     val sentAtMs: Long?,
     val isRead: Boolean,
@@ -237,6 +239,7 @@ class SystemMmsSource
                 address = if (isOutgoing) addresses.firstTo else addresses.sender,
                 body = parts.text,
                 timestampMs = secondsToMillis(cursor.longOrNull(dateIdx)) ?: System.currentTimeMillis(),
+                dateKnown = secondsToMillis(cursor.longOrNull(dateIdx)) != null,
                 sentAtMs = secondsToMillis(cursor.longOrNull(dateSentIdx)),
                 isRead = (cursor.longOrNull(readIdx) ?: 1L) != 0L,
                 providerThreadId = cursor.longOrNull(threadIdx)?.takeIf { it > 0 },

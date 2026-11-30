@@ -272,8 +272,8 @@ interface MessageDao {
     @Query("SELECT systemSmsId FROM messages WHERE id IN (:ids) AND systemSmsId IS NOT NULL")
     suspend fun systemSmsIdsFor(ids: List<Long>): List<Long>
 
-    /** Rows of the given threads that claim a provider row (body and timestamp feed the tombstone). */
-    @Query("SELECT * FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
+    /** Rows of the given threads that claim a provider row, SMS or MMS (body and timestamp feed the tombstone). */
+    @Query("SELECT * FROM messages WHERE threadId IN (:threadIds) AND (systemSmsId IS NOT NULL OR systemMmsId IS NOT NULL)")
     suspend fun providerBackedRowsForThreads(threadIds: List<Long>): List<MessageEntity>
 
     @Query("SELECT systemSmsId FROM messages WHERE threadId IN (:threadIds) AND systemSmsId IS NOT NULL")
@@ -878,9 +878,14 @@ interface MessageDao {
      * Deliberately counts only IMPORTED rows: an MMS that arrived live over
      * WAP push carries no systemMmsId (it was never written to the
      * provider), so it cannot raise this maximum and hide un-imported
-     * history behind itself.
+     * history behind itself. MMS tombstones count (a hard-deleted newest MMS
+     * leaves its provider row behind, so without them the probe would fire on
+     * every resume).
      */
-    @Query("SELECT MAX(systemMmsId) FROM messages")
+    @Query(
+        "SELECT MAX(m) FROM (SELECT MAX(systemMmsId) AS m FROM messages " +
+            "UNION ALL SELECT MAX(systemMmsId) AS m FROM provider_mms_tombstones)",
+    )
     suspend fun maxSystemMmsId(): Long?
 
     /**
@@ -1086,6 +1091,37 @@ interface MessageDao {
 
     @Query("SELECT * FROM messages WHERE systemSmsId IN (:systemSmsIds)")
     suspend fun bySystemSmsIds(systemSmsIds: List<Long>): List<MessageEntity>
+
+    /**
+     * Releases every OTHER row's claim on provider id [systemSmsId] (provider ids are
+     * reusable), so writing it onto [exceptId] (or a new row, 0) cannot conflict with the
+     * unique index and nothing is deleted or wedged.
+     */
+    @Query("UPDATE messages SET systemSmsId = NULL WHERE systemSmsId = :systemSmsId AND id != :exceptId")
+    suspend fun releaseSystemSmsIdClaim(
+        systemSmsId: Long,
+        exceptId: Long,
+    )
+
+    /** Tombstone on SMS provider id [id], if any (the gap probe checks it against the provider row). */
+    @Query("SELECT * FROM provider_tombstones WHERE systemSmsId = :id")
+    suspend fun smsTombstoneFor(id: Long): ProviderTombstoneEntity?
+
+    @Query("DELETE FROM provider_tombstones WHERE systemSmsId = :id")
+    suspend fun deleteSmsTombstone(id: Long)
+
+    @Query("SELECT COUNT(*) FROM messages WHERE systemSmsId = :id")
+    suspend fun countBySystemSmsId(id: Long): Int
+
+    /** Tombstone on MMS provider id [id], if any. */
+    @Query("SELECT * FROM provider_mms_tombstones WHERE systemMmsId = :id")
+    suspend fun mmsTombstoneFor(id: Long): ProviderMmsTombstoneEntity?
+
+    @Query("DELETE FROM provider_mms_tombstones WHERE systemMmsId = :id")
+    suspend fun deleteMmsTombstone(id: Long)
+
+    @Query("SELECT COUNT(*) FROM messages WHERE systemMmsId = :id")
+    suspend fun countBySystemMmsId(id: Long): Int
 
     /** Releases one row's claim on a reused provider id (see above). */
     @Query("UPDATE messages SET systemSmsId = NULL WHERE id = :id")

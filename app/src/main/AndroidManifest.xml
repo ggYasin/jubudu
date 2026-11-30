@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Required by WorkManager: the expedited InitialSyncWorker runs as a
          foreground service on API < 31 (see getForegroundInfo). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

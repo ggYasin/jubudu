@@ -198,6 +198,7 @@ class SettingsCatalogTest {
         assertThat(bySection["OTP"])
             .containsExactly(
                 "When a code arrives",
+                "Show the popup over other apps",
                 "Auto delete OTP",
                 "OTP display size",
                 "Clear older OTPs",
@@ -402,12 +403,14 @@ class SettingsCatalogTest {
                 // m3-01 (F6, F8): added at the end of the OTP section.
                 "Never use codes from my contacts",
                 "Mark code messages as read",
+                // m3-02 (F7): the overlay permission row.
+                "Show the popup over other apps",
                 // Messages (F4): how long the recycle bin keeps an entry.
                 "Keep deleted messages for",
             )
         val allTitles = SettingsItem.entries.map(::title)
 
-        // No row lost, none dropped: 32 survivors + 38 additions = 70 rows (F4 and m3-01 each added rows).
+        // No row lost, none dropped: 32 survivors + 39 additions = 71 rows (F4, m3-01 and m3-02 each added rows).
         // The split into sub-screens moved rows; it added and removed none.
         assertThat(allTitles.sorted()).isEqualTo((preReorgRows + newRows).sorted())
         // No duplicates: "Pill order" and "Visible pills" legitimately appear
