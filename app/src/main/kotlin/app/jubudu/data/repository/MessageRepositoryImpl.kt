@@ -376,8 +376,9 @@ class MessageRepositoryImpl(
         val now = System.currentTimeMillis()
         val stones =
             rows.mapNotNull { r ->
-                r.systemSmsId?.takeIf { it > 0 }?.let {
-                    ProviderTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), ProviderTombstones.normalizeTimestamp(r.timestamp), now)
+                r.systemSmsId?.takeIf { it > 0 }?.let { id ->
+                    val ts = ProviderTombstones.normalizeTimestamp(r.timestamp)
+                    ProviderTombstoneEntity(id, ProviderTombstones.bodyHash(r.body), ts, now)
                 }
             }
         if (stones.isNotEmpty()) {
@@ -399,8 +400,9 @@ class MessageRepositoryImpl(
     ) {
         val stones =
             rows.mapNotNull { r ->
-                r.systemMmsId?.takeIf { it > 0 }?.let {
-                    ProviderMmsTombstoneEntity(it, ProviderTombstones.bodyHash(r.body), ProviderTombstones.normalizeTimestamp(r.timestamp), now)
+                r.systemMmsId?.takeIf { it > 0 }?.let { id ->
+                    val ts = ProviderTombstones.normalizeTimestamp(r.timestamp)
+                    ProviderMmsTombstoneEntity(id, ProviderTombstones.bodyHash(r.body), ts, now)
                 }
             }
         if (stones.isNotEmpty()) mmsTombstoneDao.insertAll(stones)
