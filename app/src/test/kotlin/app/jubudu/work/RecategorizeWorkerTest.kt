@@ -245,7 +245,15 @@ class RecategorizeWorkerTest {
                             appContext: Context,
                             workerClassName: String,
                             workerParameters: WorkerParameters,
-                        ): ListenableWorker = RecategorizeWorker(appContext, workerParameters, fakeRepository, fakeSettings, checkpoints, packGate)
+                        ): ListenableWorker =
+                            RecategorizeWorker(
+                                appContext,
+                                workerParameters,
+                                fakeRepository,
+                                fakeSettings,
+                                checkpoints,
+                                packGate,
+                            )
                     },
                 ).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
@@ -335,7 +343,15 @@ class RecategorizeWorkerTest {
                             appContext: Context,
                             workerClassName: String,
                             workerParameters: WorkerParameters,
-                        ): ListenableWorker = RecategorizeWorker(appContext, workerParameters, fakeRepository, fakeSettings, checkpoints, packGate)
+                        ): ListenableWorker =
+                            RecategorizeWorker(
+                                appContext,
+                                workerParameters,
+                                fakeRepository,
+                                fakeSettings,
+                                checkpoints,
+                                packGate,
+                            )
                     },
                 ).build()
         return runBlocking { worker.doWork() }
