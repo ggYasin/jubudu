@@ -70,6 +70,7 @@ class RecategorizeWorker
         private val messageRepository: MessageRepository,
         private val settings: SettingsRepository,
         private val checkpoints: RecategorizeCheckpointPrefs,
+        private val packGate: PackResortGate,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
             Channels.ensureCreated(applicationContext)
@@ -96,6 +97,7 @@ class RecategorizeWorker
                 // the auto re-sort never re-fires for a version whose full
                 // pass already completed.
                 settings.setLastSortedVersionCode(BuildConfig.VERSION_CODE)
+                packGate.markResorted()
                 Diag.i(TAG, "re-sort finished", count("messages", count))
                 Result.success(workDataOf(OUTPUT_COUNT to count))
             } catch (e: CancellationException) {
