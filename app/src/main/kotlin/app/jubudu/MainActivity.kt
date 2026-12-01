@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentActivity
 import app.jubudu.shortcuts.ConversationShortcutSelection
 import app.jubudu.ui.finance.BalanceVisibility
 import app.jubudu.ui.navigation.JubuduApp
+import app.jubudu.ui.navigation.SavedStateGuard
 import app.jubudu.work.WorkScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -53,8 +54,13 @@ class MainActivity : FragmentActivity() {
      */
     private val laterIntents = MutableSharedFlow<Intent>(extraBufferCapacity = 4)
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        SavedStateGuard.stamp(outState, BuildConfig.VERSION_CODE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(SavedStateGuard.usable(savedInstanceState, BuildConfig.VERSION_CODE))
         enableEdgeToEdge()
         // Defensive: any app can fire jubudu:// VIEW intents at this
         // exported activity. Strip malformed deep links (non-numeric or
