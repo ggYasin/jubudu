@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Speed measurement and baseline-profile capture on a booted emulator (F1). Called by .github/workflows/perf.yml.
 #   Cold start time and inbox first-frame time (logcat "Fully drawn", fired when the first conversations are on screen)
-#   with 10,000 and 50,000 invented messages in the DEBUG build's database (debug PerfSeedReceiver). Numbers go to the job
+#   with 10,000 and 50,000 invented messages in the database of the DEBUG or (BUILD=benchmark) release-code build (PerfSeedReceiver). Numbers go to the job
 #   log and build/perf/numbers.txt. With PROFILE=true the 10,000 run also drives start, inbox, scroll and a conversation
 #   and dumps the ART profile of the debug build as build/perf/baseline-prof.txt (copy it to app/src/main/baseline-prof.txt).
 set -uo pipefail
@@ -9,8 +9,9 @@ cd "$(dirname "$0")/../.."
 OUT=build/perf
 mkdir -p "$OUT"
 : > "$OUT/numbers.txt"
-PKG=app.jubudu.debug
-APK=app/build/outputs/apk/debug/Jubudu-debug.apk
+BUILD=${BUILD:-debug} # "benchmark" = the release code, debug-signed (the baseline profile must come from it)
+if [ "$BUILD" = benchmark ]; then PKG=app.jubudu.bench; else PKG=app.jubudu.debug; fi
+APK=$(ls app/build/outputs/apk/"$BUILD"/*.apk | head -n 1)
 RUNS=${RUNS:-6}
 
 say() { echo "$*" | tee -a "$OUT/numbers.txt"; }

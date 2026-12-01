@@ -112,6 +112,25 @@ android {
         }
     }
 
+    // Baseline-profile capture only (.github/workflows/perf.yml, scripts/ci/emulator_perf.sh): the RELEASE code (R8 shrunk,
+    // not debuggable) signed with the debug key so an emulator can install it, with the debug-only seed receiver of
+    // src/debug added. Never shipped; the profile of the debug build did not match the minified release classes.
+    buildTypes {
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".bench"
+            matchingFallbacks += "release"
+        }
+    }
+    sourceSets {
+        getByName("benchmark") {
+            kotlin.srcDir("src/debug/kotlin")
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            res.srcDir("src/debug/res")
+        }
+    }
+
     // A single universal APK is produced deliberately. The app contains no
     // native code (no .so libraries), so per-ABI splits used to yield five
     // byte-for-byte-equal-sized APKs - pure release overhead. A single APK is
