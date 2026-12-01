@@ -20,6 +20,7 @@ import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.diagnostics.DiagField.Companion.label
 import app.jubudu.diagnostics.DiagField.Companion.mime
+import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.model.Category
 import app.jubudu.receiver.MmsSentReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -306,6 +307,8 @@ class MmsSender
             // No provider row is written for MMS, so no provider thread
             // exists to anchor to: the sender key decides.
             val threadId = ThreadIdentity.resolve(messageDao, destination, normalized, providerThreadId = null)
+            // Same as an SMS reply: relationship evidence for that sender (spec 2.4); a bare opt-out is not.
+            IranRelationshipIndex.shared.recordSent(normalized, body, timestampMs)
             return messageDao.insert(
                 MessageEntity(
                     threadId = threadId,

@@ -11,6 +11,8 @@ import app.jubudu.data.iranrules.IranPackLoader
 import app.jubudu.data.iranrules.IranPackProvider
 import app.jubudu.data.iranrules.PackFingerprintStore
 import app.jubudu.data.rules.RulesRevision
+import app.jubudu.work.LoaderPackResortGate
+import app.jubudu.work.PackResortGate
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -50,4 +52,8 @@ object IranRulesModule {
     @Provides
     @Singleton
     fun provideIranPackProvider(loader: IranPackLoader): IranPackProvider = loader
+
+    @Provides
+    @Singleton
+    fun providePackResortGate(loader: IranPackLoader): PackResortGate = LoaderPackResortGate(loader)
 }

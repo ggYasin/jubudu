@@ -51,6 +51,7 @@ class RecategorizeWorkerTest {
 
     /** The worker's durable re-sort checkpoint, on an in-memory store. */
     private val checkpoints = RecategorizeCheckpointPrefs(InMemoryPreferencesDataStore())
+    private val packGate = FakePackResortGate()
 
     /** Gate released by the test; until then the fake re-sort stays RUNNING. */
     private val gate = CompletableDeferred<Unit>()
@@ -244,7 +245,15 @@ class RecategorizeWorkerTest {
                             appContext: Context,
                             workerClassName: String,
                             workerParameters: WorkerParameters,
-                        ): ListenableWorker = RecategorizeWorker(appContext, workerParameters, fakeRepository, fakeSettings, checkpoints)
+                        ): ListenableWorker =
+                            RecategorizeWorker(
+                                appContext,
+                                workerParameters,
+                                fakeRepository,
+                                fakeSettings,
+                                checkpoints,
+                                packGate,
+                            )
                     },
                 ).build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
@@ -292,6 +301,7 @@ class RecategorizeWorkerTest {
         // running version as fully sorted, so the automatic post-update
         // trigger never re-fires for it.
         assertThat(fakeSettings.lastSortedVersionCode.value).isEqualTo(app.jubudu.BuildConfig.VERSION_CODE)
+        assertThat(packGate.marked).isEqualTo(1)
     }
 
     @Test
@@ -333,7 +343,15 @@ class RecategorizeWorkerTest {
                             appContext: Context,
                             workerClassName: String,
                             workerParameters: WorkerParameters,
-                        ): ListenableWorker = RecategorizeWorker(appContext, workerParameters, fakeRepository, fakeSettings, checkpoints)
+                        ): ListenableWorker =
+                            RecategorizeWorker(
+                                appContext,
+                                workerParameters,
+                                fakeRepository,
+                                fakeSettings,
+                                checkpoints,
+                                packGate,
+                            )
                     },
                 ).build()
         return runBlocking { worker.doWork() }

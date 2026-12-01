@@ -35,6 +35,7 @@ class AutoResortSchedulerTest {
     private lateinit var context: Context
     private lateinit var workManager: WorkManager
     private val settings = FakeSettingsRepository()
+    private val packGate = FakePackResortGate()
 
     /** Any enqueued worker just parks, so states stay observable. */
     private class NeverFinishingWorker(
@@ -97,7 +98,7 @@ class AutoResortSchedulerTest {
         workManager = WorkManager.getInstance(context)
     }
 
-    private fun scheduler() = AutoResortScheduler(settings, workManager, CoroutineScope(Dispatchers.Unconfined))
+    private fun scheduler() = AutoResortScheduler(settings, workManager, packGate, CoroutineScope(Dispatchers.Unconfined))
 
     private fun sortInfos() = workManager.getWorkInfosForUniqueWork(RecategorizeWorker.WORK_NAME).get()
 
@@ -160,6 +161,18 @@ class AutoResortSchedulerTest {
         runBlocking {
             settings.lastSortedVersionCode.value = 0
             settings.onboardingComplete.value = true
+
+            scheduler().check(versionCode = 8)
+
+            assertThat(sortInfos()).hasSize(1)
+        }
+
+    @Test
+    fun `a changed pack fingerprint enqueues a re-sort even when the version matches`() =
+        runBlocking {
+            settings.lastSortedVersionCode.value = 8
+            settings.onboardingComplete.value = true
+            packGate.needed = true
 
             scheduler().check(versionCode = 8)
 

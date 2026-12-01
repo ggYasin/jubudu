@@ -9,6 +9,8 @@ import app.jubudu.data.db.AttachmentDao
 import app.jubudu.data.db.DeliveryStatus
 import app.jubudu.data.db.JubuduDatabase
 import app.jubudu.data.db.MessageDao
+import app.jubudu.data.repository.SenderNormalizer
+import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.sms.SimInfo
 import app.jubudu.sms.SubscriptionSource
 import com.google.common.truth.Truth.assertThat
@@ -155,6 +157,19 @@ class MmsSenderTest {
             // The staged compose copy was consumed.
             assertThat(File(File(context.filesDir, "mms"), "compose").listFiles().orEmpty()).isEmpty()
             assertThat(gateway.sends).hasSize(1)
+        }
+
+    @Test
+    fun `an MMS send is recorded as a reply in the relationship index - an opt-out is not`() =
+        runBlocking {
+            val key = "s:" + SenderNormalizer.normalize("+15550001111")
+            val optKey = "s:" + SenderNormalizer.normalize("+15550002222")
+            sender.send("+15550001111", "thanks, see you", listOf(staged()), subscriptionId = null)
+            sender.send("+15550002222", "STOP", listOf(staged()), subscriptionId = null)
+
+            val index = IranRelationshipIndex.shared
+            assertThat(index.lookup(listOf(key), Long.MAX_VALUE, history = true).present).isTrue()
+            assertThat(index.lookup(listOf(optKey), Long.MAX_VALUE, history = true).present).isFalse()
         }
 
     @Test

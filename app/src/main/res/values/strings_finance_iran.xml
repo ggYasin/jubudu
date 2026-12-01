@@ -7,6 +7,8 @@
     <string name="finance_edit_rename">Rename</string>
     <string name="finance_edit_rename_title">Name for this transaction</string>
     <string name="finance_edit_category">Category</string>
+    <string name="finance_edit_reset_title">Reset name</string>
+    <string name="finance_edit_reset_category">Reset category</string>
     <string name="finance_edit_exclude">Leave out of totals</string>
     <string name="finance_edit_include">Count in totals</string>
     <string name="finance_edit_own">Between my accounts</string>

@@ -43,6 +43,7 @@ class AutoResortScheduler
     constructor(
         private val settings: SettingsRepository,
         private val workManager: WorkManager,
+        private val packGate: PackResortGate,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         /** Fire-and-forget cold-start check; see class KDoc for the conditions. */
@@ -61,7 +62,9 @@ class AutoResortScheduler
         /** Version-injectable core so tests pin the mismatch logic exactly. */
         internal suspend fun check(versionCode: Int) {
             if (!settings.onboardingComplete.first()) return
-            if (settings.lastSortedVersionCode.first() == versionCode) return
+            // A changed rule-pack fingerprint re-sorts like an app update does.
+            val packChanged = packGate.needed()
+            if (settings.lastSortedVersionCode.first() == versionCode && !packChanged) return
             val importInfos =
                 workManager.getWorkInfosForUniqueWorkFlow(InitialSyncWorker.WORK_NAME).first()
             if (importInfos.any { !it.state.isFinished }) return

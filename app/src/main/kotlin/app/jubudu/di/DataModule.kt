@@ -27,6 +27,7 @@ import app.jubudu.data.db.RuleDao
 import app.jubudu.data.db.TransactionDao
 import app.jubudu.data.iranrules.IranOverlayRepository
 import app.jubudu.data.iranrules.IranPackLoader
+import app.jubudu.data.iranrules.IranPackProvider
 import app.jubudu.data.prefs.DeviceCurrency
 import app.jubudu.data.prefs.SettingsRepository
 import app.jubudu.data.prefs.SettingsRepositoryImpl
@@ -415,7 +416,17 @@ object DataModule {
         reminderDao: ReminderDao,
         database: JubuduDatabase,
         json: Json,
-    ): FinanceRepository = FinanceRepositoryImpl(transactionDao, accountDao, reminderDao, FinanceCorrections(database, json))
+        packProvider: IranPackProvider,
+    ): FinanceRepository =
+        FinanceRepositoryImpl(
+            transactionDao,
+            accountDao,
+            reminderDao,
+            FinanceCorrections(database, json) { merchant ->
+                val extractor = packProvider.getOrNull()?.financeExtractor
+                extractor?.pack?.merchantCategory(merchant)
+            },
+        )
 
     @Provides
     @Singleton

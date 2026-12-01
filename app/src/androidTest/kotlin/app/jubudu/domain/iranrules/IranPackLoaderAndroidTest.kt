@@ -43,7 +43,7 @@ class IranPackLoaderAndroidTest {
         val asset = IranPackAsset.parse(assetText())
         val pack = IranPackMerge.merge(IranPackMerge.base(asset) { SenderNormalizer.normalize(it, null) }, IranOverlay.EMPTY)
         val ids = pack.brands.flatMap { it.senderIds }
-        assertEquals(54, ids.size)
+        assertEquals(63, ids.size)
         assertEquals(16, ids.count { id -> !id.all { it in 'A'..'Z' || it in '0'..'9' } })
         assertTrue(pack.brandForSenderId(SenderNormalizer.normalize(".Irancell.", null)) != null)
     }

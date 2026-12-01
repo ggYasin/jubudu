@@ -2053,6 +2053,23 @@ class MessageRepositoryImpl(
                                 dateSent = row.dateSentMs,
                                 providerThreadId = anchor,
                             ).withClassification(enriched, json)
+                        } else if (row.directionUnknown) {
+                            MessageEntity(
+                                threadId = threadId,
+                                sender = row.sender,
+                                normalizedSender = normalized,
+                                body = row.body,
+                                searchBody = searchBodyFor(row.body),
+                                timestamp = row.timestampMs,
+                                isRead = row.isRead,
+                                category = Category.UNKNOWN,
+                                isBlockedSender = senderBlocked,
+                                systemSmsId = row.systemSmsId,
+                                deletedAt = if (senderBlocked) row.timestampMs else null,
+                                providerDeletePending = senderBlocked,
+                                subscriptionId = row.subscriptionId,
+                                providerThreadId = anchor,
+                            )
                         } else {
                             // Outgoing (sent) message: stored as a read personal
                             // message, right-aligned via the persisted direction.
@@ -2110,6 +2127,7 @@ class MessageRepositoryImpl(
                     }
                     val row = page[index]
                     guardDerived("finance") { row.enriched?.let { persistDerived(id, row.timestampMs, it) } }
+                    if (row.directionUnknown) return@forEachIndexed
                     guardDerived("call record") {
                         CallRecordDeriver.derive(database.callRecordDao(), id, entity.body, entity.normalizedSender, freshRow = true)
                     }
@@ -3258,6 +3276,11 @@ internal data class ImportedSmsRow(
      * provider omitted the column.
      */
     val providerThreadId: Long? = null,
+    /**
+     * A restored row of an old backup whose direction is unknown ([enriched] is null): stored as a received row,
+     * category UNKNOWN, and never classified or derived from (no spam, finance, code or call-record reading).
+     */
+    val directionUnknown: Boolean = false,
 )
 
 /** Page source that is always empty - the unsearchable-query fallback. */
