@@ -199,6 +199,25 @@ class IranFinanceIngestionTest {
         }
 
     @Test
+    fun `reset actions drop the title and the category correction`() =
+        runBlocking {
+            repository.insertIncoming("Bank Shahr", debit, t30)
+            val corrections = FinanceCorrections(db, Json { ignoreUnknownKeys = true }) { "FOOD" }
+            val id = txs().single().id
+            val derived = db.transactionDao().findById(id)!!
+            corrections.apply(id, FinanceCorrection.Title("Rent"))
+            corrections.apply(id, FinanceCorrection.Category(MerchantCategory.UTILITY_BILL))
+            corrections.apply(id, FinanceCorrection.ResetTitle)
+            corrections.apply(id, FinanceCorrection.ResetCategory)
+            val tx = db.transactionDao().findById(id)!!
+            assertThat(tx.merchantName).isEqualTo(derived.merchantName)
+            assertThat(tx.category).isNotEqualTo(MerchantCategory.UTILITY_BILL)
+            val saved = db.financeOverrideDao().getAll().single()
+            assertThat(saved.title).isNull()
+            assertThat(saved.category).isNull()
+        }
+
+    @Test
     fun `a split message is recovered from the second row and a missing direction from the last balance`() =
         runBlocking {
             val lines = debit.split("\n")

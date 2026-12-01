@@ -329,9 +329,11 @@ private fun LazyListScope.accountsSection(
         )
     }
     if (!collapsed) {
+        val suffixes = AccountTailSuffix.of(state.bankAccounts + state.staleBankAccounts)
         items(state.bankAccounts, key = { "acc_${it.id}" }) { account ->
             BankAccountCard(
                 account = account,
+                tailSuffix = suffixes[account.id].orEmpty(),
                 richAvatars = state.showRichAvatars,
                 gated = state.balanceGated,
                 revealed = state.balancesRevealed,
@@ -351,6 +353,7 @@ private fun LazyListScope.accountsSection(
                 items(state.staleBankAccounts, key = { "acc_${it.id}" }) { account ->
                     BankAccountCard(
                         account = account,
+                        tailSuffix = suffixes[account.id].orEmpty(),
                         richAvatars = state.showRichAvatars,
                         gated = state.balanceGated,
                         revealed = state.balancesRevealed,
@@ -377,6 +380,7 @@ private fun LazyListScope.accountsSection(
 @Composable
 private fun BankAccountCard(
     account: AccountEntity,
+    tailSuffix: String,
     richAvatars: Boolean,
     gated: Boolean,
     revealed: Boolean,
@@ -414,7 +418,7 @@ private fun BankAccountCard(
                 Text(
                     text =
                         listOfNotNull(
-                            maskedAccountLabel(account.accountNumber, account.nickname),
+                            maskedAccountLabel(account.accountNumber, account.nickname)?.plus(tailSuffix),
                             stringResource(
                                 R.string.finance_updated,
                                 RelativeTime.format(account.lastUpdated, rememberRelativeTimeStrings()),

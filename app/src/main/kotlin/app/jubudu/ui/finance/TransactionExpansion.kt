@@ -228,6 +228,20 @@ private fun CorrectionMenu(
                 },
             )
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.finance_edit_reset_title)) },
+                onClick = {
+                    open = false
+                    onCorrect(FinanceCorrection.ResetTitle)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.finance_edit_reset_category)) },
+                onClick = {
+                    open = false
+                    onCorrect(FinanceCorrection.ResetCategory)
+                },
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(if (excluded) R.string.finance_edit_include else R.string.finance_edit_exclude)) },
                 onClick = {
                     open = false
