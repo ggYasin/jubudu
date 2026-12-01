@@ -423,7 +423,8 @@ object DataModule {
             accountDao,
             reminderDao,
             FinanceCorrections(database, json) { merchant ->
-                packProvider.getOrNull()?.financeExtractor?.pack?.merchantCategory(merchant)
+                val pack = packProvider.getOrNull()?.financeExtractor?.pack
+                pack?.merchantCategory(merchant)
             },
         )
 
