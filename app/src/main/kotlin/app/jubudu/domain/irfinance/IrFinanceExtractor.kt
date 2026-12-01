@@ -57,7 +57,14 @@ class IrFinanceExtractor(
         val text = financeText(body)
         val lines = text.split('\n')
         val ctx = identify(sender, lines) ?: return IrFinanceResult.NotFinance(null, null, "sender")
-        val result = derive(ctx, text, lines, receivedAt, lastBalance)
+        val derived = derive(ctx, text, lines, receivedAt, lastBalance)
+        // The merchant is read from the normalised text; show it as the sender wrote it.
+        val result =
+            if (derived is IrFinanceResult.Authorisation && derived.merchant != null) {
+                derived.copy(merchant = OriginalSpelling.of(body, derived.merchant))
+            } else {
+                derived
+            }
         return veto(result, body, sender)
     }
 
