@@ -95,7 +95,8 @@ class FinanceCorrections(
             if (correction == FinanceCorrection.ResetTitle) {
                 tx.copy(merchantName = merchant)
             } else {
-                val category = merchant?.let { merchantCategory(it) }?.let { name -> MerchantCategory.entries.firstOrNull { it.name == name } }
+                val name = merchant?.let { merchantCategory(it) }
+                val category = MerchantCategory.entries.firstOrNull { it.name == name }
                 tx.copy(category = category ?: MerchantCategory.OTHER)
             }
         database.transactionDao().update(updated)
@@ -104,7 +105,9 @@ class FinanceCorrections(
     private suspend fun derivedMerchant(tx: TransactionEntity): String? {
         val message = database.messageDao().getById(tx.rawSmsId) ?: return null
         val raw = message.extractedDataJson ?: return null
-        return runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw) }.getOrNull()?.get("merchant")
+        val serializer = MapSerializer(String.serializer(), String.serializer())
+        val map = runCatching { json.decodeFromString(serializer, raw) }.getOrNull()
+        return map?.get("merchant")
     }
 
     /** The account's own name ("Salary"); blank clears it. */
