@@ -20,6 +20,7 @@ import app.jubudu.diagnostics.DiagField.Companion.flag
 import app.jubudu.diagnostics.DiagField.Companion.id
 import app.jubudu.diagnostics.DiagField.Companion.label
 import app.jubudu.diagnostics.DiagField.Companion.mime
+import app.jubudu.domain.iranrules.IranRelationshipIndex
 import app.jubudu.domain.model.Category
 import app.jubudu.receiver.MmsSentReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
