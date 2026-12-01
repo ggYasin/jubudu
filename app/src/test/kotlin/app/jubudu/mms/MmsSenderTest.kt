@@ -158,6 +158,19 @@ class MmsSenderTest {
         }
 
     @Test
+    fun `an MMS send is recorded as a reply in the relationship index - an opt-out is not`() =
+        runBlocking {
+            val key = "s:" + app.jubudu.data.repository.SenderNormalizer.normalize("+15550001111")
+            val optKey = "s:" + app.jubudu.data.repository.SenderNormalizer.normalize("+15550002222")
+            sender.send("+15550001111", "thanks, see you", listOf(staged()), subscriptionId = null)
+            sender.send("+15550002222", "STOP", listOf(staged()), subscriptionId = null)
+
+            val index = app.jubudu.domain.iranrules.IranRelationshipIndex.shared
+            assertThat(index.lookup(listOf(key), Long.MAX_VALUE, history = true).present).isTrue()
+            assertThat(index.lookup(listOf(optKey), Long.MAX_VALUE, history = true).present).isFalse()
+        }
+
+    @Test
     fun `chosen subscription flows to the gateway and onto the row`() =
         runBlocking {
             val id = sender.send("+15551234567", "hi", listOf(staged()), subscriptionId = 7)
