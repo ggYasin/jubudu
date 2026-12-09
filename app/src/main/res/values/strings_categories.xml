@@ -20,6 +20,9 @@
     <string name="settings_swipe_between_categories">Swipe between categories</string>
     <string name="settings_swipe_between_categories_on">Swipe the list (when row swipe actions are off) or the tab bar to change category</string>
     <string name="settings_swipe_between_categories_off">Off</string>
+    <string name="settings_inbox_tabs_at_bottom">Category tabs at the bottom</string>
+    <string name="settings_inbox_tabs_at_bottom_on">Shown above the navigation bar, within reach of your thumb</string>
+    <string name="settings_inbox_tabs_at_bottom_off">Shown under the title</string>
     <string name="pill_icon_none">No icon</string>
     <string name="pill_icon_none_glyph">None</string>
     <string name="pill_icon_star">Star</string>

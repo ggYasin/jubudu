@@ -497,6 +497,11 @@ interface SettingsRepository {
 
     suspend fun setSwipeBetweenCategories(value: Boolean)
 
+    /** The Inbox category tabs sit at the bottom of the screen, above the navigation bar (default off: at the top). */
+    val inboxTabsAtBottom: Flow<Boolean>
+
+    suspend fun setInboxTabsAtBottom(value: Boolean)
+
     /**
      * Whether the "Unread" switch above the Inbox pills is shown (issue
      * #49). Default true. Purely an affordance toggle: unread counts, the

@@ -418,14 +418,19 @@ fun ConversationScreen(
     // the loaded window - the target id is read straight from the ViewModel
     // (NOT from the async uiState, which raced the first page load and
     // silently dropped the highlight).
+    // The target is spent the moment it is shown (onHighlightShown), so a
+    // later return to this entry - Back, recreation, restore - never flashes
+    // the same message again.
     val highlight = remember { MessageHighlightState(viewModel.highlightTarget) }
     var highlightedItemId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(items.itemCount) {
         if (items.itemCount == 0) return@LaunchedEffect
+        val target = viewModel.highlightTarget
         val index = highlight.onItemsLoaded(items.itemSnapshotList.items.map { it.id })
         if (index != null) {
+            viewModel.onHighlightShown()
             listState.scrollToItem(index)
-            highlightedItemId = viewModel.highlightTarget
+            highlightedItemId = target
         }
     }
     // Hold the highlight fully visible, then let the bubble fade it out.

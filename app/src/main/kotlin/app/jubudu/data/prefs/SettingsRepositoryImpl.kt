@@ -579,6 +579,13 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[KEY_SWIPE_BETWEEN_CATEGORIES] = value }
     }
 
+    override val inboxTabsAtBottom: Flow<Boolean> =
+        dataStore.data.map { it[KEY_INBOX_TABS_AT_BOTTOM] ?: false }
+
+    override suspend fun setInboxTabsAtBottom(value: Boolean) {
+        dataStore.edit { it[KEY_INBOX_TABS_AT_BOTTOM] = value }
+    }
+
     override val inboxUnreadToggle: Flow<Boolean> =
         dataStore.data.map { it[KEY_INBOX_UNREAD_TOGGLE] ?: true }
 
@@ -851,6 +858,7 @@ class SettingsRepositoryImpl(
         val KEY_INBOX_PILL_NAMES = stringPreferencesKey("inbox_pill_names")
         val KEY_INBOX_PILL_ICONS = stringPreferencesKey("inbox_pill_icons")
         val KEY_SWIPE_BETWEEN_CATEGORIES = booleanPreferencesKey("swipe_between_categories")
+        val KEY_INBOX_TABS_AT_BOTTOM = booleanPreferencesKey("inbox_tabs_at_bottom")
         val KEY_INBOX_UNREAD_TOGGLE = booleanPreferencesKey("inbox_unread_toggle")
         // endregion
 

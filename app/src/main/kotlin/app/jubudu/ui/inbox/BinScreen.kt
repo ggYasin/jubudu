@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,6 +46,7 @@ import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.LocalViewOptions
 import app.jubudu.ui.components.MessageTextDirection
+import app.jubudu.ui.components.PreviewText
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
 import app.jubudu.ui.components.rowTimeText
@@ -256,8 +258,9 @@ private fun BinRow(
         supportingContent = {
             Column {
                 Text(
-                    text = message.body,
-                    // The snippet reads in its own direction (GitHub #139).
+                    text = PreviewText.of(message.body),
+                    // The snippet reads in its own direction (GitHub #139), across the full row width.
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                     maxLines = rowStyle.previewMaxLines,
                     overflow = TextOverflow.Ellipsis,

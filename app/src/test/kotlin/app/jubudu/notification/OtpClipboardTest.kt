@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Clipboard hygiene for OTP copies (sensitive flag + guarded timed clear).
+ * Clipboard hygiene for OTP copies (plain text, never flagged sensitive + guarded timed clear).
  *
  * API-level branches are exercised by injecting the sdk level into
  * [OtpClipboard] instead of pinning `@Config(sdk = ...)` - sdk pins split
@@ -40,7 +40,7 @@ class OtpClipboardTest {
     }
 
     @Test
-    fun `copy on api 33 flags the clip sensitive`() {
+    fun `copy on api 33 places plain text, not flagged sensitive like a password`() {
         OtpClipboard.copy(
             context,
             "123456",
@@ -48,7 +48,7 @@ class OtpClipboardTest {
             sdkInt = Build.VERSION_CODES.TIRAMISU,
         )
         val description = clipboard.primaryClipDescription!!
-        assertThat(description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE)).isTrue()
+        assertThat(description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) ?: false).isFalse()
         assertThat(
             clipboard.primaryClip!!
                 .getItemAt(0)

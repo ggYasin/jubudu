@@ -73,8 +73,12 @@ class InboxFabPlacementTest {
     @Test
     fun `the limit is derived from the geometry, not borrowed - and sits above Material's compact height`() {
         assertThat(InboxFabPlacement.ShortWindowLimit)
-            .isEqualTo(InboxFabPlacement.RestChrome + InboxFabPlacement.TallestBannerAtRest + InboxFabPlacement.FabFootprint)
-        assertThat(InboxFabPlacement.ShortWindowLimit).isEqualTo(504.dp)
+            .isEqualTo(
+                InboxFabPlacement.RestChrome + InboxFabPlacement.PinnedTabs + InboxFabPlacement.TallestBannerAtRest +
+                    InboxFabPlacement.FabFootprint,
+            )
+        // v0.2.0: the category tabs are pinned chrome (48dp), no longer a list item.
+        assertThat(InboxFabPlacement.ShortWindowLimit).isEqualTo(552.dp)
         assertThat(InboxFabPlacement.ShortWindowLimit).isAtLeast(480.dp)
     }
 
@@ -115,7 +119,7 @@ class InboxFabPlacementTest {
     fun `on any window the rule keeps floating, a single banner at rest clears the FAB - at every font scale`() {
         var height = InboxFabPlacement.ShortWindowLimit
         while (height <= 1400.dp) {
-            val content = height - InboxFabPlacement.RestChrome
+            val content = height - InboxFabPlacement.RestChrome - InboxFabPlacement.PinnedTabs
             listOf(bannerAt1, bannerAt2).forEach { banner ->
                 // The whole banner, controls included, lies above the footprint.
                 assertThat(InboxFabPlacement.inFootprint(content, 8.dp, banner)).isFalse()

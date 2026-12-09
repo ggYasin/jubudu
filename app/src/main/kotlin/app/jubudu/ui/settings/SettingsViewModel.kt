@@ -928,6 +928,12 @@ class SettingsViewModel
 
         fun setSwipeBetweenCategories(value: Boolean) = launchIo { settings.setSwipeBetweenCategories(value) }
 
+        val inboxTabsAtBottom: StateFlow<Boolean> =
+            settings.inboxTabsAtBottom
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+        fun setInboxTabsAtBottom(value: Boolean) = launchIo { settings.setInboxTabsAtBottom(value) }
+
         val inboxUnreadToggle: StateFlow<Boolean> =
             settings.inboxUnreadToggle
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)

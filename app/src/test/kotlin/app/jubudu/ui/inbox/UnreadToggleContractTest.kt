@@ -38,7 +38,8 @@ class UnreadToggleContractTest {
         // It is the expanded-row trailing content of the shared title, so it
         // is never a list item and can never be mistaken for a pill.
         val toggle = inbox.indexOf("UnreadSwitch(")
-        val pills = inbox.indexOf("item(key = \"filters\")")
+        // The tabs are pinned header chrome (v0.2.0), composed after the title.
+        val pills = inbox.indexOf("InboxTabs(")
         assertThat(toggle).isGreaterThan(-1)
         assertThat(pills).isGreaterThan(-1)
         assertThat(toggle).isLessThan(pills)

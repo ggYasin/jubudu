@@ -206,6 +206,23 @@ class IntentTriageTest {
     }
 
     @Test
+    fun `a recents relaunch drops the replayed notification deep link`() {
+        val replay =
+            view("jubudu://conversation/5?messageId=42").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        val out = IntentTriage.dropReplayedDeepLink(replay)
+        assertThat(out!!.data).isNull()
+        assertThat(out.action).isEqualTo(Intent.ACTION_MAIN)
+    }
+
+    @Test
+    fun `a fresh tap and a recents relaunch of a share keep their data`() {
+        val tap = view("jubudu://conversation/5?messageId=42")
+        assertThat(IntentTriage.dropReplayedDeepLink(tap)).isSameInstanceAs(tap)
+        val share = view("smsto:+15550100").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        assertThat(IntentTriage.dropReplayedDeepLink(share)).isSameInstanceAs(share)
+    }
+
+    @Test
     fun `non numeric thread id is stripped`() {
         val out = IntentTriage.sanitizeDeepLink(view("jubudu://conversation/notanumber"))
         assertThat(out!!.data).isNull()

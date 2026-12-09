@@ -143,7 +143,7 @@ class ConversationViewModelDateTapTest {
         ) = Unit
     }
 
-    private fun viewModel(): ConversationViewModel {
+    private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf("threadId" to THREAD_ID))): ConversationViewModel {
         val uiPrefs =
             UiPrefs(
                 PreferenceDataStoreFactory.create {
@@ -214,7 +214,7 @@ class ConversationViewModelDateTapTest {
         val scheduler = MessageScheduler(dao, smsSender, ScheduledSendAlarms(context), uiPrefs, Dispatchers.Unconfined)
         val vm =
             ConversationViewModel(
-                savedStateHandle = SavedStateHandle(mapOf("threadId" to THREAD_ID)),
+                savedStateHandle = handle,
                 messageRepository = repository,
                 undoManager = UndoManager(repository, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), { true }),
                 senderIdLookup = SenderIdLookup { null },
@@ -277,6 +277,20 @@ class ConversationViewModelDateTapTest {
             vm.onDateTapped()
             awaitUntil { settings.calendarSystem.value == CalendarSystem.SHAMSI }
         }
+
+    @Test
+    fun `a shown highlight is spent - the same entry never flashes it again`() {
+        val handle = SavedStateHandle(mapOf("threadId" to THREAD_ID, "messageId" to 42L))
+        val vm = viewModel(handle)
+        assertThat(vm.highlightTarget).isEqualTo(42L)
+
+        vm.onHighlightShown()
+
+        assertThat(vm.highlightTarget).isNull()
+        // A later visit to the same back-stack entry (Back, recreation,
+        // process restore) rebuilds from this saved state: nothing to flash.
+        assertThat(highlightTargetOf(handle.get<Long>("messageId"))).isNull()
+    }
 
     companion object {
         const val THREAD_ID = 7L

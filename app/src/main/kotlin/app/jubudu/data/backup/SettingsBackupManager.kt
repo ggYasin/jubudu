@@ -211,6 +211,7 @@ internal object SettingsBackupCatalog {
             SettingsBackupEntry.StringEntry("inbox_pill_names"),
             SettingsBackupEntry.StringEntry("inbox_pill_icons"),
             SettingsBackupEntry.BooleanEntry("swipe_between_categories"),
+            SettingsBackupEntry.BooleanEntry("inbox_tabs_at_bottom"),
             SettingsBackupEntry.BooleanEntry("inbox_unread_toggle"),
             // endregion
             // region Finance

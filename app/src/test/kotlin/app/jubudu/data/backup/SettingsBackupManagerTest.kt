@@ -207,6 +207,7 @@ class SettingsBackupManagerTest {
         repo.setInboxPillNames(mapOf(InboxPill.OTP to "Codes"))
         repo.setInboxPillIcons(mapOf(InboxPill.IMPORTANT to PillIcon.STAR))
         repo.setSwipeBetweenCategories(false)
+        repo.setInboxTabsAtBottom(true)
         repo.setFinancePillOrder(FinanceTab.entries.reversed())
         repo.setFinanceHiddenPills(setOf(FinanceTab.RECHARGES))
         repo.setAlertsPillOrder(AlertFilter.entries.reversed())

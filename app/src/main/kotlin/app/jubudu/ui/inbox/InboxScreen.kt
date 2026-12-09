@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,6 +54,7 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +65,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -72,8 +75,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,6 +99,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -126,6 +130,7 @@ import app.jubudu.ui.components.MutedIndicatorIcon
 import app.jubudu.ui.components.OtpBanner
 import app.jubudu.ui.components.PagedRowPlaceholder
 import app.jubudu.ui.components.PillIconDialog
+import app.jubudu.ui.components.PreviewText
 import app.jubudu.ui.components.SelectionState
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.SwipeDismissSnackbarHost
@@ -136,10 +141,13 @@ import app.jubudu.ui.components.categorySwipe
 import app.jubudu.ui.components.displayLabel
 import app.jubudu.ui.components.highlighted
 import app.jubudu.ui.components.labelRes
+import app.jubudu.ui.components.revealTab
 import app.jubudu.ui.components.rowTimeText
 import app.jubudu.ui.components.vector
+import app.jubudu.ui.navigation.PinnedUnderTitleBar
 import app.jubudu.ui.navigation.ScrollToTopTitle
 import app.jubudu.ui.navigation.SearchSettingsActions
+import app.jubudu.ui.navigation.TitleCollapse
 import app.jubudu.ui.rules.SenderRuleDialog
 import app.jubudu.ui.rules.senderRuleSavedMessage
 import app.jubudu.ui.settings.PillRenameDialog
@@ -373,97 +381,135 @@ fun InboxScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SwipeDismissSnackbarHost(snackbarHostState) },
         topBar = {
-            if (selection.active) {
-                InboxSelectionBar(
-                    selection = selection,
-                    allSelectedPinned = allSelectedPinned,
-                    // Single-item-only actions from the old long-press sheet
-                    // live in the overflow when exactly one thread is selected.
-                    singleItem =
-                        if (selection.count == 1) {
-                            items.itemSnapshotList.items.firstOrNull {
-                                it.message.threadId == selection.selected.first()
-                            }
-                        } else {
-                            null
+            // ONE header: the bar collapses as the list scrolls and the
+            // category tabs stay pinned under it (v0.2.0) - they used to be
+            // the list's first item and scrolled away with it. Selection mode
+            // keeps the same LargeTopAppBar and scroll state, so entering it
+            // never changes the header's height (no layout shift).
+            Column {
+                if (selection.active) {
+                    InboxSelectionBar(
+                        scrollBehavior = scrollBehavior,
+                        selection = selection,
+                        allSelectedPinned = allSelectedPinned,
+                        // Single-item-only actions from the old long-press sheet
+                        // live in the overflow when exactly one thread is selected.
+                        singleItem =
+                            if (selection.count == 1) {
+                                items.itemSnapshotList.items.firstOrNull {
+                                    it.message.threadId == selection.selected.first()
+                                }
+                            } else {
+                                null
+                            },
+                        onClose = viewModel::exitSelection,
+                        onDelete = { confirmDelete = true },
+                        onArchive = viewModel::archiveSelected,
+                        onToggleRead = viewModel::toggleReadSelected,
+                        onTogglePin = viewModel::togglePinSelected,
+                        onSelectAll = viewModel::selectAll,
+                        onMarkSpam = viewModel::markSelectedSpam,
+                        onNotSpam = viewModel::markSelectedNotSpam,
+                        onClearChoice = viewModel::clearSelectedChoice,
+                        singleItemMuted =
+                            selection.count == 1 &&
+                                items.itemSnapshotList.items
+                                    .firstOrNull { it.message.threadId == selection.selected.first() }
+                                    ?.let(state::isMuted) == true,
+                        onBlock = { sender ->
+                            viewModel.block(sender)
+                            viewModel.exitSelection()
                         },
-                    onClose = viewModel::exitSelection,
-                    onDelete = { confirmDelete = true },
-                    onArchive = viewModel::archiveSelected,
-                    onToggleRead = viewModel::toggleReadSelected,
-                    onTogglePin = viewModel::togglePinSelected,
-                    onSelectAll = viewModel::selectAll,
-                    onMarkSpam = viewModel::markSelectedSpam,
-                    onNotSpam = viewModel::markSelectedNotSpam,
-                    onClearChoice = viewModel::clearSelectedChoice,
-                    singleItemMuted =
-                        selection.count == 1 &&
-                            items.itemSnapshotList.items
-                                .firstOrNull { it.message.threadId == selection.selected.first() }
-                                ?.let(state::isMuted) == true,
-                    onBlock = { sender ->
-                        viewModel.block(sender)
-                        viewModel.exitSelection()
-                    },
-                    onToggleMute = { sender ->
-                        viewModel.toggleMute(sender)
-                        viewModel.exitSelection()
-                    },
-                    onAlwaysSortAs = { sender, body ->
-                        // Selection stays until the dialog saves (see onSaved):
-                        // a Cancel returns the user to the rows they had picked.
-                        senderRuleTarget = sender to body
-                    },
-                )
-            } else {
-                LargeTopAppBar(
-                    title = {
-                        // "Unread only" is a view mode, not a category: it
-                        // shares the title LINE (never the pill row, where it
-                        // read as one more mutually exclusive chip) and leaves
-                        // with the expanded title as the bar collapses - see
-                        // TitleCollapse. The user can hide it in Settings
-                        // (issue #49); counts and badges are unaffected.
-                        // Gated on the LOADED state first (issue #63): before the
-                        // first settings read, showUnreadToggle and totalUnread
-                        // are the class defaults, not the user's - a cold start
-                        // used to show a countless switch the user may have
-                        // hidden, then swap it. Until then the title stands alone.
-                        ScrollToTopTitle(
-                            scrollBehavior = scrollBehavior,
-                            listState = listState,
-                            expandedTrailing =
-                                if (!state.loaded) {
-                                    null
-                                } else if (state.showUnreadToggle) {
-                                    {
-                                        UnreadSwitch(
-                                            unreadOnly = state.filter.unreadOnly,
-                                            totalUnread = state.totalUnread,
-                                            onToggleUnread = viewModel::toggleUnread,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
-                    },
-                    actions = {
-                        // In a SHORT window the FAB would float over the
-                        // first banner's Copy and X (InboxFabPlacement), so
-                        // the compose action lives here instead - first, as
-                        // the tab's primary action, before Search and Settings.
-                        if (fabPlacement == FabPlacement.APP_BAR) {
-                            TooltipIconButton(
-                                label = stringResource(R.string.action_compose),
-                                onClick = onCompose,
-                                icon = Icons.Outlined.Edit,
+                        onToggleMute = { sender ->
+                            viewModel.toggleMute(sender)
+                            viewModel.exitSelection()
+                        },
+                        onAlwaysSortAs = { sender, body ->
+                            // Selection stays until the dialog saves (see onSaved):
+                            // a Cancel returns the user to the rows they had picked.
+                            senderRuleTarget = sender to body
+                        },
+                    )
+                } else {
+                    LargeTopAppBar(
+                        title = {
+                            // "Unread only" is a view mode, not a category: it
+                            // shares the title LINE (never the pill row, where it
+                            // read as one more mutually exclusive chip) and leaves
+                            // with the expanded title as the bar collapses - see
+                            // TitleCollapse. The user can hide it in Settings
+                            // (issue #49); counts and badges are unaffected.
+                            // Gated on the LOADED state first (issue #63): before the
+                            // first settings read, showUnreadToggle and totalUnread
+                            // are the class defaults, not the user's - a cold start
+                            // used to show a countless switch the user may have
+                            // hidden, then swap it. Until then the title stands alone.
+                            ScrollToTopTitle(
+                                scrollBehavior = scrollBehavior,
+                                listState = listState,
+                                expandedTrailing =
+                                    if (!state.loaded) {
+                                        null
+                                    } else if (state.showUnreadToggle) {
+                                        {
+                                            UnreadSwitch(
+                                                unreadOnly = state.filter.unreadOnly,
+                                                totalUnread = state.totalUnread,
+                                                onToggleUnread = viewModel::toggleUnread,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
-                        }
-                        SearchSettingsActions(onSearch = onSearch, onSettings = onSettings)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
+                        },
+                        actions = {
+                            // In a SHORT window the FAB would float over the
+                            // first banner's Copy and X (InboxFabPlacement), so
+                            // the compose action lives here instead - first, as
+                            // the tab's primary action, before Search and Settings.
+                            if (fabPlacement == FabPlacement.APP_BAR) {
+                                TooltipIconButton(
+                                    label = stringResource(R.string.action_compose),
+                                    onClick = onCompose,
+                                    icon = Icons.Outlined.Edit,
+                                )
+                            }
+                            SearchSettingsActions(onSearch = onSearch, onSettings = onSettings)
+                        },
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+                // Issue #63: like the body, the tabs wait for the settings read.
+                if (state.loaded && !state.tabsAtBottom) {
+                    PinnedUnderTitleBar(scrollBehavior) {
+                        InboxTabs(
+                            state = state,
+                            viewModel = viewModel,
+                            onEditCategories = onEditCategories,
+                            onOpenSpamChoices = onOpenSpamChoices,
+                        )
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            // The thumb-reach option: the tabs dock at the bottom of the
+            // inbox, directly above the navigation bar. Material's bottom-bar
+            // insets apply only when the shell shows no navigation bar (it
+            // consumes them otherwise), so the row never sits under the
+            // system gesture area.
+            if (state.loaded && state.tabsAtBottom) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Box(Modifier.windowInsetsPadding(BottomAppBarDefaults.windowInsets)) {
+                        InboxTabs(
+                            state = state,
+                            viewModel = viewModel,
+                            onEditCategories = onEditCategories,
+                            onOpenSpamChoices = onOpenSpamChoices,
+                        )
+                    }
+                }
             }
         },
         floatingActionButton = {
@@ -575,27 +621,6 @@ fun InboxScreen(
                                     }
                                 }
                             }
-                        }
-                    }
-                    // Every pill hidden = no row at all (see InboxPillConfig).
-                    if (state.pills.showsRow) {
-                        item(key = "filters") {
-                            FilterChipRow(
-                                swipeEnabled = state.swipeBetweenCategories && state.swipeActionsEnabled,
-                                onSwipe = viewModel::swipeCategory,
-                                onRename = viewModel::renamePill,
-                                onSetIcon = viewModel::setPillIcon,
-                                onMove = viewModel::movePill,
-                                onEditCategories = onEditCategories,
-                                filter = state.filter,
-                                unreadCounts = state.unreadCounts,
-                                pills = state.pills,
-                                onSelectPill = viewModel::selectPill,
-                                onMarkAllRead = viewModel::requestMarkAllRead,
-                                markableConversations = viewModel::markableConversations,
-                                onHidePill = viewModel::hidePill,
-                                onOpenSpamChoices = onOpenSpamChoices,
-                            )
                         }
                     }
                     if (emptyLoaded) {
@@ -728,6 +753,8 @@ fun InboxScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InboxSelectionBar(
+    /** The inbox bar's own scroll behavior: same bar, same height, no shift on entering selection. */
+    scrollBehavior: TopAppBarScrollBehavior,
     selection: SelectionState<Long>,
     allSelectedPinned: Boolean,
     singleItem: InboxItem?,
@@ -747,15 +774,27 @@ private fun InboxSelectionBar(
     onAlwaysSortAs: (sender: String, body: String) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    TopAppBar(
+    LargeTopAppBar(
         title = {
-            // titleMedium + single line: at the default titleLarge a
-            // six-digit "999999 selected" wrapped out of view next to the
-            // four action slots (measured on a 411dp-wide display).
+            // Collapsed row: titleMedium + single line - at the default
+            // titleLarge a six-digit "999999 selected" wrapped out of view
+            // next to the four action slots (measured on a 411dp-wide
+            // display). The expanded row has the full width to itself.
+            val rowStyle = LocalTextStyle.current
             Text(
                 text = stringResource(R.string.selection_count, selection.count),
-                style = MaterialTheme.typography.titleMedium,
+                style =
+                    if (TitleCollapse.isExpandedRow(
+                            rowStyle,
+                            MaterialTheme.typography,
+                        )
+                    ) {
+                        rowStyle
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         navigationIcon = {
@@ -904,6 +943,7 @@ private fun InboxSelectionBar(
                 )
             }
         },
+        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -1062,6 +1102,39 @@ private fun UnreadSwitch(
 }
 
 /**
+ * The category tabs as the header shows them - pinned under the title bar or
+ * docked at the bottom ([InboxUiState.tabsAtBottom]); never a list item, so
+ * they stay on screen while the list scrolls.
+ */
+@Composable
+private fun InboxTabs(
+    state: InboxUiState,
+    viewModel: InboxViewModel,
+    onEditCategories: () -> Unit,
+    onOpenSpamChoices: () -> Unit,
+) {
+    // Every pill hidden = no row at all (see InboxPillConfig).
+    if (state.pills.showsRow) {
+        FilterChipRow(
+            swipeEnabled = state.swipeBetweenCategories && state.swipeActionsEnabled,
+            onSwipe = viewModel::swipeCategory,
+            onRename = viewModel::renamePill,
+            onSetIcon = viewModel::setPillIcon,
+            onMove = viewModel::movePill,
+            onEditCategories = onEditCategories,
+            filter = state.filter,
+            unreadCounts = state.unreadCounts,
+            pills = state.pills,
+            onSelectPill = viewModel::selectPill,
+            onMarkAllRead = viewModel::requestMarkAllRead,
+            markableConversations = viewModel::markableConversations,
+            onHidePill = viewModel::hidePill,
+            onOpenSpamChoices = onOpenSpamChoices,
+        )
+    }
+}
+
+/**
  * The pill row: the user's VISIBLE pills in their order, each under its
  * display label. Selection and keys go by [InboxPill] identity, never by
  * label, so a renamed pill filters exactly what it did before. The scam pill
@@ -1085,8 +1158,17 @@ private fun FilterChipRow(
     onOpenSpamChoices: () -> Unit,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // A swipe between categories (or any other change of the selected tab)
+    // brings that tab into view: the row used to stay where it was and the
+    // selected tab could sit off screen.
+    val rowState = rememberLazyListState()
+    LaunchedEffect(filter.pill, pills.visible) {
+        // No pill selected (All) leads the row from its start.
+        rowState.revealTab(filter.pill?.let(pills.visible::indexOf) ?: 0)
+    }
     // F22: with row swipe actions ON, swiping between categories works on the chip bar only.
     LazyRow(
+        state = rowState,
         modifier = Modifier.categorySwipe(swipeEnabled, onSwipe),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1275,7 +1357,8 @@ private fun InboxRow(
             ),
         leadingContent = {
             if (selected) {
-                SelectedCheckAvatar()
+                // Same size as the avatar it replaces: the row keeps its layout when selected.
+                SelectedCheckAvatar(size = rowStyle.avatarSizeDp.dp)
             } else if (rowStyle.showAvatar) {
                 SenderAvatar(
                     size = rowStyle.avatarSizeDp.dp,
@@ -1305,20 +1388,26 @@ private fun InboxRow(
                     // text, not an incoming message. Presence never bolds the
                     // row or moves it - unread/sort come from messages only.
                     Text(
-                        text = stringResource(R.string.inbox_draft_preview, draft),
+                        text = stringResource(R.string.inbox_draft_preview, PreviewText.flatten(draft)),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                 } else {
-                    val snippet = MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: MissedCallDisplay.previewText(message.body)
+                    val snippet =
+                        PreviewText.flatten(
+                            MmsSnippet.overrideRes(message)?.let { stringResource(it) } ?: MissedCallDisplay.previewText(message.body),
+                        )
                     Text(
                         // MMS rows may have no body text: the shared snippet
                         // helper labels image-only messages ("📷 Photo") and
                         // pending/failed downloads.
-                        text = highlighted(snippet, message.extractedOtp, rowStyle.highlight),
-                        // The snippet reads in its own direction (GitHub #139).
+                        text = PreviewText.isolateNumberGroups(highlighted(snippet, message.extractedOtp, rowStyle.highlight)),
+                        // The snippet reads in its own direction (GitHub #139),
+                        // across the FULL row width: a box only as wide as
+                        // its text put short Persian previews partway across.
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                         fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = rowStyle.previewMaxLines,
@@ -1377,9 +1466,9 @@ private fun InboxRow(
 
 /** Check-mark avatar replacing the sender avatar on selected rows. */
 @Composable
-private fun SelectedCheckAvatar() {
+private fun SelectedCheckAvatar(size: Dp) {
     Surface(
-        modifier = Modifier.size(AvatarDefaults.size),
+        modifier = Modifier.size(size),
         shape = AvatarDefaults.shape,
         color = MaterialTheme.colorScheme.primary,
     ) {

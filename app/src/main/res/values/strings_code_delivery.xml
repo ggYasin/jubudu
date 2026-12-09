@@ -13,7 +13,8 @@
     <string name="settings_code_never_contacts_summary">Messages from people in your contacts are never copied or shown as codes. Without the contacts permission the app cannot tell, so every sender counts as not a contact.</string>
     <string name="settings_code_mark_read">Mark code messages as read</string>
     <string name="settings_code_mark_read_summary">Applies after the code was copied or shown</string>
-    <string name="code_popup_copy">Copy</string>
+    <string name="code_popup_copy_code">Copy code</string>
+    <string name="code_popup_from">Code from %1$s</string>
     <string name="code_popup_open">Open</string>
     <string name="code_popup_dismiss">Dismiss</string>
     <string name="code_popup_service_title">Showing a code</string>

@@ -55,6 +55,7 @@ import app.jubudu.ui.components.CategoryBadge
 import app.jubudu.ui.components.EmptyState
 import app.jubudu.ui.components.MessageTextDirection
 import app.jubudu.ui.components.PagedRowPlaceholder
+import app.jubudu.ui.components.PreviewText
 import app.jubudu.ui.components.SenderAvatar
 import app.jubudu.ui.components.TooltipIconButton
 import app.jubudu.ui.components.awaitingFirstPage
@@ -217,8 +218,12 @@ fun SearchScreen(
                     },
                     supportingContent = {
                         Text(
-                            text = highlight(MissedCallDisplay.previewText(message.body), query),
-                            // The snippet reads in its own direction (GitHub #139).
+                            text =
+                                PreviewText.isolateNumberGroups(
+                                    highlight(PreviewText.flatten(MissedCallDisplay.previewText(message.body)), query),
+                                ),
+                            // The snippet reads in its own direction (GitHub #139), across the full row width.
+                            modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.bodyMedium.merge(MessageTextDirection.style),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
