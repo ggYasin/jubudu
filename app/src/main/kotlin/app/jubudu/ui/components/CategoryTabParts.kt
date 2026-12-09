@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -131,6 +132,22 @@ fun PillIconDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/**
+ * Brings the category tab at [index] fully into view once the selection has
+ * moved to it - a swipe between categories, a default filter, a tab picked
+ * near the edge. A tab already fully visible stays put (no jitter on a tap);
+ * otherwise the row scrolls so its previous neighbour leads, keeping one tab
+ * of context on the side the user came from.
+ */
+suspend fun LazyListState.revealTab(index: Int) {
+    if (index < 0) return
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+    val fullyVisible =
+        item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset
+    if (!fullyVisible) animateScrollToItem((index - 1).coerceAtLeast(0))
 }
 
 /**

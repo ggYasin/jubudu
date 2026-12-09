@@ -66,7 +66,7 @@ class MainActivity : FragmentActivity() {
         // exported activity. Strip malformed deep links (non-numeric or
         // out-of-range ids, unknown hosts) so they can never crash the
         // navigation graph or navigate anywhere unexpected.
-        setIntent(IntentTriage.sanitizeDeepLink(intent))
+        setIntent(IntentTriage.dropReplayedDeepLink(IntentTriage.sanitizeDeepLink(intent)))
         val send = IntentTriage.extractSendIntent(intent)
         if (send.rejectedAttachment) {
             // A share with a non-image stream: keep the text, say why the
@@ -281,6 +281,23 @@ internal object IntentTriage {
         val uri = intent.data ?: return intent
         if (!uri.scheme.equals("jubudu", ignoreCase = true)) return intent
         if (intent.action == Intent.ACTION_VIEW && isValidDeepLink(uri)) return intent
+        return Intent(intent).setAction(Intent.ACTION_MAIN).setData(null)
+    }
+
+    /**
+     * A relaunch from Recents replays the task's ORIGINAL intent - for a task
+     * a notification tap started, its `jubudu://conversation/...?messageId=`
+     * link. After the user left with Back (no saved state survives a
+     * finished activity) that replay re-opened the conversation and flashed
+     * the long-read message again. A launch from history is "return to the
+     * app", never a fresh tap, so its deep link is dropped and the app opens
+     * on its start destination.
+     */
+    fun dropReplayedDeepLink(intent: Intent?): Intent? {
+        if (intent == null) return null
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) return intent
+        val uri = intent.data ?: return intent
+        if (!uri.scheme.equals("jubudu", ignoreCase = true)) return intent
         return Intent(intent).setAction(Intent.ACTION_MAIN).setData(null)
     }
 

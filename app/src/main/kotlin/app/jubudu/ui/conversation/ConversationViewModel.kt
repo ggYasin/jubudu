@@ -333,7 +333,7 @@ sealed interface SendEvent {
 class ConversationViewModel
     @Inject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        private val savedStateHandle: SavedStateHandle,
         private val messageRepository: MessageRepository,
         private val undoManager: UndoManager,
         private val senderIdLookup: SenderIdLookup,
@@ -601,8 +601,20 @@ class ConversationViewModel
          * Exposed as a plain property - NOT through [uiState] - because the
          * state flow combine is asynchronous: the screen's highlight effect
          * used to race it and silently miss the target on most opens.
+         *
+         * One-shot: once shown, [onHighlightShown] overwrites the argument in
+         * the saved state, so the SAME back-stack entry never flashes it again
+         * - not on Back from another screen, not when the activity is
+         * recreated, not after process restore (the screen's state machine is
+         * rebuilt each time and would otherwise re-read the original id).
          */
-        val highlightTarget: Long? = highlightTargetOf(savedStateHandle.get<Long>("messageId"))
+        val highlightTarget: Long?
+            get() = highlightTargetOf(savedStateHandle.get<Long>(HIGHLIGHT_ARG))
+
+        /** The highlight was shown: it is spent for this back-stack entry. */
+        fun onHighlightShown() {
+            savedStateHandle[HIGHLIGHT_ARG] = HIGHLIGHT_CONSUMED
+        }
 
         /** Opened by "Message" on a missed call elsewhere: the composer takes focus once it exists. */
         val focusComposerOnOpen: Boolean = savedStateHandle.get<Boolean>("focusComposer") == true
@@ -1223,6 +1235,12 @@ class ConversationViewModel
 
         private companion object {
             const val TAG = "Conversation"
+
+            /** The nav argument carrying the message to highlight. */
+            const val HIGHLIGHT_ARG = "messageId"
+
+            /** Written over [HIGHLIGHT_ARG] once shown; maps to "none" in [highlightTargetOf]. */
+            const val HIGHLIGHT_CONSUMED = -1L
             const val PAGE_SIZE = 60
 
             /** Sentinel for a send that failed before a row existed. */

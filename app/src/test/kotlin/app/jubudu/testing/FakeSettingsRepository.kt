@@ -362,6 +362,12 @@ open class FakeSettingsRepository : SettingsRepository {
         swipeBetweenCategories.value = value
     }
 
+    override val inboxTabsAtBottom = MutableStateFlow(false)
+
+    override suspend fun setInboxTabsAtBottom(value: Boolean) {
+        inboxTabsAtBottom.value = value
+    }
+
     override val inboxUnreadToggle = MutableStateFlow(true)
 
     override suspend fun setInboxUnreadToggle(value: Boolean) = Unit

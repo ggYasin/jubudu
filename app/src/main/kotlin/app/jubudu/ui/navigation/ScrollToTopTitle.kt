@@ -1,7 +1,9 @@
 package app.jubudu.ui.navigation
 
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.Typography
@@ -19,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -141,6 +146,33 @@ fun ScrollToTopTitle(
             // 12dp + the slot's own 4dp = the 16dp edge the action icons keep.
             Row(Modifier.padding(end = 12.dp)) { expandedTrailing?.invoke() }
         }
+    }
+}
+
+/**
+ * Chrome pinned directly UNDER a collapsing tab bar - the Inbox category
+ * tabs (v0.2.0) - drawn on the bar's own container colour at its current
+ * collapse, so bar and tabs read as ONE header that collapses together
+ * instead of a strip that changes colour on its own. Mirrors Material's
+ * two-row bar transition (container to scrolled container, fast-out
+ * linear-in over the collapsed fraction). Lives here because this is the
+ * one file that reads the collapsed fraction (see ScrollToTopTitleTest).
+ * The fraction is read at DRAW time, so collapsing never recomposes it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PinnedUnderTitleBar(
+    scrollBehavior: TopAppBarScrollBehavior,
+    content: @Composable () -> Unit,
+) {
+    val colors = TopAppBarDefaults.largeTopAppBarColors()
+    Box(
+        Modifier.fillMaxWidth().drawBehind {
+            val fraction = FastOutLinearInEasing.transform(scrollBehavior.state.collapsedFraction)
+            drawRect(lerp(colors.containerColor, colors.scrolledContainerColor, fraction))
+        },
+    ) {
+        content()
     }
 }
 

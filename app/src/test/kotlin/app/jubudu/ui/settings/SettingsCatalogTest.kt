@@ -214,6 +214,8 @@ class SettingsCatalogTest {
                 "Show Inbox tab",
                 // The old Pill order / Visible pills rows are gone: Edit categories owns order and visibility.
                 "Edit categories",
+                // Where the category tabs sit, right under the tabs' own editor.
+                "Category tabs at the bottom",
                 "Unread switch",
                 "Default inbox filter",
                 // Master switch for the swipe rows below it (F18).
@@ -419,6 +421,8 @@ class SettingsCatalogTest {
                 // ui-01 (F27, F22): category tab management and swiping between categories.
                 "Edit categories",
                 "Swipe between categories",
+                // v0.2.0: the Inbox category tabs above the bottom navigation bar.
+                "Category tabs at the bottom",
             )
         val allTitles = SettingsItem.entries.map(::title)
 

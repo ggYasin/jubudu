@@ -2,11 +2,9 @@ package app.jubudu.notification
 
 import android.app.ActivityManager
 import android.content.ClipData
-import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
-import android.os.PersistableBundle
 import androidx.annotation.ChecksSdkIntAtLeast
 import app.jubudu.R
 import app.jubudu.domain.text.PersianText
@@ -17,14 +15,14 @@ import kotlinx.coroutines.launch
 /**
  * Single place OTP codes are written to the system clipboard.
  *
- * - On API 33+ every clip is flagged [ClipDescription.EXTRA_IS_SENSITIVE] so
- *   the system preview masks the code and clipboard-history keyboards can
- *   honor it.
+ * - The clip is ordinary plain text, deliberately NOT flagged
+ *   `ClipDescription.EXTRA_IS_SENSITIVE`: the owner wants the code shown and
+ *   pasted like any text (keyboard suggestion chips, the system preview),
+ *   not masked like a password (v0.2.0).
  * - The delayed clear must READ the clipboard first (to leave a clip the user copied
  *   meanwhile alone), and since Android 10 only the focused app or the default keyboard
  *   may read it, so a clear from the background silently does nothing. Android 13+ also
- *   expires the clip itself (about an hour, and the sensitive flag keeps it out of
- *   previews). So the app clears only on Android 9-12 and only while its own UI is in the
+ *   expires the clip itself (about an hour). So the app clears only on Android 9-12 and only while its own UI is in the
  *   foreground; everywhere else it does not schedule a clear that cannot work
  *   ([canClearAfterDelay]). The user-facing text never promises a clear.
  *
@@ -36,7 +34,7 @@ object OtpClipboard {
     private const val CLEAR_AFTER_MS = 60_000L
 
     /**
-     * Copies [otp] to the clipboard, flagged sensitive, with a timed clear.
+     * Copies [otp] to the clipboard as plain text, with a timed clear where one can work.
      *
      * [sdkInt] is injectable (defaulting to the device's real level) so both
      * API branches are unit-testable in the default Robolectric sandbox -
@@ -53,12 +51,6 @@ object OtpClipboard {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
         val label = context.getString(R.string.otp_clip_label)
         val clip = ClipData.newPlainText(label, PersianText.normalizeText(otp))
-        if (atLeast(sdkInt, Build.VERSION_CODES.TIRAMISU)) {
-            clip.description.extras =
-                PersistableBundle().apply {
-                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-                }
-        }
         clipboard.setPrimaryClip(clip)
         if (canClearAfterDelay(sdkInt, appInForeground())) {
             clearScope.launch {

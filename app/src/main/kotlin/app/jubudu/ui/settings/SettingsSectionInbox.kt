@@ -58,6 +58,20 @@ internal fun SettingsContext.inboxRow(
             )
         }
 
+        SettingsItem.INBOX_TABS_AT_BOTTOM -> {
+            val atBottom by viewModel.inboxTabsAtBottom.collectAsStateWithLifecycle()
+            toggle(
+                section = section,
+                title = title,
+                summary =
+                    stringResource(
+                        if (atBottom) R.string.settings_inbox_tabs_at_bottom_on else R.string.settings_inbox_tabs_at_bottom_off,
+                    ),
+                checked = atBottom,
+                onToggle = viewModel::setInboxTabsAtBottom,
+            )
+        }
+
         SettingsItem.INBOX_UNREAD_TOGGLE -> {
             val shown by viewModel.inboxUnreadToggle.collectAsStateWithLifecycle()
             toggle(

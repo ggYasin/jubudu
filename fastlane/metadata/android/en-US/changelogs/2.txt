@@ -1,0 +1,10 @@
+Jubudu 0.2.0
+
+• Inbox header: the title bar now collapses as you scroll and the category tabs stay pinned under it.
+• New setting (Settings → Inbox): "Category tabs at the bottom" puts the tabs above the navigation bar, within thumb reach.
+• Swiping between categories scrolls the selected tab into view.
+• Message previews: line breaks are joined into one flowing line (one or two lines, ending in "…"), Persian previews line up right-to-left across the full row, and spaced numbers such as card numbers keep their order.
+• Selecting conversations no longer makes the screen jump: the header keeps its height and the check mark keeps the avatar's size.
+• Code popup redesigned: a compact card with "Code from <sender>", the code large and easy to read (tap it to copy), a Copy code button, and Open. It follows light/dark mode and can be dragged out of the way.
+• Copied codes are plain text again, no longer hidden like a password.
+• A message opened from a notification is highlighted once only; coming back to the conversation no longer highlights it again.

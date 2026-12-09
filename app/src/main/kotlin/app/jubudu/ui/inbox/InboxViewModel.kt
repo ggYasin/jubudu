@@ -185,6 +185,8 @@ data class InboxUiState(
     val swipeActionsEnabled: Boolean = true,
     /** F22: horizontal swipes move between categories. */
     val swipeBetweenCategories: Boolean = true,
+    /** The category tabs sit above the bottom navigation bar instead of under the title. */
+    val tabsAtBottom: Boolean = false,
     val swipeStart: SwipeAction = SwipeAction.ARCHIVE,
     val swipeEnd: SwipeAction = SwipeAction.DELETE,
     /** Per-row band where a swipe never starts; off by default. */
@@ -476,6 +478,7 @@ class InboxViewModel
             val showUnreadToggle: Boolean = true,
             val swipeActionsEnabled: Boolean = true,
             val swipeBetweenCategories: Boolean = true,
+            val tabsAtBottom: Boolean = false,
             val mutedSenders: Set<String> = emptySet(),
             val recycleBinEnabled: Boolean = true,
         )
@@ -492,6 +495,7 @@ class InboxViewModel
                 .combine(settings.inboxUnreadToggle) { chrome, shown -> chrome.copy(showUnreadToggle = shown) }
                 .combine(settings.swipeActionsEnabled) { chrome, on -> chrome.copy(swipeActionsEnabled = on) }
                 .combine(settings.swipeBetweenCategories) { chrome, on -> chrome.copy(swipeBetweenCategories = on) }
+                .combine(settings.inboxTabsAtBottom) { chrome, bottom -> chrome.copy(tabsAtBottom = bottom) }
                 .combine(settings.mutedSenders) { chrome, muted -> chrome.copy(mutedSenders = muted) }
                 .combine(settings.recycleBinEnabled) { chrome, bin -> chrome.copy(recycleBinEnabled = bin) }
 
@@ -512,6 +516,7 @@ class InboxViewModel
                     otpDisplaySize = chromeState.otpDisplaySize,
                     swipeActionsEnabled = chromeState.swipeActionsEnabled,
                     swipeBetweenCategories = chromeState.swipeBetweenCategories,
+                    tabsAtBottom = chromeState.tabsAtBottom,
                     swipeStart = chromeState.swipeStart,
                     swipeEnd = chromeState.swipeEnd,
                     swipeDeadZone = chromeState.swipeDeadZone,

@@ -307,16 +307,23 @@ class InboxColdStartTest {
         // is the first, pinned below); it heads the if/else-if chain that
         // owns the empty state, the pill row and the list.
         val gate = inbox.lastIndexOf("if (!state.loaded) {")
-        val pills = inbox.indexOf("item(key = \"filters\")")
         val list = inbox.indexOf("LazyColumn(state = listState")
         val empty = inbox.indexOf("icon = Icons.Outlined.Inbox,")
         assertThat(gate).isGreaterThan(-1)
         assertThat(inbox.indexOf("} else if (emptyLoaded && state.filter == InboxFilterState()) {", gate)).isGreaterThan(gate)
         assertThat(empty).isGreaterThan(gate)
         assertThat(list).isGreaterThan(gate)
-        assertThat(pills).isGreaterThan(gate)
         // Two gates, one per surface: the title's switch and the body.
         assertThat(inbox.indexOf("if (!state.loaded) {")).isLessThan(gate)
+        // The pill row is header chrome since v0.2.0 (pinned under the bar or
+        // docked at the bottom): both placements carry the same loaded gate.
+        val pinned = inbox.indexOf("if (state.loaded && !state.tabsAtBottom) {")
+        val docked = inbox.indexOf("if (state.loaded && state.tabsAtBottom) {")
+        assertThat(pinned).isGreaterThan(-1)
+        assertThat(docked).isGreaterThan(-1)
+        assertThat(inbox.indexOf("InboxTabs(", pinned)).isGreaterThan(pinned)
+        assertThat(inbox.indexOf("InboxTabs(", docked)).isGreaterThan(docked)
+        assertThat(inbox).doesNotContain("item(key = \"filters\")")
     }
 
     @Test

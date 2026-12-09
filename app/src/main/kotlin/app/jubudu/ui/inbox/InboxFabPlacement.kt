@@ -95,14 +95,22 @@ object InboxFabPlacement {
     val TallestBannerAtRest: Dp = 152.dp
 
     /**
-     * A window shorter than this cannot show the chrome, the tallest banner
-     * and the FAB footprint one above the other: 280 + 152 + 72 = 504dp.
-     * Every phone in landscape (360-432dp) is below it; every tablet, and a
-     * phone in portrait (640dp+), is above it. It sits just above Material's
-     * 480dp compact-height boundary for the same reason that boundary
-     * exists.
+     * The category tabs pinned under the bar since v0.2.0 (a 32dp chip with
+     * 8dp above and below): fixed chrome between the bar and the banners
+     * when they sit at the top. Docked at the bottom they take the same
+     * height from the other end, so the content area shrinks alike.
      */
-    val ShortWindowLimit: Dp = RestChrome + TallestBannerAtRest + FabFootprint
+    val PinnedTabs: Dp = 48.dp
+
+    /**
+     * A window shorter than this cannot show the chrome, the pinned tabs, the
+     * tallest banner and the FAB footprint one above the other:
+     * 280 + 48 + 152 + 72 = 552dp. Every phone in landscape (360-448dp) is
+     * below it; every tablet, and a phone in portrait (600dp+), is above it.
+     * It sits above Material's 480dp compact-height boundary for the same
+     * reason that boundary exists.
+     */
+    val ShortWindowLimit: Dp = RestChrome + PinnedTabs + TallestBannerAtRest + FabFootprint
 
     /**
      * Bottom contentPadding of the list while the FAB floats: the footprint
